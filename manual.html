@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PLC-CORE-MDE — Manual de Programación</title>
+<script src="js/ui/theme.js"></script>
 <link rel="stylesheet" href="style.css">
 <style>
   body { display:flex; flex-direction:column; min-height:100vh; overflow-y:auto; }
@@ -13,7 +14,7 @@
     display:flex; align-items:center; padding:0 16px; gap:12px;
     flex-shrink:0; position:sticky; top:0; z-index:100;
   }
-  .topbar-logo { height:28px; filter:drop-shadow(0 0 6px rgba(245,166,35,0.4)); }
+  .topbar-logo { height:28px; filter:drop-shadow(0 0 6px rgba(var(--accent-rgb),0.4)); }
   .topbar-sep  { width:1px; height:28px; background:var(--border2); margin:0 4px; }
   .topbar-title { font-family:var(--font-head); font-size:15px; font-weight:700; letter-spacing:3px; color:var(--text-mid); text-transform:uppercase; }
   .topbar-spacer { flex:1; }
@@ -34,7 +35,7 @@
   }
   .toc-title { font-family:var(--font-mono); font-size:9px; letter-spacing:3px; color:var(--text-dim); text-transform:uppercase; padding:0 16px 10px; border-bottom:1px solid var(--border); margin-bottom:10px; }
   .toc a { display:block; padding:5px 16px; font-family:var(--font-mono); font-size:10px; color:var(--text-dim); text-decoration:none; border-left:2px solid transparent; transition:all 0.15s; }
-  .toc a:hover { color:var(--accent2); border-left-color:var(--accent2); background:rgba(58,180,242,0.05); }
+  .toc a:hover { color:var(--accent2); border-left-color:var(--accent2); background:rgba(var(--accent2-rgb),0.05); }
   .toc a.ejemplo { padding-left:28px; font-size:9px; }
   .toc a.active { color:var(--accent); border-left-color:var(--accent); }
 
@@ -45,7 +46,7 @@
   h2 { font-family:var(--font-head); font-size:16px; font-weight:700; letter-spacing:2px; color:var(--accent2); text-transform:uppercase; margin:28px 0 8px; }
   h3 { font-family:var(--font-head); font-size:13px; font-weight:600; letter-spacing:1px; color:var(--text-mid); text-transform:uppercase; margin:20px 0 6px; }
   p { font-family:var(--font-ui); font-size:14px; color:var(--text); line-height:1.7; margin-bottom:10px; }
-  code { font-family:var(--font-mono); font-size:12px; background:rgba(58,180,242,0.08); color:var(--accent2); padding:1px 5px; border-radius:2px; }
+  code { font-family:var(--font-mono); font-size:12px; background:rgba(var(--accent2-rgb),0.08); color:var(--accent2); padding:1px 5px; border-radius:2px; }
 
   .ejemplo-header {
     background:var(--panel);
@@ -67,15 +68,15 @@
     margin:10px 0;
     font-family:var(--font-mono);
     font-size:12px;
-    color:#7de0ff;
+    color:var(--cyan);
     line-height:1.6;
     overflow-x:auto;
     white-space:pre;
   }
 
   .note {
-    background:rgba(245,166,35,0.08);
-    border:1px solid rgba(245,166,35,0.3);
+    background:rgba(var(--accent-rgb),0.08);
+    border:1px solid rgba(var(--accent-rgb),0.3);
     border-left:4px solid var(--accent);
     border-radius:0 4px 4px 0;
     padding:10px 14px;
@@ -90,7 +91,7 @@
   table { width:100%; border-collapse:collapse; margin:12px 0; font-family:var(--font-mono); font-size:11px; }
   th { background:var(--panel); color:var(--accent2); padding:7px 10px; text-align:left; letter-spacing:1px; border-bottom:1px solid var(--border2); }
   td { padding:6px 10px; border-bottom:1px solid var(--border); color:var(--text); }
-  tr:hover td { background:rgba(58,180,242,0.04); }
+  tr:hover td { background:rgba(var(--accent2-rgb),0.04); }
   td:first-child { color:var(--accent); font-weight:bold; }
 
   ul, ol { padding-left:24px; margin:8px 0; }

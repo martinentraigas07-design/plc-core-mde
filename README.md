@@ -92,10 +92,13 @@ El simulador incluye:
 
 ### Estado de validación
 
-* **Validado en PC:** 33 baterías automáticas (`tests/run_all.sh`): motor, compiladores, Ladder, conversión bidireccional, persistencia, simulador vs. firmware compilado en el host, ejemplos del manual y auditoría estática. Es validación **diferencial/funcional en PC, no una prueba formal**.
+* **Validado en PC:** 34 baterías automáticas (`tests/run_all.sh`): motor, compiladores, Ladder, conversión bidireccional, persistencia, simulador vs. firmware compilado en el host, ejemplos del manual y auditoría estática, más una batería del **tema claro/oscuro** (jsdom + navegador Chrome real). Es validación **diferencial/funcional en PC, no una prueba formal**.
 * **No validado en hardware:** entradas/salidas físicas, ADC, PWM, SPIFFS, WiFi/servidor web en el ESP32, RS-485/Modbus. La lista de pruebas físicas está en `docs/Checklist_pruebas_fisicas.md`.
 * **Interfaz embebida (desde E7):** `firmware/data/` contiene FBD, Ladder v4, monitor, manual y los compiladores, y se **genera** desde las páginas de la raíz con `node tools/build_web.js` (sin simulador, sin Internet). El simulador sigue disponible como aplicación aparte (`simulator/`, páginas de la raíz). Probado contra un ESP32 *simulado* a nivel HTTP; **falta probarlo en el ESP32 real** (`docs/Checklist_servidor_embebido.md`). Instrucciones: `docs/Instrucciones_carga_ESP32.md`.
 * **Proyectos portables `.plc` (desde E7 FINAL):** FBD y Ladder pueden **exportar** el proyecto completo a un archivo `.plc` (JSON versionado) y **importarlo** en el simulador o en el servidor embebido del ESP32, sin Internet. Importar no guarda en el PLC: hay que pulsar «Guardar en PLC» y confirmar. Ejemplos en `examples/`; formato en `docs/Formato_proyecto_PLC.md`. Validado en PC (jsdom + firmware compilado en el host); **sin probar en el ESP32 real**.
+
+### 🌗 Tema claro / oscuro (E8)
+Todas las páginas tienen un botón de tema (sol = claro, luna = oscuro) en la barra superior (flotante en Inicio y Acerca de). El cambio es inmediato, no recarga ni interrumpe la ejecución y la preferencia se guarda solo en el navegador (`localStorage`, clave `plc-core-mde.theme`); **no forma parte del programa ni del `.plc`**. Sin preferencia guardada el tema es oscuro. Uso y detalles: `docs/Uso_selector_tema.md`.
 
 ## 🎓 Aplicaciones
 

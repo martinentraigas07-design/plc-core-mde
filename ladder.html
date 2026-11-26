@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PLC-CORE-MDE — Ladder PRO</title>
+<script src="js/ui/theme.js"></script>
 <link rel="stylesheet" href="style.css">
 <!-- ══ SIMULADOR PLC-CORE-MDE ══ -->
 <script src="simulator/plc_sim_state.js"></script>
@@ -47,8 +48,8 @@ body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
   font-size:9px; color:var(--text-mid); user-select:none;
   transition:all 0.1s; position:relative;
 }
-.pal-item:hover  { border-color:var(--accent2); color:var(--accent2); background:rgba(58,180,242,0.06); }
-.pal-item.active { border-color:var(--accent);  color:var(--accent);  background:rgba(245,166,35,0.10); }
+.pal-item:hover  { border-color:var(--accent2); color:var(--accent2); background:rgba(var(--accent2-rgb),0.06); }
+.pal-item.active { border-color:var(--accent);  color:var(--accent);  background:rgba(var(--accent-rgb),0.10); }
 .pal-sym { font-size:13px; min-width:30px; text-align:center; letter-spacing:-1px; }
 .pal-lbl { font-size:8px; }
 .pal-sub { font-size:7px; color:var(--text-dim); }
@@ -97,9 +98,9 @@ body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
   transition:border-color 0.1s; min-height:64px;
 }
 .rung:hover    { border-color:var(--border2); }
-.rung.sel      { border-color:var(--accent2); box-shadow:0 0 0 1px rgba(58,180,242,0.15); }
-.rung.drag-ov  { border-color:var(--accent);  background:rgba(245,166,35,0.04); }
-.rung.has-err  { border-color:var(--red);     box-shadow:0 0 0 1px rgba(255,61,90,0.15); }
+.rung.sel      { border-color:var(--accent2); box-shadow:0 0 0 1px rgba(var(--accent2-rgb),0.15); }
+.rung.drag-ov  { border-color:var(--accent);  background:rgba(var(--accent-rgb),0.04); }
+.rung.has-err  { border-color:var(--red);     box-shadow:0 0 0 1px rgba(var(--red-rgb),0.15); }
 
 .rung-num {
   position:absolute; left:-26px; top:50%; transform:translateY(-50%);
@@ -157,13 +158,13 @@ body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
 .cell.empty {
   border:1px dashed var(--border); background:var(--bg2);
 }
-.cell.empty:hover   { border-color:var(--accent2); background:rgba(58,180,242,0.04); }
-.cell.empty.drop-tgt{ border-color:var(--accent); border-style:solid; background:rgba(245,166,35,0.08); }
+.cell.empty:hover   { border-color:var(--accent2); background:rgba(var(--accent2-rgb),0.04); }
+.cell.empty.drop-tgt{ border-color:var(--accent); border-style:solid; background:rgba(var(--accent-rgb),0.08); }
 
 .cell.no { border:1px solid var(--border2); background:var(--panel2); }
 .cell.no:hover { border-color:var(--accent2); }
 
-.cell.nc { border:1px solid rgba(0,230,118,0.45); background:var(--panel2); }
+.cell.nc { border:1px solid rgba(var(--green-rgb),0.45); background:var(--panel2); }
 .cell.nc:hover { border-color:var(--green); }
 
 .c-sym  { font-family:var(--font-mono); font-size:15px; color:var(--accent2); letter-spacing:-1px; }
@@ -176,14 +177,14 @@ body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
   display:none; align-items:center; justify-content:center; border-radius:2px;
 }
 .cell:hover .c-del { display:flex; }
-.c-del:hover { color:var(--red); background:rgba(255,61,90,0.12); }
+.c-del:hover { color:var(--red); background:rgba(var(--red-rgb),0.12); }
 
 /* Branch ctrl bar */
 .branch-bar {
   display:flex; align-items:center; gap:6px;
   padding:2px 8px 2px 30px;
   border-top:1px dashed var(--border);
-  background:rgba(58,180,242,0.02);
+  background:rgba(var(--accent2-rgb),0.02);
 }
 .branch-btn {
   padding:2px 8px; border:1px dashed var(--border2); border-radius:2px;
@@ -199,7 +200,7 @@ body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
   display:flex; flex-direction:column; justify-content:center;
   gap:4px; padding:6px 8px 6px 6px; min-width:84px;
   border-left:2px solid var(--border); z-index:1;
-  background:rgba(245,166,35,0.03); position:relative;
+  background:rgba(var(--accent-rgb),0.03); position:relative;
 }
 .coil-zone::before {
   content:''; position:absolute; left:-8px; top:50%;
@@ -209,14 +210,14 @@ body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
 /* Coil cell */
 .coil-cell {
   width:76px; height:44px;
-  border:1px solid rgba(245,166,35,0.4); border-radius:2px;
+  border:1px solid rgba(var(--accent-rgb),0.4); border-radius:2px;
   background:var(--panel2); display:flex; flex-direction:column;
   align-items:center; justify-content:center; cursor:pointer;
   transition:all 0.1s; position:relative;
 }
-.coil-cell:hover       { border-color:var(--accent); background:rgba(245,166,35,0.08); }
-.coil-cell.set-c  { border-color:rgba(0,230,118,0.5); }
-.coil-cell.rst-c  { border-color:rgba(255,61,90,0.5); }
+.coil-cell:hover       { border-color:var(--accent); background:rgba(var(--accent-rgb),0.08); }
+.coil-cell.set-c  { border-color:rgba(var(--green-rgb),0.5); }
+.coil-cell.rst-c  { border-color:rgba(var(--red-rgb),0.5); }
 .co-sym  { font-family:var(--font-mono); font-size:14px; color:var(--accent); }
 .coil-cell.set-c .co-sym { color:var(--green); }
 .coil-cell.rst-c .co-sym { color:var(--red); }
@@ -245,25 +246,25 @@ body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
 .rctl-btn.mv:hover     { border-color:var(--yellow);  color:var(--yellow); }
 
 /* Error block */
-.rung-errs { background:rgba(255,61,90,0.08); border-top:1px solid rgba(255,61,90,0.3); padding:3px 8px; }
+.rung-errs { background:rgba(var(--red-rgb),0.08); border-top:1px solid rgba(var(--red-rgb),0.3); padding:3px 8px; }
 .err-line  { font-family:var(--font-mono); font-size:8px; color:var(--red); letter-spacing:0.5px; margin:1px 0; }
 
 /* Add rung */
 .add-rung-row { display:flex; margin-top:8px; padding:0 8px; }
 .add-rung-btn {
-  flex:1; padding:9px; background:rgba(58,180,242,0.03);
+  flex:1; padding:9px; background:rgba(var(--accent2-rgb),0.03);
   border:1px dashed var(--border2); border-radius:2px; color:var(--text-dim);
   font-family:var(--font-mono); font-size:9px; letter-spacing:3px;
   cursor:pointer; transition:all 0.12s; text-align:center; text-transform:uppercase;
 }
-.add-rung-btn:hover { border-color:var(--accent2); color:var(--accent2); background:rgba(58,180,242,0.07); }
+.add-rung-btn:hover { border-color:var(--accent2); color:var(--accent2); background:rgba(var(--accent2-rgb),0.07); }
 
 /* ── Function block cells (TON, TOF, TP, CTU, CTD, etc.) ───── */
 /* A block cell sits inline in a path like a contact, but is taller
    and wider to show the IEC-style box with ports on both sides.   */
 .cell.blk {
   width:100px; height:64px; flex-shrink:0;
-  border:2px solid rgba(58,180,242,0.55);
+  border:2px solid rgba(var(--accent2-rgb),0.55);
   background:var(--panel2);
   border-radius:3px;
   display:flex; flex-direction:column;
@@ -278,8 +279,8 @@ body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
   letter-spacing:2px; text-transform:uppercase;
   color:var(--accent2); text-align:center;
   padding:2px 4px;
-  border-bottom:1px solid rgba(58,180,242,0.25);
-  background:rgba(58,180,242,0.06);
+  border-bottom:1px solid rgba(var(--accent2-rgb),0.25);
+  background:rgba(var(--accent2-rgb),0.06);
 }
 
 /* Block body — two columns: left ports, right ports */
@@ -292,7 +293,7 @@ body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
 .blk-ports-l {
   display:flex; flex-direction:column; justify-content:space-evenly;
   padding:2px 5px; gap:2px; min-width:40px;
-  border-right:1px solid rgba(58,180,242,0.2);
+  border-right:1px solid rgba(var(--accent2-rgb),0.2);
 }
 
 /* Right port column (outputs) */
@@ -322,7 +323,7 @@ body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
   display:none; align-items:center; justify-content:center; border-radius:2px;
 }
 .cell.blk:hover .c-del { display:flex; }
-.cell.blk .c-del:hover { color:var(--red); background:rgba(255,61,90,0.12); }
+.cell.blk .c-del:hover { color:var(--red); background:rgba(var(--red-rgb),0.12); }
 
 /* Horizontal wire through a block — the power rail line is extended
    by ::before on the row, so the block must not interrupt it.
@@ -387,7 +388,7 @@ body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
 .modal-hint { font-family:var(--font-mono); font-size:8px; color:var(--text-dim); margin-bottom:14px; }
 .modal-row  { display:flex; gap:8px; justify-content:flex-end; }
 .modal-row button { padding:5px 16px; border:1px solid; border-radius:3px; cursor:pointer; font-family:var(--font-head); font-size:10px; letter-spacing:2px; text-transform:uppercase; }
-.btn-ok  { background:rgba(58,180,242,0.1); border-color:var(--accent2); color:var(--accent2); }
+.btn-ok  { background:rgba(var(--accent2-rgb),0.1); border-color:var(--accent2); color:var(--accent2); }
 .btn-cnl { background:none; border-color:var(--border2); color:var(--text-dim); }
 
 .mode-row { display:flex; gap:6px; margin-bottom:12px; }
@@ -396,7 +397,7 @@ body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
   background:var(--bg2); color:var(--text-dim); font-family:var(--font-mono);
   font-size:8px; text-align:center; cursor:pointer; letter-spacing:1px;
 }
-.mode-opt.sel { border-color:var(--accent); color:var(--accent); background:rgba(245,166,35,0.1); }
+.mode-opt.sel { border-color:var(--accent); color:var(--accent); background:rgba(var(--accent-rgb),0.1); }
 
 /* Block modal — two-field form for block ID + preset */
 .blk-modal-row {
@@ -405,29 +406,29 @@ body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
 .blk-modal-col {
   display:flex; flex-direction:column; flex:1;
 }
-.cell.edge { border:1px solid rgba(255,214,0,0.55); background:var(--panel2); }
+.cell.edge { border:1px solid rgba(var(--edge-rgb),0.55); background:var(--panel2); }
 .cell.edge:hover { border-color:var(--yellow); }
 .cell.edge .c-sym { color:var(--yellow); }
-.cell.cmp { border:1px solid rgba(180,120,255,0.6); background:var(--panel2); min-width:74px; }
-.cell.cmp:hover { border-color:#b478ff; }
-.cell.cmp .c-sym { color:#b478ff; font-size:11px; letter-spacing:0; }
-.cell.fn { border:1px solid rgba(58,180,242,0.55); background:var(--panel2); min-width:92px; padding:3px 6px; cursor:pointer; position:relative; }
+.cell.cmp { border:1px solid rgba(var(--violet-rgb),0.6); background:var(--panel2); min-width:74px; }
+.cell.cmp:hover { border-color:var(--violet); }
+.cell.cmp .c-sym { color:var(--violet); font-size:11px; letter-spacing:0; }
+.cell.fn { border:1px solid rgba(var(--accent2-rgb),0.55); background:var(--panel2); min-width:92px; padding:3px 6px; cursor:pointer; position:relative; }
 .cell.fn:hover { border-color:var(--accent2); }
 .cell.fn:hover .c-del { display:flex; }
 .fn-title { font-family:var(--font-mono); font-size:9px; font-weight:700; letter-spacing:2px; color:var(--accent2); border-bottom:1px solid var(--border); margin-bottom:2px; }
 .fn-line { font-family:var(--font-mono); font-size:8px; color:var(--text); white-space:pre; }
 .fn-arrow { font-family:var(--font-mono); color:var(--accent2); align-self:center; padding:0 2px; }
 .num-row .cell-zone { align-items:center; }
-.coil-cell.pwm-c { border-color:rgba(180,120,255,0.6); }
-.coil-cell.pwm-c .co-sym { color:#b478ff; font-size:11px; }
-.coil-cell.ld-c { border-color:rgba(58,180,242,0.6); }
+.coil-cell.pwm-c { border-color:rgba(var(--violet-rgb),0.6); }
+.coil-cell.pwm-c .co-sym { color:var(--violet); font-size:11px; }
+.coil-cell.ld-c { border-color:rgba(var(--accent2-rgb),0.6); }
 .coil-cell.ld-c .co-sym { color:var(--accent2); }
 .warn-line { font-family:var(--font-mono); font-size:8px; color:var(--yellow); padding:1px 8px; }
 .proj-name { background:var(--panel2); color:var(--text); border:1px solid var(--border2); border-radius:2px; padding:4px 7px; font-family:var(--font-mono); font-size:11px; width:150px; }
 .proj-msg { font-family:var(--font-mono); font-size:11px; padding:6px 14px; border-bottom:1px solid var(--border2); white-space:pre-wrap; }
 .proj-msg.ok { color:var(--green); } .proj-msg.warn { color:var(--yellow); } .proj-msg.err { color:var(--red); }
-#conv-banner { display:none; margin:0; padding:8px 14px; font-family:var(--font-mono); font-size:10px; border-bottom:2px solid var(--yellow); background:rgba(255,214,0,0.08); color:var(--text); max-height:34vh; overflow:auto; }
-#conv-banner.ok { border-bottom-color:var(--green); background:rgba(0,230,118,0.07); }
+#conv-banner { display:none; margin:0; padding:8px 14px; font-family:var(--font-mono); font-size:10px; border-bottom:2px solid var(--yellow); background:rgba(var(--edge-rgb),0.08); color:var(--text); max-height:34vh; overflow:auto; }
+#conv-banner.ok { border-bottom-color:var(--green); background:rgba(var(--green-rgb),0.07); }
 #conv-banner .cb-ttl { font-weight:700; color:var(--yellow); letter-spacing:1px; margin-bottom:4px; }
 #conv-banner.ok .cb-ttl { color:var(--green); }
 #conv-banner li { margin:2px 0 2px 16px; }
@@ -443,14 +444,14 @@ body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
 /* Horizontal wire energizada */
 .rung-row.energized::before {
   background: var(--green);
-  box-shadow: 0 0 4px rgba(0,230,118,0.6);
+  box-shadow: 0 0 4px rgba(var(--green-rgb),0.6);
   height: 3px;
 }
 
 /* Vertical join energizado */
 .rung-row.parallel.energized::after {
   background: var(--green);
-  box-shadow: 2px 0 4px rgba(0,230,118,0.4);
+  box-shadow: 2px 0 4px rgba(var(--green-rgb),0.4);
   width: 3px;
 }
 
@@ -458,11 +459,11 @@ body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
 .wire-flow {
   position: absolute; top: calc(50% - 3px);
   width: 18px; height: 6px; border-radius: 3px;
-  background: rgba(0,230,118,0.0);
+  background: rgba(var(--green-rgb),0.0);
   pointer-events: none; z-index: 1; left: 0;
 }
 .rung-row.energized .wire-flow {
-  background: rgba(0,230,118,0.75);
+  background: rgba(var(--green-rgb),0.75);
   animation: flow-pulse 1.1s linear infinite;
 }
 @keyframes flow-pulse {
@@ -475,7 +476,7 @@ body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
 /* Rail izquierdo energizado cuando algún rung está activo */
 .rail-L.energized {
   background: var(--green);
-  box-shadow: 2px 0 8px rgba(0,230,118,0.5);
+  box-shadow: 2px 0 8px rgba(var(--green-rgb),0.5);
   transition: background 0.3s, box-shadow 0.3s;
 }
 
@@ -487,8 +488,8 @@ body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
 .cell.no.dbg-on,
 .cell.nc.dbg-on {
   border-color: var(--green);
-  background: rgba(0,230,118,0.12);
-  box-shadow: 0 0 4px rgba(0,230,118,0.35);
+  background: rgba(var(--green-rgb),0.12);
+  box-shadow: 0 0 4px rgba(var(--green-rgb),0.35);
 }
 .cell.no.dbg-on .c-sym,
 .cell.nc.dbg-on .c-sym { color: var(--green); }
@@ -496,18 +497,18 @@ body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
 /* Active coil (output is energised) */
 .coil-cell.dbg-on {
   border-color: var(--green);
-  background: rgba(0,230,118,0.12);
-  box-shadow: 0 0 5px rgba(0,230,118,0.4);
+  background: rgba(var(--green-rgb),0.12);
+  box-shadow: 0 0 5px rgba(var(--green-rgb),0.4);
 }
 .coil-cell.dbg-on .co-sym { color: var(--green); }
 
 /* Active block (Q = true) */
 .cell.blk.dbg-on {
   border-color: var(--green);
-  box-shadow: 0 0 6px rgba(0,230,118,0.5);
+  box-shadow: 0 0 6px rgba(var(--green-rgb),0.5);
 }
 .cell.blk.dbg-on .blk-title {
-  background: rgba(0,230,118,0.15);
+  background: rgba(var(--green-rgb),0.15);
   color: var(--green);
 }
 
@@ -527,10 +528,10 @@ body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
 }
 .dbg-badge.off { border-color: var(--border2); color: var(--text-dim); }
 .dbg-badge.on  { border-color: var(--green);   color: var(--green);
-                  background: rgba(0,230,118,0.08); animation: dbg-pulse 2s infinite; }
+                  background: rgba(var(--green-rgb),0.08); animation: dbg-pulse 2s infinite; }
 @keyframes dbg-pulse {
   0%,100% { box-shadow: none; }
-  50%      { box-shadow: 0 0 6px rgba(0,230,118,0.4); }
+  50%      { box-shadow: 0 0 6px rgba(var(--green-rgb),0.4); }
 }
 
 /* Status strip */
@@ -698,10 +699,10 @@ body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
       <div class="pal-addrs">
         <span style="color:var(--accent2)">X</span>0-X7 Inputs<br>
         <span style="color:var(--accent)">Y</span>0-Y7 Outputs<br>
-        <span style="color:#3ab4f2">M</span>0-M15 Markers<br>
+        <span style="color:var(--accent2)">M</span>0-M15 Markers<br>
         <span style="color:var(--yellow)">T</span>0-T7 Timers<br>
         <span style="color:var(--green)">C</span>0-C7 Counters<br>
-        <span style="color:#b478ff">S</span>0.. SCALE &middot; AI1
+        <span style="color:var(--violet)">S</span>0.. SCALE &middot; AI1
       </div>
     </div>
     <div class="pal-section" style="margin-top:auto">
@@ -1512,7 +1513,7 @@ function astStr(n){
     case 'FALSE':return '<span style="color:var(--red)">0</span>';
     case 'BLOCK':return '<span style="color:var(--accent2)">['+esc(n.blockType)+':'+esc(n.var)+']</span>';
     case 'EDGE': return '<span style="color:var(--yellow)">['+esc(n.edge)+' '+esc(n.var)+']</span>';
-    case 'CMP':  return '<span style="color:#b478ff">['+esc(n.src)+' '+esc(n.cmpOp)+' '+esc(n.src2!==undefined?n.src2:n.value)+']</span>';
+    case 'CMP':  return '<span style="color:var(--violet)">['+esc(n.src)+' '+esc(n.cmpOp)+' '+esc(n.src2!==undefined?n.src2:n.value)+']</span>';
     default:     return esc(n.op);
   }
 }
@@ -1749,7 +1750,7 @@ function csStatus(type,msg){
 }
 function flash(){
   var el=document.querySelector('.ctrl-btn.save'); if(!el) return;
-  el.style.boxShadow='0 0 18px rgba(245,166,35,0.55)';
+  el.style.boxShadow='0 0 18px rgba(var(--accent-rgb),0.55)';
   setTimeout(function(){ el.style.boxShadow=''; },800);
 }
 

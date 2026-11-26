@@ -10,6 +10,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>About — PLC-CORE-MDE</title>
+<script src="theme.js"></script>
 <link rel="stylesheet" href="style.css">
 <style>
   
@@ -31,8 +32,8 @@
     content: '';
     position: fixed; inset: 0;
     background-image:
-      linear-gradient(rgba(58,180,242,0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(58,180,242,0.03) 1px, transparent 1px);
+      linear-gradient(rgba(var(--accent2-rgb),0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(var(--accent2-rgb),0.03) 1px, transparent 1px);
     background-size: 40px 40px;
     pointer-events: none;
   }
@@ -45,8 +46,8 @@
       0deg,
       transparent,
       transparent 2px,
-      rgba(0,0,0,0.05) 2px,
-      rgba(0,0,0,0.05) 4px
+      rgba(0,0,0,var(--scan-a)) 2px,
+      rgba(0,0,0,var(--scan-a)) 4px
     );
     pointer-events: none;
     z-index: 999;
@@ -88,7 +89,7 @@
     letter-spacing: 6px;
     color: var(--accent);
     text-transform: uppercase;
-    text-shadow: 0 0 20px rgba(245,166,35,0.4);
+    text-shadow: 0 0 20px rgba(var(--accent-rgb),0.4);
   }
   .about-title p {
     font-family: var(--font-mono);
@@ -132,7 +133,7 @@
     justify-content: space-between;
     align-items: baseline;
     padding: 5px 0;
-    border-bottom: 1px solid rgba(30,42,56,0.6);
+    border-bottom: 1px solid rgba(var(--border-rgb),0.6);
     font-size: 13px;
   }
   .info-row:last-child {
@@ -166,7 +167,7 @@
     color: var(--text-mid);
     letter-spacing: 1px;
     padding: 4px 0;
-    border-bottom: 1px solid rgba(30,42,56,0.5);
+    border-bottom: 1px solid rgba(var(--border-rgb),0.5);
     display: flex;
     align-items: center;
     gap: 8px;
@@ -232,14 +233,14 @@
   .back-btn::before {
     content: '';
     position: absolute; inset: 0;
-    background: linear-gradient(135deg, rgba(58,180,242,0.05), transparent);
+    background: linear-gradient(135deg, rgba(var(--accent2-rgb),0.05), transparent);
     opacity: 0;
     transition: opacity 0.2s;
   }
   .back-btn:hover {
     border-color: var(--accent2);
     transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgba(58,180,242,0.15);
+    box-shadow: 0 8px 24px rgba(var(--accent2-rgb),0.15);
   }
   .back-btn:hover::before { opacity: 1; }
   .back-btn:hover .back-icon { color: var(--accent); }

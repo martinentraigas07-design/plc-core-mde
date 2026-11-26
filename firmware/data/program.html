@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PLC-CORE-MDE — Programación</title>
+<script src="theme.js"></script>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="drawflow.min.css">
 <style>
@@ -26,7 +27,7 @@
   .topbar-logo {
     height:28px;
     opacity:0.9;
-    filter: drop-shadow(0 0 6px rgba(245,166,35,0.4));
+    filter: drop-shadow(0 0 6px rgba(var(--accent-rgb),0.4));
   }
   .topbar-sep {
     width:1px; height:28px;
@@ -53,11 +54,11 @@
     border:1px solid;
     transition:all 0.3s;
   }
-  .mode-badge.run  { color:var(--green); border-color:var(--green); background:rgba(0,230,118,0.08); box-shadow:0 0 8px rgba(0,230,118,0.2); }
-  .mode-badge.stop { color:var(--accent); border-color:var(--accent); background:rgba(245,166,35,0.08); }
+  .mode-badge.run  { color:var(--green); border-color:var(--green); background:rgba(var(--green-rgb),0.08); box-shadow:0 0 8px rgba(var(--green-rgb),0.2); }
+  .mode-badge.stop { color:var(--accent); border-color:var(--accent); background:rgba(var(--accent-rgb),0.08); }
 
   /* Control buttons */
-  .proj-name { background:var(--bg3,#0f1a24); color:var(--text,#cfe3f2); border:1px solid var(--border2,#2a3a4a); border-radius:2px; padding:4px 7px; font-family:var(--font-mono); font-size:11px; width:150px; }
+  .proj-name { background:var(--panel2,#0f1a24); color:var(--text,#cfe3f2); border:1px solid var(--border2,#2a3a4a); border-radius:2px; padding:4px 7px; font-family:var(--font-mono); font-size:11px; width:150px; }
   .proj-msg { font-family:var(--font-mono); font-size:11px; padding:6px 14px; border-bottom:1px solid var(--border2,#2a3a4a); white-space:pre-wrap; }
   .proj-msg.ok { color:var(--green,#00e676); } .proj-msg.warn { color:var(--accent,#f5a623); } .proj-msg.err { color:var(--red,#ff3d5a); }
   .ctrl-btn {
@@ -75,13 +76,13 @@
     text-transform:uppercase;
     transition:all 0.15s;
   }
-  .ctrl-btn:hover { border-color:var(--accent2); color:var(--accent2); background:rgba(58,180,242,0.08); }
-  .ctrl-btn.run  { border-color:var(--green);  color:var(--green);  background:rgba(0,230,118,0.08); }
-  .ctrl-btn.run:hover  { box-shadow:0 0 12px rgba(0,230,118,0.3); }
-  .ctrl-btn.stop { border-color:var(--red);    color:var(--red);    background:rgba(255,61,90,0.08); }
-  .ctrl-btn.stop:hover { box-shadow:0 0 12px rgba(255,61,90,0.3); }
-  .ctrl-btn.save { border-color:var(--accent); color:var(--accent); background:rgba(245,166,35,0.08); }
-  .ctrl-btn.save:hover { box-shadow:0 0 12px rgba(245,166,35,0.3); }
+  .ctrl-btn:hover { border-color:var(--accent2); color:var(--accent2); background:rgba(var(--accent2-rgb),0.08); }
+  .ctrl-btn.run  { border-color:var(--green);  color:var(--green);  background:rgba(var(--green-rgb),0.08); }
+  .ctrl-btn.run:hover  { box-shadow:0 0 12px rgba(var(--green-rgb),0.3); }
+  .ctrl-btn.stop { border-color:var(--red);    color:var(--red);    background:rgba(var(--red-rgb),0.08); }
+  .ctrl-btn.stop:hover { box-shadow:0 0 12px rgba(var(--red-rgb),0.3); }
+  .ctrl-btn.save { border-color:var(--accent); color:var(--accent); background:rgba(var(--accent-rgb),0.08); }
+  .ctrl-btn.save:hover { box-shadow:0 0 12px rgba(var(--accent-rgb),0.3); }
 
   /* Toolbar palette */
   .palette {
@@ -124,12 +125,12 @@
     transition:all 0.15s;
     flex-shrink:0;
   }
-  .pal-btn:hover { border-color:var(--accent2); color:var(--accent2); background:rgba(58,180,242,0.06); }
-  .pal-btn.input  { border-color:rgba(0,230,118,0.3); color:var(--green); }
-  .pal-btn.output { border-color:rgba(245,166,35,0.3); color:var(--accent); }
-  .pal-btn.logic  { border-color:rgba(58,180,242,0.3); color:var(--accent2); }
-  .pal-btn.timer  { border-color:rgba(255,215,64,0.3); color:var(--yellow); }
-  .pal-btn.analog { border-color:rgba(200,100,200,0.4); color:#c882e0; }
+  .pal-btn:hover { border-color:var(--accent2); color:var(--accent2); background:rgba(var(--accent2-rgb),0.06); }
+  .pal-btn.input  { border-color:rgba(var(--green-rgb),0.3); color:var(--green); }
+  .pal-btn.output { border-color:rgba(var(--accent-rgb),0.3); color:var(--accent); }
+  .pal-btn.logic  { border-color:rgba(var(--accent2-rgb),0.3); color:var(--accent2); }
+  .pal-btn.timer  { border-color:rgba(var(--yellow-rgb),0.3); color:var(--yellow); }
+  .pal-btn.analog { border-color:rgba(var(--purple2-rgb),0.4); color:var(--purple); }
 
 
   .editor-wrap { display:flex !important; }
@@ -147,7 +148,7 @@
     height:100%;
     background: var(--bg);
     background-image:
-      radial-gradient(circle, rgba(58,180,242,0.06) 1px, transparent 1px);
+      radial-gradient(circle, rgba(var(--accent2-rgb),var(--grid-a)) 1px, transparent 1px);
     background-size: 28px 28px;
   }
 
@@ -157,7 +158,7 @@
     border: 1px solid var(--border2);
     border-top: 2px solid var(--accent2);
     border-radius: 4px;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    box-shadow: var(--shadow-node);
     color: var(--text);
     font-family: var(--font-mono);
     font-size: 11px;
@@ -166,7 +167,7 @@
   }
   .drawflow .drawflow-node.selected {
     border-color: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent), 0 4px 20px rgba(245,166,35,0.3);
+    box-shadow: 0 0 0 1px var(--accent), 0 4px 20px rgba(var(--accent-rgb),0.3);
   }
   .drawflow .drawflow-node .title-box {
     background: var(--panel2);
@@ -190,8 +191,8 @@
   }
   .drawflow .connection .main-path {
     stroke: var(--accent2);
-    stroke-width: 2px;
-    opacity: 0.7;
+    stroke-width: var(--wire-w);
+    opacity: var(--wire-op);
   }
 
   /* Statusbar bottom */
@@ -421,7 +422,7 @@ function saveProgram() {
     window.__projImportPending = null;
     var btn = document.querySelector('.ctrl-btn.save');
     if (btn) {
-      btn.style.boxShadow = '0 0 20px rgba(245,166,35,0.6)';
+      btn.style.boxShadow = '0 0 20px rgba(var(--accent-rgb),0.6)';
       setTimeout(function(){ btn.style.boxShadow = ''; }, 600);
     }
     var sb = document.getElementById('sb-nodes');
@@ -597,7 +598,7 @@ function toggleMemPanel(){
     _memPanel=new MemoryPanel(document.getElementById('mem-panel-mount'),{pollMs:250,xCount:8,yCount:8,mCount:16,tCount:8,aCount:4});
     _memPanel.start();
   } else if(!_memOpen&&_memPanel){ _memPanel.stop(); _memPanel=null; }
-  if(btn){btn.style.borderColor=_memOpen?'var(--accent2)':'';btn.style.color=_memOpen?'var(--accent2)':'';btn.style.background=_memOpen?'rgba(58,180,242,0.1)':'';}
+  if(btn){btn.style.borderColor=_memOpen?'var(--accent2)':'';btn.style.color=_memOpen?'var(--accent2)':'';btn.style.background=_memOpen?'rgba(var(--accent2-rgb),0.1)':'';}
 }
 </script>
 <script>

@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PLC-CORE-MDE — Monitor PRO</title>
+<script src="theme.js"></script>
 <link rel="stylesheet" href="style.css">
 <script src="plc_api.js"></script>
 <script src="plc_api_esp.js"></script>
@@ -61,24 +62,24 @@ body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
   cursor:default; transition:border-color 0.1s;
   position:relative;
 }
-.led-cell.on  { border-color:var(--green);  background:rgba(0,230,118,0.06); }
-.led-cell.on.out { border-color:var(--accent); background:rgba(245,166,35,0.07); }
-.led-cell.on.mem { border-color:var(--accent2); background:rgba(58,180,242,0.06); }
-.led-cell.on.tmr { border-color:var(--yellow);  background:rgba(255,215,64,0.06); }
-.led-cell.on.ctr { border-color:#c882e0;         background:rgba(200,130,224,0.06); }
+.led-cell.on  { border-color:var(--green);  background:rgba(var(--green-rgb),0.06); }
+.led-cell.on.out { border-color:var(--accent); background:rgba(var(--accent-rgb),0.07); }
+.led-cell.on.mem { border-color:var(--accent2); background:rgba(var(--accent2-rgb),0.06); }
+.led-cell.on.tmr { border-color:var(--yellow);  background:rgba(var(--yellow-rgb),0.06); }
+.led-cell.on.ctr { border-color:var(--purple);         background:rgba(var(--purple-rgb),0.06); }
 .led-cell.changed { outline:1px solid var(--yellow); animation:blink-fade 0.6s ease; }
 @keyframes blink-fade { 0%{outline-color:var(--yellow);} 100%{outline-color:transparent;} }
 
 .led-dot {
   width:12px; height:12px; border-radius:50%;
-  background:var(--border2); border:2px solid rgba(255,255,255,0.05);
+  background:var(--border2); border:2px solid rgba(var(--hl-rgb),0.05);
   transition:all 0.1s; flex-shrink:0;
 }
-.led-cell.on .led-dot       { background:var(--green); box-shadow:0 0 6px var(--green); border-color:rgba(0,230,118,0.3); }
-.led-cell.on.out .led-dot   { background:var(--accent); box-shadow:0 0 6px var(--accent); border-color:rgba(245,166,35,0.3); }
+.led-cell.on .led-dot       { background:var(--green); box-shadow:0 0 6px var(--green); border-color:rgba(var(--green-rgb),0.3); }
+.led-cell.on.out .led-dot   { background:var(--accent); box-shadow:0 0 6px var(--accent); border-color:rgba(var(--accent-rgb),0.3); }
 .led-cell.on.mem .led-dot   { background:var(--accent2); box-shadow:0 0 6px var(--accent2); }
 .led-cell.on.tmr .led-dot   { background:var(--yellow);  box-shadow:0 0 6px var(--yellow); }
-.led-cell.on.ctr .led-dot   { background:#c882e0;         box-shadow:0 0 6px #c882e0; }
+.led-cell.on.ctr .led-dot   { background:var(--purple);         box-shadow:0 0 6px var(--purple); }
 
 .led-addr {
   font-family:var(--font-mono); font-size:9px; font-weight:700;
@@ -88,7 +89,7 @@ body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
 .led-cell.on.out .led-addr   { color:var(--accent); }
 .led-cell.on.mem .led-addr   { color:var(--accent2); }
 .led-cell.on.tmr .led-addr   { color:var(--yellow); }
-.led-cell.on.ctr .led-addr   { color:#c882e0; }
+.led-cell.on.ctr .led-addr   { color:var(--purple); }
 
 .led-val {
   font-family:var(--font-mono); font-size:7px;
@@ -100,10 +101,10 @@ body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
 .analog-section { margin-bottom:14px; }
 .analog-row { margin-bottom:7px; }
 .analog-header { display:flex; justify-content:space-between; margin-bottom:3px; font-family:var(--font-mono); font-size:9px; }
-.analog-lbl { color:#c882e0; }
+.analog-lbl { color:var(--purple); }
 .analog-val { color:var(--accent2); font-weight:700; }
 .analog-bar-bg { height:6px; background:var(--bg); border:1px solid var(--border); border-radius:3px; overflow:hidden; }
-.analog-bar-fill { height:100%; background:linear-gradient(90deg,#3ab4f2,#c882e0); border-radius:3px; transition:width 0.25s; width:0%; }
+.analog-bar-fill { height:100%; background:linear-gradient(90deg,var(--accent2),var(--purple)); border-radius:3px; transition:width 0.25s; width:0%; }
 
 /* ── Register display (T/C with value) ───────────────────── */
 .reg-cell {
@@ -113,17 +114,17 @@ body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
   margin-bottom:4px; transition:border-color 0.1s;
 }
 .reg-cell.active { border-color:var(--yellow); }
-.reg-cell.active.ctr { border-color:#c882e0; }
+.reg-cell.active.ctr { border-color:var(--purple); }
 .reg-dot { width:8px; height:8px; border-radius:50%; background:var(--border2); flex-shrink:0; }
 .reg-cell.active .reg-dot { background:var(--yellow); box-shadow:0 0 5px var(--yellow); }
-.reg-cell.active.ctr .reg-dot { background:#c882e0; box-shadow:0 0 5px #c882e0; }
+.reg-cell.active.ctr .reg-dot { background:var(--purple); box-shadow:0 0 5px var(--purple); }
 .reg-addr { color:var(--text-mid); font-weight:700; min-width:28px; }
 .reg-bar-bg { flex:1; height:4px; background:var(--bg); border-radius:2px; overflow:hidden; }
 .reg-bar-fill { height:100%; background:var(--yellow); border-radius:2px; transition:width 0.25s; }
-.reg-cell.active.ctr .reg-bar-fill { background:#c882e0; }
+.reg-cell.active.ctr .reg-bar-fill { background:var(--purple); }
 .reg-val { color:var(--text-mid); min-width:36px; text-align:right; font-size:8px; }
 .reg-cell.active .reg-val { color:var(--yellow); }
-.reg-cell.active.ctr .reg-val { color:#c882e0; }
+.reg-cell.active.ctr .reg-val { color:var(--purple); }
 
 /* ── Center: scrollable multi-section ───────────────────── */
 .center-sections { flex:1; overflow-y:auto; padding:10px; }
@@ -135,15 +136,15 @@ body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
   letter-spacing:2px; font-size:7px; text-transform:uppercase;
   border-bottom:1px solid var(--border2); white-space:nowrap;
 }
-.node-tbl td { padding:3px 6px; border-bottom:1px solid rgba(30,42,56,0.5); vertical-align:middle; }
-.node-tbl tr:hover td { background:rgba(58,180,242,0.04); }
+.node-tbl td { padding:3px 6px; border-bottom:1px solid rgba(var(--border-rgb),0.5); vertical-align:middle; }
+.node-tbl tr:hover td { background:rgba(var(--accent2-rgb),0.04); }
 .ntag { padding:1px 4px; border-radius:2px; font-size:7px; letter-spacing:1px; }
-.ntag-i { background:rgba(0,230,118,0.1);  color:var(--green); }
-.ntag-o { background:rgba(245,166,35,0.1); color:var(--accent); }
-.ntag-l { background:rgba(58,180,242,0.1); color:var(--accent2); }
-.ntag-t { background:rgba(255,215,64,0.1); color:var(--yellow); }
-.ntag-c { background:rgba(200,130,224,0.1);color:#c882e0; }
-.ntag-m { background:rgba(58,180,242,0.07);color:var(--text-mid); }
+.ntag-i { background:rgba(var(--green-rgb),0.1);  color:var(--green); }
+.ntag-o { background:rgba(var(--accent-rgb),0.1); color:var(--accent); }
+.ntag-l { background:rgba(var(--accent2-rgb),0.1); color:var(--accent2); }
+.ntag-t { background:rgba(var(--yellow-rgb),0.1); color:var(--yellow); }
+.ntag-c { background:rgba(var(--purple-rgb),0.1);color:var(--purple); }
+.ntag-m { background:rgba(var(--accent2-rgb),0.07);color:var(--text-mid); }
 .q1 { color:var(--green); font-weight:700; }
 .q0 { color:var(--border2); }
 
@@ -166,7 +167,7 @@ body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
   padding:5px; font-family:var(--font-mono); font-size:8px;
   max-height:160px;
 }
-.evlog-line { padding:2px 0; color:var(--text-dim); border-bottom:1px solid rgba(30,42,56,0.3); }
+.evlog-line { padding:2px 0; color:var(--text-dim); border-bottom:1px solid rgba(var(--border-rgb),0.3); }
 .evlog-line.info { color:var(--accent2); }
 .evlog-line.warn { color:var(--yellow); }
 .evlog-line.ok   { color:var(--green); }
@@ -175,20 +176,20 @@ body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
 /* ── Anomaly list ────────────────────────────────────────── */
 .anomaly-list { margin-bottom:10px; }
 .anomaly { padding:4px 7px; margin-bottom:3px; border-radius:2px; font-family:var(--font-mono); font-size:8px; border-left:3px solid; }
-.anomaly.warn { border-color:var(--yellow); color:var(--yellow); background:rgba(255,215,64,0.07); }
-.anomaly.err  { border-color:var(--red);    color:var(--red);    background:rgba(255,61,90,0.07); }
-.anomaly.ok   { border-color:var(--green);  color:var(--green);  background:rgba(0,230,118,0.06); }
+.anomaly.warn { border-color:var(--yellow); color:var(--yellow); background:rgba(var(--yellow-rgb),0.07); }
+.anomaly.err  { border-color:var(--red);    color:var(--red);    background:rgba(var(--red-rgb),0.07); }
+.anomaly.ok   { border-color:var(--green);  color:var(--green);  background:rgba(var(--green-rgb),0.06); }
 
 /* ── Export button ───────────────────────────────────────── */
 .export-btn {
   width:100%; padding:8px; margin-bottom:8px;
-  background:rgba(58,180,242,0.08);
+  background:rgba(var(--accent2-rgb),0.08);
   border:1px solid var(--accent2); border-radius:3px;
   color:var(--accent2); font-family:var(--font-head); font-size:10px;
   font-weight:700; letter-spacing:3px; text-transform:uppercase;
   cursor:pointer; transition:all 0.15s;
 }
-.export-btn:hover { background:rgba(58,180,242,0.18); box-shadow:0 0 12px rgba(58,180,242,0.25); }
+.export-btn:hover { background:rgba(var(--accent2-rgb),0.18); box-shadow:0 0 12px rgba(var(--accent2-rgb),0.25); }
 
 /* ── Pulse dot ───────────────────────────────────────────── */
 .pulse-dot { width:6px; height:6px; border-radius:50%; background:var(--accent2); display:inline-block; }
@@ -254,7 +255,7 @@ body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
 
       <div class="analog-section">
         <div class="led-section-title">
-          <div class="panel-hdr-dot" style="background:#c882e0"></div>
+          <div class="panel-hdr-dot" style="background:var(--purple)"></div>
           ANALOG A
         </div>
         <div id="grid-A">
@@ -303,7 +304,7 @@ body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
       <!-- C counters -->
       <div style="margin-bottom:14px;">
         <div class="led-section-title">
-          <div class="panel-hdr-dot" style="background:#c882e0"></div>
+          <div class="panel-hdr-dot" style="background:var(--purple)"></div>
           COUNTERS C
         </div>
         <div id="grid-C"></div>
@@ -680,7 +681,7 @@ function nodeTag(name) {
   if (tmr.indexOf(name) >= 0) return '<span class="ntag ntag-t">TIMER</span>';
   if (cnt.indexOf(name) >= 0) return '<span class="ntag ntag-c">CTR</span>';
   if (log.indexOf(name) >= 0) return '<span class="ntag ntag-l">LOGIC</span>';
-  if (name === 'pwm')          return '<span class="ntag ntag-p" style="background:rgba(200,100,200,0.1);color:#c882e0">PWM</span>';
+  if (name === 'pwm')          return '<span class="ntag ntag-p" style="background:rgba(var(--purple2-rgb),0.1);color:var(--purple)">PWM</span>';
   return '<span class="ntag ntag-m">' + name.toUpperCase() + '</span>';
 }
 

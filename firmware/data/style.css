@@ -18,6 +18,77 @@
   --font-ui:   'Exo 2', sans-serif;
   --font-mono: 'Share Tech Mono', monospace;
   --font-head: 'Rajdhani', sans-serif;
+
+  /* ── E8: canales RGB de la paleta (para tintes rgba(var(--x-rgb), a)) y extras. Valores = tema OSCURO (el original). ── */
+  --accent-rgb:  245,166,35;
+  --accent2-rgb: 58,180,242;
+  --green-rgb:   0,230,118;
+  --red-rgb:     255,61,90;
+  --yellow-rgb:  255,215,64;
+  --purple-rgb:  200,130,224;
+  --purple2-rgb: 200,100,200;
+  --violet-rgb:  180,120,255;
+  --edge-rgb:    255,214,0;
+  --hl-rgb:      255,255,255;   /* realces sobre fondo oscuro */
+  --border-rgb:  30,42,56;
+  --purple: #c882e0;
+  --violet: #b478ff;
+  --cyan:   #7de0ff;
+  --wire-w: 2px;                /* grosor de las conexiones FBD */
+  --wire-op: 0.7;
+  --grid-a: 0.06;               /* intensidad de la grilla del editor */
+  --shadow-node: 0 4px 16px rgba(0,0,0,0.5);
+  --shadow-panel: 0 6px 32px rgba(0,0,0,.7), 0 0 24px rgba(245,166,35,.08);
+  --logo-bg: transparent;
+  --logo-glow: rgba(245,166,35,0.4);
+  --scan-a: 0.05;
+  color-scheme: dark;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   E8 — TEMA CLARO. Se activa con <html data-theme="light"> (js/ui/theme.js).
+   Solo redefine variables: ningún componente cambia de estructura ni de HTML.
+   Textos verificados ≥ 4,5:1 sobre --bg/--bg2/--panel/--panel2 (ver docs/Informe_tecnico_E8.md).
+   ═══════════════════════════════════════════════════════════════════════ */
+:root[data-theme="light"] {
+  --bg:        #eef1f5;
+  --bg2:       #e3e8ef;
+  --panel:     #ffffff;
+  --panel2:    #f1f4f8;
+  --border:    #b8c3d0;
+  --border2:   #7d8da0;
+  --accent:    #9a5200;   /* ámbar oscuro: salidas, guardar, estado STOP */
+  --accent2:   #0b57b0;   /* azul industrial: elementos interactivos */
+  --green:     #0a7236;
+  --red:       #c01530;
+  --yellow:    #7a5500;
+  --text:      #16202e;
+  --text-dim:  #56677a;
+  --text-mid:  #374a5e;
+
+  --accent-rgb:  154,82,0;
+  --accent2-rgb: 11,87,176;
+  --green-rgb:   10,114,54;
+  --red-rgb:     192,21,48;
+  --yellow-rgb:  122,85,0;
+  --purple-rgb:  122,58,168;
+  --purple2-rgb: 122,58,168;
+  --violet-rgb:  91,63,208;
+  --edge-rgb:    122,85,0;
+  --hl-rgb:      16,32,56;
+  --border-rgb:  125,141,160;
+  --purple: #7a3aa8;
+  --violet: #5b3fd0;
+  --cyan:   #075f86;
+  --wire-w: 3px;
+  --wire-op: 1;
+  --grid-a: 0.22;
+  --shadow-node: 0 1px 3px rgba(22,32,46,0.25), 0 2px 8px rgba(22,32,46,0.12);
+  --shadow-panel: 0 4px 18px rgba(22,32,46,0.28);
+  --logo-bg: #0a0d12;
+  --logo-glow: rgba(22,32,46,0.18);
+  --scan-a: 0;
+  color-scheme: light;
 }
 
 * { margin:0; padding:0; box-sizing:border-box; }
@@ -87,11 +158,11 @@ body {
   white-space: nowrap;
   flex-shrink: 0;
 }
-.ctrl-btn:hover { border-color:var(--accent2); color:var(--accent2); background:rgba(58,180,242,0.07); }
-.ctrl-btn.run   { border-color:var(--green);  color:var(--green);  background:rgba(0,230,118,0.07); }
-.ctrl-btn.stop  { border-color:var(--red);    color:var(--red);    background:rgba(255,61,90,0.07); }
-.ctrl-btn.save  { border-color:var(--accent); color:var(--accent); background:rgba(245,166,35,0.07); }
-.ctrl-btn.active{ border-color:var(--accent2); color:var(--accent2); background:rgba(58,180,242,0.12); }
+.ctrl-btn:hover { border-color:var(--accent2); color:var(--accent2); background:rgba(var(--accent2-rgb),0.07); }
+.ctrl-btn.run   { border-color:var(--green);  color:var(--green);  background:rgba(var(--green-rgb),0.07); }
+.ctrl-btn.stop  { border-color:var(--red);    color:var(--red);    background:rgba(var(--red-rgb),0.07); }
+.ctrl-btn.save  { border-color:var(--accent); color:var(--accent); background:rgba(var(--accent-rgb),0.07); }
+.ctrl-btn.active{ border-color:var(--accent2); color:var(--accent2); background:rgba(var(--accent2-rgb),0.12); }
 
 /* ── Mode badge ──────────────────────────────────────── */
 .mode-badge {
@@ -101,8 +172,8 @@ body {
   border: 1px solid; transition: all 0.3s;
   white-space: nowrap; flex-shrink: 0;
 }
-.mode-badge.run  { color:var(--green);  border-color:var(--green);  background:rgba(0,230,118,0.08); }
-.mode-badge.stop { color:var(--accent); border-color:var(--accent); background:rgba(245,166,35,0.08); }
+.mode-badge.run  { color:var(--green);  border-color:var(--green);  background:rgba(var(--green-rgb),0.08); }
+.mode-badge.stop { color:var(--accent); border-color:var(--accent); background:rgba(var(--accent-rgb),0.08); }
 
 /* ── Status bar ──────────────────────────────────────── */
 .statusbar {
@@ -142,10 +213,10 @@ body {
 }
 .io-led {
   width:13px; height:13px; border-radius:50%; flex-shrink:0;
-  border: 2px solid rgba(255,255,255,0.1); transition: all 0.15s;
+  border: 2px solid rgba(var(--hl-rgb),0.1); transition: all 0.15s;
 }
-.io-led.on.green { background:var(--green); box-shadow:0 0 7px var(--green); border-color:rgba(0,230,118,0.5); }
-.io-led.on.amber { background:var(--accent); box-shadow:0 0 7px var(--accent); border-color:rgba(245,166,35,0.5); }
+.io-led.on.green { background:var(--green); box-shadow:0 0 7px var(--green); border-color:rgba(var(--green-rgb),0.5); }
+.io-led.on.amber { background:var(--accent); box-shadow:0 0 7px var(--accent); border-color:rgba(var(--accent-rgb),0.5); }
 .io-led.off      { background:var(--border2); }
 .io-label { font-family:var(--font-mono); font-size:10px; flex:1; }
 .io-value { font-family:var(--font-mono); font-size:10px; color:var(--text-dim); min-width:40px; text-align:right; }
@@ -174,3 +245,28 @@ body {
 @media (max-width:480px) {
   .topbar-title { display:none; }
 }
+
+/* ── E8: botón de apariencia (js/ui/theme.js). Dos segmentos: sol = claro, luna = oscuro; el activo va resaltado. ── */
+.theme-toggle {
+  display:inline-flex; align-items:center; gap:0; padding:0; flex-shrink:0;
+  background:var(--panel2); border:1px solid var(--border2); border-radius:3px; cursor:pointer;
+  color:var(--text-mid); font-family:var(--font-mono); min-width:44px; min-height:28px;
+}
+.theme-toggle:hover { border-color:var(--accent2); }
+.theme-toggle:focus-visible { outline:2px solid var(--accent2); outline-offset:2px; }
+.theme-toggle .tt-seg { display:flex; align-items:center; justify-content:center; width:28px; height:26px; color:var(--text-dim); }
+.theme-toggle .tt-seg svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.theme-toggle[data-mode="light"] .tt-sun, .theme-toggle[data-mode="dark"] .tt-moon { background:var(--accent2); color:#fff; border-radius:2px; }
+.theme-toggle.theme-float { position:fixed; top:12px; right:12px; z-index:10000; background:var(--panel); box-shadow:var(--shadow-node); }
+.theme-toggle.theme-in-bar { margin-left:6px; }
+
+/* ── E8: ajustes del tema claro que no se resuelven solo con variables ── */
+:root[data-theme="light"] .logo-wrap { animation:none; filter:none; }
+:root[data-theme="light"] .logo-wrap img,
+:root[data-theme="light"] .topbar-logo { border-radius:6px; background:var(--logo-bg); filter:none; }
+/* Texto auxiliar de los bloques FBD (#aaa viene en el HTML que serializa Drawflow y NO se modifica): se corrige por CSS */
+:root[data-theme="light"] .drawflow .drawflow-node [style*="#aaa"] { color:var(--text-mid) !important; }
+:root[data-theme="light"] .license-footer a { color:var(--accent2); }
+:root[data-theme="light"] body > div[style*="#888"] { color:var(--text-dim) !important; }
+/* Texto escrito con el color de borde (tiras de estado): en claro el borde es demasiado tenue para texto */
+:root[data-theme="light"] [style*="color:var(--border2)"] { color:var(--text-dim) !important; }

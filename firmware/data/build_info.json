@@ -10,8 +10,8 @@
   },
   {
    "name": "about.html",
-   "bytes": 8464,
-   "sha256": "b1464c53a63bc3a0",
+   "bytes": 8572,
+   "sha256": "82a5dbe5a017c0f2",
    "from": "about.html"
   },
   {
@@ -40,8 +40,8 @@
   },
   {
    "name": "index.html",
-   "bytes": 63785,
-   "sha256": "93d8d626870e764b",
+   "bytes": 63886,
+   "sha256": "9026f34451232927",
    "from": "index.html"
   },
   {
@@ -52,8 +52,8 @@
   },
   {
    "name": "ladder.html",
-   "bytes": 126893,
-   "sha256": "fa51ccdfcca7bcc1",
+   "bytes": 127289,
+   "sha256": "3b8a6d77899541b1",
    "from": "ladder.html"
   },
   {
@@ -76,20 +76,20 @@
   },
   {
    "name": "manual.html",
-   "bytes": 74294,
-   "sha256": "a0d3df1e2916666c",
+   "bytes": 74376,
+   "sha256": "88847961ddab39e7",
    "from": "manual.html"
   },
   {
    "name": "memory_panel.js",
-   "bytes": 7011,
-   "sha256": "81b31458bd140d76",
+   "bytes": 7133,
+   "sha256": "85c01cac8e094a36",
    "from": "js/ui/memory_panel.js"
   },
   {
    "name": "monitor.html",
-   "bytes": 45399,
-   "sha256": "4e0feafe17baf447",
+   "bytes": 45699,
+   "sha256": "649aa83bf87374f8",
    "from": "monitor.html"
   },
   {
@@ -112,14 +112,14 @@
   },
   {
    "name": "program.html",
-   "bytes": 88366,
-   "sha256": "c601272697172c5a",
+   "bytes": 88578,
+   "sha256": "a7fc00ef46de916d",
    "from": "program.html"
   },
   {
    "name": "style.css",
-   "bytes": 6967,
-   "sha256": "cf425fb1274f1184",
+   "bytes": 11833,
+   "sha256": "902855ef17385261",
    "from": "style.css"
   },
   {
@@ -127,9 +127,15 @@
    "bytes": 13818,
    "sha256": "5584f4c0ff5c2310",
    "from": "js/compiler/symbol_table.js"
+  },
+  {
+   "name": "theme.js",
+   "bytes": 3986,
+   "sha256": "27911032077a6644",
+   "from": "js/ui/theme.js"
   }
  ],
- "totalBytes": 697890,
- "estimatedSpiffsBytes": 725248,
+ "totalBytes": 708063,
+ "estimatedSpiffsBytes": 736768,
  "estimateNote": "estimación conservadora (páginas de 256 B); medir con SPIFFS.usedBytes() en el equipo"
 }

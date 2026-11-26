@@ -1,7 +1,21 @@
 # CHANGELOG — PLC-CORE-MDE
 
-Versión propuesta: **6.2.0-rc.1** (candidata; falta validación en hardware). No se creó ningún tag ni release.
+Versión propuesta: **6.3.0-rc.1** (candidata; falta validación en hardware). No se creó ningún tag ni release.
 Base de comparación: la versión original recibida al iniciar la auditoría (firmware `.ino` "v5").
+
+## [6.3.0-rc.1] — Etapa E8 (tema claro y oscuro)
+### Agregado
+- **Selector de tema** (sol/luna) en la barra superior de Inicio, FBD, Ladder, Monitor, Manual y Acerca de. Inmediato, accesible (`aria-label`, `aria-pressed`, tooltip, foco visible), sin recargar ni tocar el programa, la ejecución ni el PLC.
+- `js/ui/theme.js`: aplica el tema antes de pintar (sin parpadeo), lo guarda en `localStorage` (`plc-core-mde.theme`) y sigue funcionando si el almacenamiento no está disponible. Expone `PlcTheme` (`get/set/toggle/onChange/persistent`). Oscuro por defecto.
+- `style.css`: bloque `:root[data-theme="light"]` con la paleta clara y variables de canal RGB (`--*-rgb`) para tintes; el oscuro conserva exactamente los valores originales.
+- Las páginas, `simulator/sim_panel.js` y `js/ui/memory_panel.js` reemplazan colores `rgba(...)` fijos por variables (en oscuro el resultado es idéntico).
+- `tests/t_e8_theme.js` (66 comprobaciones), `tests/visual/visual_check.py` (Chrome real, contraste sobre estilos resueltos) y `tests/visual/capture.py` (capturas comparativas en `docs/capturas_E8/`).
+- Docs: `docs/Uso_selector_tema.md`, `docs/Informe_tecnico_E8.md`, `docs/Checklist_pruebas_visuales_E8.md`, `docs/resultados_E8_run_all.txt`.
+- `tools/build_web.js` incluye `theme.js` automáticamente (23 archivos; +10.173 B respecto de E7; SPIFFS estimado 49 %).
+### Sin cambios
+- Firmware C++, pines, motor de ejecución, compiladores, decompiladores, IR, Modbus, API del PLC, formato interno y formato `.plc`, algoritmos de timers/contadores, lógica del simulador y licencia. El HTML que serializa Drawflow no se modificó (los textos `#aaa` se corrigen en claro por CSS).
+### Notas
+- `TOOL_VERSION` dentro de `plc_project.js` (campo `generator` del `.plc`) se dejó en `6.2.0-rc.1` a propósito para no tocar el módulo del formato.
 
 ## [6.2.0-rc.1] — Etapa E7 FINAL (proyectos portables ".plc")
 ### Agregado

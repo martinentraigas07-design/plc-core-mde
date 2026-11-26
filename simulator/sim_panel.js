@@ -437,7 +437,7 @@ function _injectSimStyles() {
       border: 1px solid var(--accent, #f5a623);
       border-radius: 5px;
       padding: 10px;
-      box-shadow: 0 6px 32px rgba(0,0,0,.7), 0 0 24px rgba(245,166,35,.08);
+      box-shadow: var(--shadow-panel);
     }
 
     /* Header */
@@ -522,8 +522,8 @@ function _injectSimStyles() {
     .sim-input-btn.on {
       border-color: var(--green, #00e676);
       color: var(--green, #00e676);
-      background: rgba(0,230,118,.1);
-      box-shadow: 0 0 8px rgba(0,230,118,.2);
+      background: rgba(var(--green-rgb),.1);
+      box-shadow: 0 0 8px rgba(var(--green-rgb),.2);
     }
     .sim-input-btn:hover { filter: brightness(1.2); }
     .sim-input-btn:active { filter: brightness(1.4); }
@@ -600,13 +600,13 @@ function _injectSimStyles() {
       width: 12px; height: 12px;
       border-radius: 50%;
       background: var(--border2, #263445);
-      border: 1px solid rgba(255,255,255,.06);
+      border: 1px solid rgba(var(--hl-rgb),.06);
       transition: all .1s;
     }
     .sim-out-led.on {
       background: var(--accent, #f5a623);
       box-shadow: 0 0 8px var(--accent, #f5a623);
-      border-color: rgba(245,166,35,.4);
+      border-color: rgba(var(--accent-rgb),.4);
     }
 
     /* PWM */
@@ -692,8 +692,8 @@ function _injectSimStyles() {
       align-items: center;
       gap: 6px;
       padding: 2px 10px;
-      background: rgba(245,166,35,.12);
-      border: 1px solid rgba(245,166,35,.3);
+      background: rgba(var(--accent-rgb),.12);
+      border: 1px solid rgba(var(--accent-rgb),.3);
       border-radius: 3px;
       font-family: var(--font-mono, monospace);
       font-size: 9px;
@@ -856,10 +856,10 @@ function _injectRS485Styles() {
     '.sim-rs485-io-label{font-size:7px;color:var(--text-dim,#4a6070);letter-spacing:1px;margin-bottom:2px;}',
     '.sim-rs485-io-row{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:4px;}',
     '.sim-rs485-di{padding:2px 4px;border:1px solid var(--border2,#263445);border-radius:2px;background:var(--bg2,#0f1318);color:var(--text-dim,#4a6070);cursor:pointer;font-family:var(--font-mono,monospace);font-size:8px;transition:all .1s;}',
-    '.sim-rs485-di.on{border-color:var(--green,#00e676);color:var(--green,#00e676);background:rgba(0,230,118,.1);}',
+    '.sim-rs485-di.on{border-color:var(--green,#00e676);color:var(--green,#00e676);background:rgba(var(--green-rgb),.1);}',
     '.sim-rs485-di:active{filter:brightness(1.4);}',
     '.sim-rs485-do{padding:2px 4px;border:1px solid var(--border,#1e2a38);border-radius:2px;background:var(--bg2,#0f1318);color:var(--text-dim,#4a6070);font-family:var(--font-mono,monospace);font-size:8px;}',
-    '.sim-rs485-do.on{border-color:var(--accent,#f5a623);color:var(--accent,#f5a623);background:rgba(245,166,35,.1);box-shadow:0 0 5px rgba(245,166,35,.3);}',
+    '.sim-rs485-do.on{border-color:var(--accent,#f5a623);color:var(--accent,#f5a623);background:rgba(var(--accent-rgb),.1);box-shadow:0 0 5px rgba(var(--accent-rgb),.3);}',
     '.sim-rs485-empty{font-size:9px;color:var(--text-dim,#4a6070);text-align:center;padding:6px 0;}',
     '.sim-rs485-row{display:flex;gap:4px;align-items:center;margin-bottom:4px;}',
     '.sim-rs485-select{flex:1;background:var(--bg2,#0f1318);border:1px solid var(--border2,#263445);color:var(--text,#c8d6e5);font-family:var(--font-mono,monospace);font-size:8px;padding:2px;border-radius:2px;outline:none;}',

@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PLC-CORE-MDE</title>
+<script src="theme.js"></script>
 <link rel="stylesheet" href="style.css">
 <style>
   
@@ -45,8 +46,8 @@
     content:'';
     position:fixed; inset:0;
     background-image:
-      linear-gradient(rgba(58,180,242,0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(58,180,242,0.03) 1px, transparent 1px);
+      linear-gradient(rgba(var(--accent2-rgb),0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(var(--accent2-rgb),0.03) 1px, transparent 1px);
     background-size: 40px 40px;
     pointer-events:none;
   }
@@ -59,8 +60,8 @@
       0deg,
       transparent,
       transparent 2px,
-      rgba(0,0,0,0.05) 2px,
-      rgba(0,0,0,0.05) 4px
+      rgba(0,0,0,var(--scan-a)) 2px,
+      rgba(0,0,0,var(--scan-a)) 4px
     );
     pointer-events:none;
     z-index:999;
@@ -92,12 +93,12 @@
   .logo-wrap {
     margin-bottom:16px;
     display:inline-block;
-    filter: drop-shadow(0 0 30px rgba(245,166,35,0.4));
+    filter: drop-shadow(0 0 30px var(--logo-glow));
     animation: glow 3s ease-in-out infinite alternate;
   }
   @keyframes glow {
-    from { filter: drop-shadow(0 0 20px rgba(245,166,35,0.3)); }
-    to   { filter: drop-shadow(0 0 50px rgba(245,166,35,0.6)) drop-shadow(0 0 80px rgba(58,180,242,0.2)); }
+    from { filter: drop-shadow(0 0 20px rgba(var(--accent-rgb),0.3)); }
+    to   { filter: drop-shadow(0 0 50px rgba(var(--accent-rgb),0.6)) drop-shadow(0 0 80px rgba(var(--accent2-rgb),0.2)); }
   }
   .logo-wrap img { width:clamp(140px,35vw,210px); height:auto; display:block; }
 
@@ -152,11 +153,11 @@
   .menu-btn::before {
     content:'';
     position:absolute; inset:0;
-    background: linear-gradient(135deg, rgba(58,180,242,0.05), transparent);
+    background: linear-gradient(135deg, rgba(var(--accent2-rgb),0.05), transparent);
     opacity:0;
     transition:opacity 0.2s;
   }
-  .menu-btn:hover { border-color: var(--accent2); transform:translateY(-2px); box-shadow:0 8px 24px rgba(58,180,242,0.15); }
+  .menu-btn:hover { border-color: var(--accent2); transform:translateY(-2px); box-shadow:0 8px 24px rgba(var(--accent2-rgb),0.15); }
   .menu-btn:hover::before { opacity:1; }
   .menu-btn:hover .btn-icon { color: var(--accent); }
 
