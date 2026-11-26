@@ -1,0 +1,26 @@
+name: Deploy verified E8
+on:
+  push:
+    branches: [stage-e8-dual-theme]
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cat .e8-parts/part-* > /tmp/e8.zip
+          echo '84f88ffa4cf61ab40b2c39d9abf5c2db4ca6864914a54aa6de32edf9e3302e49  /tmp/e8.zip' | sha256sum -c -
+          unzip -q /tmp/e8.zip -d /tmp/e8
+          cd /tmp/e8/PLC-CORE-MDE
+          node tools/build_web.js --check
+          git clone --branch main "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" /tmp/main
+          cd /tmp/main
+          test "$(git rev-parse HEAD)" = '649eb92c00e4a168ee267a89ee29d448b8c7e79c'
+          rsync -a --delete --exclude=.git --exclude=.github /tmp/e8/PLC-CORE-MDE/ ./
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'E8 Dual Theme 6.3.0-rc.1'
+          git push origin main
