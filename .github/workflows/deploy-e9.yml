@@ -1,0 +1,44 @@
+name: Deploy verified E9
+on:
+  push:
+    branches: [release-e9-rc1]
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify archive
+        run: |
+          cat .e9-transfer/part-* > /tmp/e9.zip
+          echo '125a0d54b98b7f419b4b50f43fdcd95af90273eacfe46c3af0b77f59c18ea986  /tmp/e9.zip' | sha256sum -c -
+          unzip -q /tmp/e9.zip -d /tmp/e9
+          src=$(find /tmp/e9 -name VERSION -type f | head -1 | xargs dirname)
+          test "$(cat "$src/VERSION" | tr -d '\r\n')" = "6.9.0-rc.1"
+          cd "$src"
+          node tools/build_web.js --check
+          node tools/check_partitions.js
+          node tools/storage_budget.js
+          echo "SRC=$src" >> "$GITHUB_ENV"
+      - name: Publish verified sources
+        run: |
+          git fetch origin main
+          git checkout -B main origin/main
+          test "$(git rev-parse HEAD)" = b11a80f71d3d098a3dc0126c921fe80fe37c9ac0
+          rsync -a --delete --exclude=.git --exclude=.github "$SRC/" ./
+          touch .nojekyll
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Release candidate E9.6 (6.9.0-rc.1)"
+          git push origin main
+          git tag v6.9.0-rc.1
+          git push origin v6.9.0-rc.1
+      - name: Create prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v6.9.0-rc.1 /tmp/e9.zip --prerelease --title "PLC-CORE-MDE 6.9.0-rc.1" --notes "Versión candidata E9.6. Firmware pendiente de compilación y validación física ESP32. Uso educativo y experimental."
