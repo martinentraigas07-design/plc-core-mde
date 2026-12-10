@@ -31,8 +31,10 @@ enum NodeType
     NT_SR, NT_RS,
     NT_RTRIG, NT_FTRIG,
     NT_SCALE, NT_PWM,
-    NT_PREV      // SR(S=X, R=NOT X) generado por compiladores antiguos:
+    NT_PREV,     // SR(S=X, R=NOT X) generado por compiladores antiguos:
                  // registro de 1 scan (Q = X del scan anterior)
+    NT_VCMD,     // vcmd1..vcmd16: bits de comando SCADA (E9.1/E9.1-B), ver scada_cmd.h
+    NT_VSET      // vset1..vset8: consignas numéricas SCADA mantenidas (E9.1-B), fuente numérica
 };
 
 // ============================================================
@@ -115,6 +117,7 @@ extern int execOrder[MAX_NODES];
 extern int execCount;
 
 void parseProgram(String json);
+extern volatile unsigned long plcScanCount;   // E9.1: scans ejecutados desde el arranque
 void plcScan();
 void runtimeClear();
 

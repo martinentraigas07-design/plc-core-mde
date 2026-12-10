@@ -160,7 +160,7 @@
      Internal assertion helpers
   ---------------------------------------------------------- */
   function _assertVar(v, ctx) {
-    if (typeof v !== 'string' || !/^[XYMTCxymtc]\d+$/.test(v))
+    if (typeof v !== 'string' || !/^[XYMTCVxymtcv]\d+$/.test(v))
       throw new Error(ctx + ': invalid variable name "' + v + '" (expected X0, Y1, M3…)');
   }
   function _assertExpr(node, ctx) {
@@ -374,7 +374,7 @@
 
       /* Parse "X0" → {area:'X', index:0} */
       function parseAddr(v) {
-        var m = /^([XYMTCxymtc])(\d+)$/.exec(v);
+        var m = /^([XYMTCVxymtcv])(\d+)$/.exec(v);
         if (!m) throw new Error('Invalid variable: ' + v);
         return { area: m[1].toUpperCase(), index: parseInt(m[2], 10) };
       }
@@ -384,6 +384,12 @@
         if (index !== 0 && index !== 1)
           throw new Error('X' + index + ' no existe: la placa tiene solo 2 entradas digitales (X0 y X1)');
         return (index === 0) ? 'input1' : 'input2';
+      }
+      /* For V (comandos SCADA): V0..V15 -> vcmd1..vcmd16 */
+      function vNodeType(index) {
+        if (index < 0 || index > 15)
+          throw new Error('V' + index + ' no existe: hay 16 bits de comando SCADA (V0 a V15)');
+        return 'vcmd' + (index + 1);
       }
       /* For Y outputs: output1-4 */
       function yNodeType(index) {
@@ -398,7 +404,11 @@
         if (varState[varName]) return varState[varName].readIdx;
         var addr = parseAddr(varName);
         var nd, idx;
-        if (addr.area === 'X') {
+        if (addr.area === 'V') {
+          nd = mkNode(vNodeType(addr.index), { outIdx: addr.index });
+          nd.address = { area: 'V', index: addr.index };
+          idx = emit(nd);
+        } else if (addr.area === 'X') {
           nd = mkNode(xNodeType(addr.index), { outIdx: addr.index });
           nd.memIn1  = addr.index;
           nd.address = { area: 'X', index: addr.index };
@@ -600,9 +610,9 @@
 
     // Variable validation (Hardening 4)
     (function(){
-      var SZ={X:64,Y:64,M:64,T:32,C:32,A:16,R:32};
+      var SZ={X:64,Y:64,M:64,T:32,C:32,A:16,R:32,V:8};
       Object.keys(varState).forEach(function(v){
-        var m=/^([XYMTCxymtc])(\d+)$/.exec(v);
+        var m=/^([XYMTCVxymtcv])(\d+)$/.exec(v);
         if(!m){compileWarnings.push('Invalid var: '+v);return;}
         var a=m[1].toUpperCase(),i=parseInt(m[2],10);
         if(i>=(SZ[a]||64))compileWarnings.push(v+' exceeds '+a);

@@ -1,0 +1,9 @@
+# PLC-CORE-MDE E9 — tabla de particiones para ESP32 de 4 MB (HIPÓTESIS: confirmar con esptool flash_id)
+# Se usa automáticamente al compilar con Arduino IDE 1.8.19 + Arduino-ESP32 2.0.17 si este archivo
+# está en la carpeta del sketch (junto a PLC_CORE_MDE.ino). Reemplaza al esquema elegido en el menú.
+# SIN OTA: el equipo se programa por USB. Sin otadata ni app1.  Sistema de archivos: SPIFFS (no LittleFS).
+# Name,    Type, SubType,  Offset,   Size,     Flags
+nvs,       data, nvs,      0x9000,   0x5000,
+app0,      app,  factory,  0x10000,  0x1B0000,
+spiffs,    data, spiffs,   0x1C0000, 0x230000,
+coredump,  data, coredump, 0x3F0000, 0x10000,

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>PLC-CORE-MDE — Procesos simulados</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="js/ui/theme.js"></script>
+<link rel="stylesheet" href="style.css">
+<style>
+body { margin:0; padding:12px 16px; color:var(--text); background:var(--bg); font:14px/1.45 system-ui, sans-serif; }
+.note { padding:6px 8px; border:1px solid var(--border2); border-radius:6px; margin:6px 0; background:var(--panel2); }
+.bad { color:var(--red, #f66); } .pr-row { margin:8px 0; display:flex; gap:8px; flex-wrap:wrap; align-items:center; } .pr-sim { color:var(--accent); font-weight:700; }
+button, select, input, textarea { font:inherit; } button { background:var(--panel2); color:var(--text); border:1px solid var(--border2); border-radius:6px; padding:4px 10px; cursor:pointer; }
+fieldset.ed-sec { min-width:0; box-sizing:border-box; max-width:100%; border:1px solid var(--border2); border-radius:8px; margin:10px 0; padding:8px 12px; } fieldset.ed-sec legend { font-weight:700; padding:0 6px; }
+.ed-hint { margin:2px 0 6px; color:var(--muted); font-size:13px; } .ed-row { margin:6px 0; display:flex; gap:8px; flex-wrap:wrap; align-items:center; } .ed-card { border:1px solid var(--border2); border-radius:6px; padding:6px 8px; margin:8px 0; background:var(--panel2); }
+.ed-f { display:inline-flex; gap:4px; align-items:center; flex-wrap:wrap; max-width:100%; } .ed-sec input[type=text], .ed-sec input[type=number] { max-width:100%; box-sizing:border-box; } .ed-hint, .note { overflow-wrap:anywhere; } .okc { color:var(--green, #3fb950); } .ed-fx { font-family:monospace; } .ed-del { margin-left:auto; } #ed-chart { color:var(--text); background:var(--panel); border:1px solid var(--border2); border-radius:6px; margin-top:6px; max-width:760px; }
+select, input[type=text] { max-width:100%; box-sizing:border-box; } details#pr-adv { margin:12px 0; } details#pr-adv summary { cursor:pointer; font-weight:600; } input, select { background:var(--panel); color:var(--text); border:1px solid var(--border2); border-radius:4px; padding:2px 4px; }
+textarea { background:var(--panel); color:var(--text); border:1px solid var(--border2); } #pr-par label { margin-right:12px; }
+</style>
+</head>
+<body>
+<main id="app"><p class="note">Esta página solo funciona dentro del simulador (simulador.html → «Procesos»). No existe en el ESP32.</p></main>
+<script src="js/hmi/hmi_expr.js"></script>
+<script src="simulator/sim_process.js"></script>
+<script src="simulator/sim_process_examples.js"></script>
+<script src="simulator/sim_model_editor.js"></script>
+<script src="simulator/sim_process_ui.js"></script>
+<script>
+(function () {
+  'use strict';
+  var sh = null; try { sh = window.parent && window.parent.__PLC_SHELL; } catch (e) { sh = null; }
+  if (!sh || !sh.processEngine) return;
+  var app = document.getElementById('app');
+  window.__procUi = SimProcessUi.mount({ root: app, engine: sh.processEngine, state: sh.SimState, lib: SimProcess, clock: sh.clock || null, editor: window.SimModelEditor || null, expr: HmiExpr, examples: window.SimProcessExamples || {} });
+}());
+</script>
+</body>
+</html>

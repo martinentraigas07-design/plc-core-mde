@@ -1,0 +1,305 @@
+{
+ "format": "plc-core-mde.hmi",
+ "version": 1,
+ "name": "Proyecto HMI",
+ "screens": [
+  {
+   "id": "S1",
+   "name": "Componente propio",
+   "w": 1280,
+   "h": 720,
+   "bg": "@bg",
+   "theme": "follow",
+   "grid": {
+    "size": 20,
+    "show": true,
+    "snap": true
+   },
+   "layers": [
+    {
+     "id": "L1",
+     "name": "Capa 1",
+     "visible": true,
+     "locked": false
+    }
+   ],
+   "objects": [
+    {
+     "id": "o1",
+     "type": "text",
+     "name": "",
+     "layer": "L1",
+     "x": 40,
+     "y": 28,
+     "w": 800,
+     "h": 42,
+     "rot": 0,
+     "text": "Componente propio con parámetros",
+     "fs": 30,
+     "fw": "bold",
+     "ta": "start",
+     "fill": "@text"
+    },
+    {
+     "id": "o2",
+     "type": "text",
+     "name": "",
+     "layer": "L1",
+     "x": 40,
+     "y": 72,
+     "w": 1100,
+     "h": 28,
+     "rot": 0,
+     "text": "Un indicador creado por el usuario y usado cuatro veces con TAGs distintos",
+     "fs": 16,
+     "fw": "normal",
+     "ta": "start",
+     "fill": "@muted"
+    },
+    {
+     "id": "o3",
+     "type": "line",
+     "name": "",
+     "layer": "L1",
+     "x": 40,
+     "y": 112,
+     "w": 1200,
+     "h": 0,
+     "rot": 0,
+     "pts": [
+      [
+       0,
+       0.5
+      ],
+      [
+       1,
+       0.5
+      ]
+     ],
+     "stroke": "@border",
+     "sw": 2
+    },
+    {
+     "id": "o7",
+     "type": "comp",
+     "name": "Bomba 1",
+     "layer": "L1",
+     "x": 100,
+     "y": 220,
+     "w": 260,
+     "h": 76,
+     "rot": 0,
+     "params": {
+      "tag1": "DI0"
+     },
+     "comp": "C1"
+    },
+    {
+     "id": "o8",
+     "type": "comp",
+     "name": "Bomba 2",
+     "layer": "L1",
+     "x": 420,
+     "y": 220,
+     "w": 260,
+     "h": 76,
+     "rot": 0,
+     "params": {
+      "tag1": "DI1"
+     },
+     "comp": "C1"
+    },
+    {
+     "id": "o9",
+     "type": "comp",
+     "name": "Ventilador",
+     "layer": "L1",
+     "x": 100,
+     "y": 330,
+     "w": 260,
+     "h": 76,
+     "rot": 0,
+     "params": {
+      "tag1": "DO0"
+     },
+     "comp": "C1"
+    },
+    {
+     "id": "o10",
+     "type": "comp",
+     "name": "Compresor",
+     "layer": "L1",
+     "x": 420,
+     "y": 330,
+     "w": 260,
+     "h": 76,
+     "rot": 0,
+     "params": {
+      "tag1": "DO1"
+     },
+     "comp": "C1"
+    },
+    {
+     "id": "o11",
+     "type": "text",
+     "name": "",
+     "layer": "L1",
+     "x": 100,
+     "y": 450,
+     "w": 900,
+     "h": 30,
+     "rot": 0,
+     "text": "Cada copia usa su propio TAG; si se edita el componente, cambian todas.",
+     "fs": 18,
+     "fw": "normal",
+     "ta": "start",
+     "fill": "@text"
+    }
+   ]
+  }
+ ],
+ "components": [
+  {
+   "id": "C1",
+   "name": "Indicador de equipo",
+   "w": 260,
+   "h": 76,
+   "layers": [
+    {
+     "id": "L1",
+     "name": "Capa 1",
+     "visible": true,
+     "locked": false
+    }
+   ],
+   "objects": [
+    {
+     "id": "o4",
+     "type": "rect",
+     "name": "",
+     "layer": "L1",
+     "x": 0,
+     "y": 0,
+     "w": 260,
+     "h": 76,
+     "rot": 0,
+     "rx": 12,
+     "sw": 3,
+     "fill": "@panel2",
+     "stroke": "@border",
+     "bind": [
+      {
+       "prop": "stroke",
+       "src": "$tag1",
+       "mode": "bool",
+       "t": "@ok",
+       "f": "@border"
+      }
+     ]
+    },
+    {
+     "id": "o5",
+     "type": "ellipse",
+     "name": "",
+     "layer": "L1",
+     "x": 20,
+     "y": 20,
+     "w": 36,
+     "h": 36,
+     "rot": 0,
+     "sw": 2,
+     "fill": "@panel2",
+     "stroke": "@muted",
+     "bind": [
+      {
+       "prop": "fill",
+       "src": "$tag1",
+       "mode": "bool",
+       "t": "@ok",
+       "f": "@panel2"
+      }
+     ]
+    },
+    {
+     "id": "o6",
+     "type": "text",
+     "name": "",
+     "layer": "L1",
+     "x": 72,
+     "y": 22,
+     "w": 180,
+     "h": 32,
+     "rot": 0,
+     "text": "Equipo",
+     "fs": 20,
+     "fw": "bold",
+     "ta": "start",
+     "fill": "@text"
+    }
+   ],
+   "params": [
+    {
+     "n": "tag1",
+     "label": "TAG 1",
+     "t": "tag",
+     "def": "DI0"
+    }
+   ]
+  }
+ ],
+ "settings": {
+  "demoTags": [
+   {
+    "n": "AI0",
+    "v": 0
+   },
+   {
+    "n": "V0",
+    "v": 0
+   },
+   {
+    "n": "DO1",
+    "v": 0
+   },
+   {
+    "n": "V1",
+    "v": 0
+   },
+   {
+    "n": "V2",
+    "v": 0
+   },
+   {
+    "n": "VS0",
+    "v": 0
+   },
+   {
+    "n": "DO0",
+    "v": 0
+   },
+   {
+    "n": "DO2",
+    "v": 0
+   },
+   {
+    "n": "DI0",
+    "v": 0
+   },
+   {
+    "n": "DI1",
+    "v": 0
+   },
+   {
+    "n": "VS1",
+    "v": 0
+   },
+   {
+    "n": "DO3",
+    "v": 0
+   }
+  ]
+ },
+ "tags": [],
+ "start": "S1",
+ "seq": 11
+}

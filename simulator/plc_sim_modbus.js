@@ -266,5 +266,5 @@ function _simModbusLoad() {
   }
 }
 
-// Restore persisted modules on load
-_simModbusLoad();
+// Restore persisted modules on load (no dentro del contenedor: el SimState compartido ya los trae)
+if (!(typeof window !== 'undefined' && window.SimSingle && window.SimSingle.embedded)) _simModbusLoad();

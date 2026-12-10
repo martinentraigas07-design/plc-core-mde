@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0a0d12">
+<title>PLC-CORE-MDE — PLC simulado único</title>
+<script src="js/ui/theme.js"></script>
+<link rel="stylesheet" href="style.css">
+<!-- Contenedor: posee el ÚNICO runtime del simulador. Las interfaces viven en el marco y lo comparten. -->
+<script src="simulator/sim_single.js"></script>
+<script src="simulator/plc_sim_state.js"></script>
+<script src="simulator/plc_sim_io.js"></script>
+<script src="simulator/plc_sim_modbus.js"></script>
+<script src="simulator/sim_clock.js"></script>
+<script src="simulator/plc_sim_scada.js"></script>
+<script src="simulator/plc_sim_runtime.js"></script>
+<script src="js/hmi/hmi_expr.js"></script>
+<script src="simulator/sim_process.js"></script>
+<script src="js/compiler/compiler.js"></script>
+<script src="simulator/plc_sim_scan.js"></script>
+<style>
+html, body { height:100%; margin:0; }
+body { display:flex; flex-direction:column; background:var(--bg); color:var(--text); font-family:system-ui,Segoe UI,Roboto,sans-serif; }
+#bar { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; padding:6px 12px; background:var(--panel); border-bottom:1px solid var(--border); flex:0 0 auto; }
+#bar strong { font-size:13px; margin-right:6px; }
+#bar nav { display:flex; gap:4px; flex-wrap:wrap; }
+#bar nav button { background:var(--panel2); color:var(--text); border:1px solid var(--border2); border-radius:6px; padding:4px 12px; cursor:pointer; font-size:13px; }
+#bar nav button[aria-current="page"] { border-color:var(--accent2); color:var(--accent2); font-weight:700; }
+#bar .sp { flex:1 1 auto; }
+.pill { padding:2px 10px; border-radius:10px; font-weight:700; font-size:12px; border:1px solid currentColor; }
+.p-ok { color:var(--green); } .p-warn { color:var(--accent); } .p-off { color:var(--text-mid); }
+#info { font-size:12px; color:var(--text-mid); }
+#sh-panel { background:var(--panel2); color:var(--text); border:1px solid var(--border2); border-radius:6px; padding:3px 10px; cursor:pointer; font-size:12px; }
+@media (max-width:700px) { #info { display:none; } #bar strong { display:none; } #bar nav button { padding:4px 8px; } }
+#frame { flex:1 1 auto; width:100%; border:0; background:var(--bg); }
+#msg { padding:24px; color:var(--text-mid); }
+</style>
+</head>
+<body>
+<div id="bar" class="topbar">
+  <strong>PLC simulado único</strong>
+  <nav id="nav" aria-label="Interfaces del PLC simulado"></nav>
+  <span class="sp"></span>
+  <button type="button" id="sh-panel" hidden aria-pressed="false" title="Mostrar u ocultar el panel flotante de entradas y salidas del simulador">Panel E/S</button>
+  <span id="rt" class="pill p-off">—</span>
+  <span id="info"></span>
+</div>
+<div id="msg" hidden></div>
+<iframe id="frame" title="Interfaz del PLC simulado" hidden></iframe>
+<script>
+(function () {
+  'use strict';
+  var PAGES = [['index.html', 'Inicio'], ['program.html', 'FBD'], ['ladder.html', 'Ladder'], ['monitor.html', 'Monitor'], ['scada.html', 'SCADA'], ['procesos.html', 'Procesos'], ['manual.html', 'Manual'], ['about.html', 'Acerca de']];
+  var $ = function (id) { return document.getElementById(id); };
+  var frame = $('frame'), msg = $('msg'), nav = $('nav'), started = false;
+
+  // Lo que las páginas embebidas pueden usar. version permite rechazar contenedores incompatibles.
+  window.__PLC_SHELL = { version: 1, SimState: SimState, PLC_MODE: PLC_MODE,
+    ScadaSim: ScadaSim, now: function () { return window.SimVClock ? window.SimVClock.base() : performance.now(); }, clock: window.SimVClock || null,
+    /* E9.6-A: acciones SEPARADAS y explícitas sobre el PLC simulado. loadProgram NO ejecuta; plcRun/plcStop son el RUN/STOP del simulador. */
+    loadProgram: function (env) { try { return simLoadNoRun(JSON.stringify(env)); } catch (e) { return false; } },
+    irToDrawflow: function (ir) { try { return PlcCompiler.irToDrawflow(ir.program.nodes).drawflow; } catch (e) { return null; } },
+    plcRun: function () { simStart(); return SimState.plcMode === PLC_MODE.RUN; }, plcStop: function () { simStop(); return true; }, plcMode: function () { return SimState.plcMode === PLC_MODE.RUN ? 'RUN' : 'STOP'; },
+    go: function (n, hash) { go(n, hash); },
+    fetch: function (u, o) { return window.fetch(u, o); } };
+  // E9.5-C: motor de procesos (un solo motor, junto al único runtime). El scan lo invoca tras cada ciclo (plc_sim_scan.js).
+  window.__simProcessEngine = window.__PLC_SHELL.processEngine = SimProcess.create({ state: SimState });
+
+  PAGES.forEach(function (p) {
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = p[1]; b.setAttribute('data-page', p[0]);
+    b.onclick = function () { go(p[0]); };
+    nav.appendChild(b);
+  });
+
+  function valid(name) { return PAGES.some(function (p) { return p[0] === name; }); }
+  function go(name, hash) { if (valid(name)) { var cur = current(); if (cur === name && hash) { frame.src = name + '#' + hash; frame.contentWindow.location.reload(); } else frame.src = name + (hash ? '#' + hash : ''); } }     // navegación interna: el runtime NO se toca
+
+  function current() {
+    try { var n = frame.contentWindow.location.pathname.split('/').pop() || 'index.html'; return valid(n) ? n : null; } catch (e) { return null; }
+  }
+  function paintNav() {
+    var c = current();
+    Array.prototype.forEach.call(nav.children, function (b) { if (b.getAttribute('data-page') === c) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  }
+  function paintPanelBtn() {
+    var b = $('sh-panel'), fw = null; try { fw = frame.contentWindow; } catch (e) { fw = null; }
+    var has = !!(fw && typeof fw.simPanelToggle === 'function'); b.hidden = !has; if (has) b.setAttribute('aria-pressed', fw.simPanelIsOpen() ? 'true' : 'false');
+  }
+  $('sh-panel').onclick = function () { try { frame.contentWindow.simPanelToggle(); } catch (e) { /* página sin panel */ } paintPanelBtn(); };
+  frame.addEventListener('load', function () { paintNav(); setTimeout(paintPanelBtn, 100); });
+
+  function paint() {
+    var rt = $('rt'), role = window.SimSingle.role;
+    if (role === 'follower') { rt.className = 'pill p-warn'; rt.textContent = 'OTRA PESTAÑA'; }
+    else if (SimState.plcMode === PLC_MODE.RUN) { rt.className = 'pill p-ok'; rt.textContent = 'RUN'; }
+    else { rt.className = 'pill p-off'; rt.textContent = 'STOP'; }
+    $('info').textContent = 'scans: ' + (SimState.scanCount | 0) + ' · control: ' + role + (window.SimSingle.mechanism ? ' (' + window.SimSingle.mechanism + ')' : '');
+  }
+
+  function startFrame() {
+    if (started) return; started = true;
+    var q = new URLSearchParams(location.search).get('p');
+    frame.hidden = false; msg.hidden = true;
+    frame.src = valid(q) ? q : 'index.html';
+  }
+  function stopFrame() { started = false; frame.hidden = true; frame.removeAttribute('src'); }
+
+  window.SimSingle.onRole(function (role) {
+    if (role === 'owner' || role === 'solo') startFrame();
+    else if (role === 'follower') {       // el aviso con «Tomar el control» lo pinta plc_sim_scan.js
+      stopFrame(); msg.hidden = false; msg.textContent = 'Esta pestaña no ejecuta el PLC simulado: otra pestaña ya lo hace.';
+    }
+    if (role === 'owner') { msg.hidden = true; }
+  });
+  setInterval(paint, 200); paint();
+})();
+</script>
+</body>
+</html>

@@ -40,7 +40,9 @@
   .toc a.active { color:var(--accent); border-left-color:var(--accent); }
 
   /* Content */
-  .manual-content { flex:1; padding:32px 48px; max-width:860px; }
+  .manual-content { flex:1; min-width:0; padding:32px 48px; max-width:860px; }
+  .manual-content pre, .manual-content table { max-width:100%; overflow-x:auto; } .manual-content table { display:block; } .manual-content img, .manual-content svg { max-width:100%; height:auto; } .manual-content code, .manual-content p, .manual-content li, .manual-content h1, .manual-content h2, .manual-content h3 { overflow-wrap:anywhere; }
+  @media (max-width: 800px) { .manual-layout { flex-direction:column; } .toc { position:static; width:100%; height:auto; max-height:30vh; border-right:0; border-bottom:1px solid var(--border); } .manual-content { padding:16px; } }
 
   h1 { font-family:var(--font-head); font-size:22px; font-weight:700; letter-spacing:2px; color:var(--text); text-transform:uppercase; margin:40px 0 12px; padding-bottom:8px; border-bottom:2px solid var(--accent); }
   h2 { font-family:var(--font-head); font-size:16px; font-weight:700; letter-spacing:2px; color:var(--accent2); text-transform:uppercase; margin:28px 0 8px; }

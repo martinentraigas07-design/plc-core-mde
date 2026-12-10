@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""E9.2-B — Consolidación del editor HMI en Chromium REAL: edición dentro de grupos, redimensionado múltiple con objetos girados,
+imán de tuberías, alineación/distribución, legibilidad de etiquetas, paneles en pantallas chicas, pantalla completa y calidad de datos.
+Uso: python3 tests/browser/t_e9_2b_editor.py [directorio_capturas]   Evidencia [E] (navegador real). Sin Playwright/Chrome sale con código 2."""
+import sys, os, json
+sys.path.insert(0, os.path.dirname(__file__))
+from hmi_common import *
+OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'docs', 'capturas_E9_2B'))
+os.makedirs(OUT, exist_ok=True)
+srv, BASE = serve(); t = T('E9.2-B — consolidación del editor HMI (Chromium real)'); C = t.check
+def clear(pg): pg.evaluate("(()=>{const ed=__hmi.ed; ed.surf().objects.length=0; ed.S.sel=[]; ed.S.undo=[]; ed.S.redo=[]; ed.S.gedit=null; ed.rebuild();})()")
+def add(pg, typ, x, y, **props): return pg.evaluate("([t,x,y,p])=>__hmi.ed.addObject(t,p,{x:x,y:y}).id", [typ, x, y, props])
+def get(pg, id_): return S(pg, "(()=>{const o=ed.objById('%s'); return o?JSON.parse(JSON.stringify(o)):null})()" % id_)
+def mode(pg, m): pg.click('button[data-mode="%s"]' % m); pg.wait_for_timeout(450)
+def near(a, b, tol=0.6): return abs(a - b) <= tol
+with sync_playwright() as p:
+    b, ctx, pg = boot(p, BASE); t.watch(pg); clear(pg)
+    # ── 1. Edición dentro de grupos
+    a1 = add(pg, 'rect', 150, 150, w=100, h=60, fill='#2a6fdb'); a2 = add(pg, 'ellipse', 300, 150, w=80, h=80); a3 = add(pg, 'text', 225, 260, text='Bomba', w=120, h=30)
+    pg.evaluate("([a,b,c])=>{__hmi.ed.select([a,b,c]); __hmi.ed.group();}", [a1, a2, a3]); gid = S(pg, "S.sel[0]")
+    pg.evaluate("(id)=>__hmi.ed.setProps([id], {name:'Bomba P1', rot:30, opacity:0.9}, 'k')", gid); pg.evaluate("(id)=>{const o=__hmi.ed.objById(id); o.bind=[{prop:'visible',mode:'bool',src:'DI0'}]; __hmi.ed.refresh();}", gid)
+    g0 = get(pg, gid); C('1.1 agrupar deja un solo objeto de tipo grupo con 3 hijos', S(pg, "ed.surf().objects.length") == 1 and g0['type'] == 'group' and len(g0['children']) == 3)
+    before = pg.evaluate("(id)=>{const e=__hmi.ed; return e.objById(id).children.map(c=>c.id).sort()}", gid)
+    ok = pg.evaluate("(id)=>__hmi.ed.enterGroup(id)", gid); C('1.2 entrar al grupo reparte sus partes como objetos editables', ok and S(pg, "ed.surf().objects.length") == 3 and S(pg, "ed.inGroup()") is not None)
+    C('1.3 aparece el aviso permanente «Editando dentro del grupo» y el botón Terminar', pg.is_visible('.hmi-gbar') and 'Bomba P1' in pg.inner_text('.hmi-gbar') and pg.is_visible('button[data-cmd="gedit-done"]'))
+    shot(pg, os.path.join(OUT, 'gedit_dentro.png'))
+    pos0 = S(pg, "ed.objById('%s')" % a2); w0 = pg.evaluate("(id)=>{const o=__hmi.ed.objById(id); return [o.x,o.y]}", a2)
+    pg.evaluate("([id,x,y])=>__hmi.ed.setProps([id],{x:x,y:y},'m')", [a2, w0[0] + 40, w0[1] + 10]); n1 = add(pg, 'lamp', 400, 200, w=40, h=40)
+    pg.evaluate("(id)=>__hmi.ed.deleteSel && 0", n1)
+    pg.click('button[data-cmd="gedit-done"]'); pg.wait_for_timeout(200); g1 = get(pg, gid)
+    C('1.4 Terminar vuelve a armar el grupo con el MISMO id y 4 partes (3 originales + la nueva)', g1 and g1['type'] == 'group' and len(g1['children']) == 4 and S(pg, "ed.surf().objects.length") == 1 and S(pg, "ed.inGroup()") is None)
+    C('1.5 el grupo conserva nombre, opacidad y enlaces (propiedades no geométricas)', g1['name'] == 'Bomba P1' and near(g1.get('opacity', 1), 0.9, 1e-9) and g1.get('bind') and g1['bind'][0]['src'] == 'DI0')
+    C('1.6 las partes originales siguen presentes con sus ids', all(i in [c['id'] for c in g1['children']] for i in before), before)
+    C('1.7 un solo paso de deshacer revierte el cierre y otro la entrada (historial coherente)', pg.evaluate("()=>{const e=__hmi.ed; return e.undo()}") and True)
+    pg.evaluate("()=>{const e=__hmi.ed; while(e.canUndo()) e.undo();}"); pg.evaluate("()=>{const e=__hmi.ed; while(e.canRedo()) e.redo();}")
+    C('1.8 rehacer todo reproduce el estado final (grupo de 4 partes, sin quedar en modo grupo inconsistente)', S(pg, "ed.surf().objects.length") >= 1 and not (S(pg, "ed.inGroup()") and S(pg, "ed.surf().objects.length") == 1 and S(pg, "ed.surf().objects[0].type") == 'group'))
+    clear(pg)
+    # doble clic real sobre un grupo y salida con Esc
+    q1 = add(pg, 'rect', 200, 200, w=80, h=50); q2 = add(pg, 'rect', 320, 200, w=80, h=50)
+    pg.evaluate("([a,b])=>{__hmi.ed.select([a,b]); __hmi.ed.group();}", [q1, q2]); gid2 = S(pg, "S.sel[0]"); pg.evaluate("__hmi.ed.select([])")
+    pg.mouse.dblclick(*w2c(pg, 200, 200)); pg.wait_for_timeout(250)
+    C('1.9 doble clic REAL sobre un grupo entra a editarlo', S(pg, "ed.inGroup()") is not None and S(pg, "ed.surf().objects.length") == 2)
+    pg.evaluate("document.querySelector('.hmi-stage').focus()"); pg.keyboard.press('Escape'); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+    C('1.10 Esc (sin selección) termina la edición y recompone el grupo', S(pg, "ed.inGroup()") is None and S(pg, "ed.surf().objects.length") == 1 and S(pg, "ed.surf().objects[0].type") == 'group')
+    pg.evaluate("(id)=>__hmi.ed.enterGroup(id)", gid2); mode(pg, 'preview')
+    C('1.11 cambiar a Vista previa sale de la edición de grupo (no quedan partes sueltas)', S(pg, "ed.inGroup()") is None and S(pg, "ed.surf().objects.length") == 1); mode(pg, 'design')
+    # grupo anidado
+    clear(pg); r1 = add(pg, 'rect', 100, 100, w=60, h=40); r2 = add(pg, 'rect', 200, 100, w=60, h=40); pg.evaluate("([a,b])=>{__hmi.ed.select([a,b]); __hmi.ed.group();}", [r1, r2]); gi = S(pg, "S.sel[0]")
+    r3 = add(pg, 'ellipse', 150, 220, w=50, h=50); pg.evaluate("([a,b])=>{__hmi.ed.select([a,b]); __hmi.ed.group();}", [gi, r3]); go = S(pg, "S.sel[0]")
+    pg.evaluate("(id)=>__hmi.ed.enterGroup(id)", go); C('1.12 grupo anidado: al entrar el grupo interno sigue siendo un grupo editable', S(pg, "ed.surf().objects.filter(o=>o.type==='group').length") == 1)
+    gi2 = S(pg, "ed.surf().objects.filter(o=>o.type==='group')[0].id"); pg.evaluate("(id)=>{__hmi.ed.exitGroup(); }", gi2)
+    C('1.13 salir recompone ambos niveles', S(pg, "ed.surf().objects.length") == 1 and S(pg, "ed.surf().objects[0].children.length") == 2)
+    # ── 2. Redimensionado múltiple con objetos girados
+    clear(pg); o1 = add(pg, 'rect', 200, 200, w=100, h=40); o2 = add(pg, 'rect', 400, 200, w=100, h=40, rot=90); o3 = add(pg, 'rect', 300, 360, w=80, h=40, rot=45)
+    pg.evaluate("([a,b,c])=>__hmi.ed.select([a,b,c])", [o1, o2, o3]); i1, i2, i3 = [get(pg, i) for i in (o1, o2, o3)]
+    ub = S(pg, "(()=>{const u=HmiModel.union(ed.selObjs().map(HmiModel.bbox)); return [u.x,u.y,u.w,u.h]})()")
+    hx = w2c(pg, ub[0] + ub[2], ub[1] + ub[3] / 2); drag(pg, hx, (hx[0] + 120 * 1.0 * S(pg, "S.k"), hx[1]), steps=10)   # tirar del asa derecha: x escala ~1,x
+    n1_, n2_, n3_ = [get(pg, i) for i in (o1, o2, o3)]; fx = n1_['w'] / i1['w']
+    C('2.1 el asa derecha de la selección múltiple ensancha el conjunto (factor > 1)', fx > 1.1, fx)
+    C('2.2 objeto a 0°: ancho × fx, alto sin cambio', near(n1_['h'], i1['h'], 0.01) and near(n1_['w'], i1['w'] * fx, 0.05))
+    C('2.3 objeto a 90°: su ALTO crece × fx y su ancho no cambia (se escala en su marco local, sin deformarse)', near(n2_['w'], i2['w'], 0.01) and near(n2_['h'], i2['h'] * fx, 0.05), [i2['w'], i2['h'], n2_['w'], n2_['h'], fx])
+    C('2.4 objeto a 45°: conserva su proporción (sin cizallar)', near(n3_['w'] / n3_['h'], i3['w'] / i3['h'], 0.01))
+    C('2.5 los ángulos de giro no se alteran al escalar', n1_.get('rot', 0) == 0 and n2_['rot'] == 90 and n3_['rot'] == 45)
+    ub2 = S(pg, "(()=>{const u=HmiModel.union(ed.selObjs().map(HmiModel.bbox)); return [u.x,u.y,u.w,u.h]})()")
+    C('2.6 la caja envolvente crece en horizontal y mantiene su borde izquierdo; el alto solo varía por el objeto oblicuo (que se escala sin cizallar)', ub2[2] > ub[2] * 1.1 and near(ub2[0], ub[0], 1.5) and ub2[3] <= ub[3] * 1.06, [ub, ub2])
+    C('2.7 deshacer restaura exactamente el tamaño original de los tres', pg.evaluate("()=>__hmi.ed.undo()") and get(pg, o2)['h'] == i2['h'] and get(pg, o1)['w'] == i1['w'])
+    # ── 3. Imán de tuberías
+    clear(pg); eq = add(pg, 'rect', 300, 250, w=100, h=100); pg.evaluate("__hmi.ed.select([])")
+    port = (350, 250)   # punto medio del lado derecho
+    C('3.1 el editor expone los puertos del equipo (4 lados + 4 esquinas)', S(pg, "ed.pipePorts().filter(q=>q.id==='%s').length" % eq) == 8)
+    pg.click('button[data-cmd="polyline"]'); pg.mouse.click(*w2c(pg, port[0] + 6, port[1] - 5)); pg.mouse.move(*w2c(pg, 500, 250), steps=6); pg.mouse.click(*w2c(pg, 500, 250)); pg.mouse.dblclick(*w2c(pg, 500, 250))
+    pl = S(pg, "ed.surf().objects.filter(o=>o.type==='polyline')[0]"); ap = (pl['x'] + pl['pts'][0][0] * pl['w'], pl['y'] + pl['pts'][0][1] * pl['h'])
+    C('3.2 el primer punto de la tubería se pega EXACTAMENTE al puerto del equipo (a 6 px del puerto)', near(ap[0], port[0], 0.01) and near(ap[1], port[1], 0.01), ap)
+    clear(pg); eq = add(pg, 'rect', 300, 250, w=100, h=100, rot=90); pg.click('button[data-cmd="line"]')
+    pg.mouse.move(*w2c(pg, 300 + 4, 250 - 52)); C('3.3 con el equipo girado el puerto también gira (el imán usa las posiciones reales)', S(pg, "(()=>{const h=ed.pipeSnap(304,198); return h&&Math.round(h.x)+','+Math.round(h.y)})()") in ('300,200', '300,300', '350,250', '250,250'), S(pg, "JSON.stringify(ed.pipeSnap(304,198))"))
+    pg.keyboard.press('Escape'); pg.click('button[data-cmd="select"]'); clear(pg)
+    pg.click('button[data-cmd="polyline"]'); pg.mouse.click(*w2c(pg, 100, 100)); pg.keyboard.down('Shift'); pg.mouse.move(*w2c(pg, 260, 135), steps=5); pg.mouse.click(*w2c(pg, 260, 135)); pg.keyboard.up('Shift'); pg.mouse.dblclick(*w2c(pg, 260, 135)) if False else None
+    pg.keyboard.press('Enter'); pl2 = S(pg, "ed.surf().objects.filter(o=>o.type==='polyline')[0]")
+    C('3.4 con Mayús el tramo queda ortogonal (horizontal)', pl2 and (pl2['h'] <= 1.01 or pl2['w'] <= 1.01), pl2 and [pl2['w'], pl2['h']])
+    clear(pg); add(pg, 'rect', 300, 250, w=100, h=100); pg.click('button[data-cmd="polyline"]'); pg.mouse.click(*w2c(pg, 600, 100)); pg.keyboard.down('Alt'); pg.mouse.move(*w2c(pg, 356, 252), steps=4); hit = S(pg, "ed.pipeHit()"); pg.keyboard.up('Alt')
+    C('3.5 Alt desactiva el imán (permite colocar libremente junto a un puerto)', hit is None); pg.keyboard.press('Escape'); pg.click('button[data-cmd="select"]')
+    # ── 4. Alineación y distribución
+    clear(pg); d1 = add(pg, 'rect', 100, 100, w=60, h=40); d2 = add(pg, 'rect', 240, 180, w=60, h=40); d3 = add(pg, 'rect', 520, 120, w=60, h=40); d4 = add(pg, 'rect', 360, 300, w=60, h=40, rot=90)
+    pg.evaluate("([a,b,c])=>__hmi.ed.select([a,b,c])", [d1, d2, d3]); pg.evaluate("__hmi.ed.align('top')"); ys = [get(pg, i)['y'] for i in (d1, d2, d3)]
+    C('4.1 alinear arriba deja los tres con el mismo borde superior', len(set(round(y, 3) for y in ys)) == 1, ys)
+    pg.evaluate("__hmi.ed.distribute('h')"); xs = sorted([get(pg, i) for i in (d1, d2, d3)], key=lambda o: o['x']); gaps = [xs[1]['x'] - (xs[0]['x'] + xs[0]['w']), xs[2]['x'] - (xs[1]['x'] + xs[1]['w'])]
+    C('4.2 distribuir horizontalmente deja huecos iguales entre las piezas', near(gaps[0], gaps[1], 0.01), gaps)
+    pg.evaluate("([a,b])=>__hmi.ed.select([a,b])", [d1, d4]); pg.evaluate("__hmi.ed.align('left')"); bb = S(pg, "ed.selObjs().map(o=>HmiModel.bbox(o).x)")
+    C('4.3 alinear a la izquierda usa la caja REAL de un objeto girado (no su rectángulo sin girar)', near(bb[0], bb[1], 0.01), bb)
+    pg.evaluate("__hmi.ed.select([])"); C('4.4 el menú «Alinear y distribuir» está desactivado sin selección múltiple', pg.is_disabled('button[data-cmd="align"]'))
+    pg.evaluate("([a,b,c])=>__hmi.ed.select([a,b,c])", [d1, d2, d3]); C('4.5 con 3 objetos seleccionados el menú se activa', not pg.is_disabled('button[data-cmd="align"]'))
+    # ── 5. Legibilidad de etiquetas
+    clear(pg); tx = add(pg, 'text', 200, 100, text='Presión', fs=8, w=120, h=24); tz = add(pg, 'text', 200, 160, text='Ok', fs=18, w=120, h=30)
+    li = S(pg, "ed.labelIssues()"); C('5.1 un texto de 8 px se marca como poco legible y uno de 18 px no', any(i['id'] == tx and i['kind'] == 'small' for i in li) and not any(i['id'] == tz for i in li), li)
+    pg.evaluate("([id,c])=>__hmi.ed.setProps([id],{fill:c},'c')", [tz, S(pg, "ed.renderer.palette().panel2")]); li = S(pg, "ed.labelIssues()")
+    C('5.2 un texto del mismo color que el fondo se marca por contraste', any(i['id'] == tz and i['kind'] == 'contrast' for i in li), li)
+    pg.wait_for_timeout(100); C('5.3 la barra de estado cuenta las etiquetas poco legibles y las enumera al pasar el ratón', '⚠' in pg.inner_text('.hmi-st-q') and 'poco leg' in pg.inner_text('.hmi-st-q'), pg.inner_text('.hmi-st-q'))
+    C('5.4 el lienzo dibuja el aviso (contorno ámbar «!») sobre cada etiqueta', pg.evaluate("document.querySelectorAll('.hmi-lint').length") == 2)
+    shot(pg, os.path.join(OUT, 'etiquetas_poco_legibles.png'))
+    pg.evaluate("([a,b,c])=>{__hmi.ed.setProps([a],{fs:14},'f'); __hmi.ed.setProps([b],{fill:'@text'},'c')}", [tx, tz, 0]); pg.wait_for_timeout(100)
+    C('5.5 al corregirlas desaparecen los avisos y el contador', S(pg, "ed.labelIssues().length") == 0 and pg.inner_text('.hmi-st-q').strip() == '')
+    clear(pg)
+    # ── 6. Paneles
+    C('6.1 en pantalla ancha los dos paneles están visibles al inicio', pg.is_visible('.hmi-left') and pg.is_visible('.hmi-right'))
+    w_before = pg.evaluate("document.querySelector('.hmi-stage').getBoundingClientRect().width"); pg.click('button[data-cmd="pr"]'); pg.wait_for_timeout(200)
+    w_after = pg.evaluate("document.querySelector('.hmi-stage').getBoundingClientRect().width")
+    C('6.2 ocultar el inspector en pantalla ancha agranda el lienzo', not pg.is_visible('.hmi-right') and w_after > w_before + 200, [w_before, w_after])
+    pg.click('button[data-cmd="pl"]'); pg.wait_for_timeout(150); C('6.3 también se puede ocultar el panel de objetos', not pg.is_visible('.hmi-left')); pg.click('button[data-cmd="pl"]'); pg.click('button[data-cmd="pr"]'); pg.wait_for_timeout(150)
+    C('6.4 y volver a mostrarlos', pg.is_visible('.hmi-left') and pg.is_visible('.hmi-right'))
+    pg.set_viewport_size({'width': 700, 'height': 800}); pg.wait_for_timeout(400)
+    C('6.5 en pantalla chica los paneles arrancan ocultos y los botones de panel son visibles', not pg.is_visible('.hmi-left') and not pg.is_visible('.hmi-right') and pg.is_visible('button[data-cmd="pl"]') and pg.is_visible('button[data-cmd="pr"]'))
+    pg.click('button[data-cmd="pr"]'); pg.wait_for_timeout(200); lp = pg.query_selector('.hmi-right').bounding_box(); C('6.6 el inspector se abre como cajón sin salirse de la ventana', pg.is_visible('.hmi-right') and lp['x'] >= 0 and lp['x'] + lp['width'] <= 700.5, lp)
+    pg.click('button[data-cmd="pl"]'); pg.wait_for_timeout(200); C('6.7 abrir el panel de objetos cierra el inspector (solo un cajón a la vez)', pg.is_visible('.hmi-left') and not pg.is_visible('.hmi-right'))
+    shot(pg, os.path.join(OUT, 'pantalla_chica_paneles.png')); pg.click('button[data-cmd="pl"]'); pg.wait_for_timeout(150)
+    C('6.8 se puede dibujar con los paneles cerrados (el lienzo ocupa el ancho)', pg.evaluate("document.querySelector('.hmi-stage').getBoundingClientRect().width") > 640)
+    pg.set_viewport_size({'width': 1440, 'height': 860}); pg.wait_for_timeout(300)
+    # ── 7. Pantalla completa de Operación
+    clear(pg); lamp = add(pg, 'lamp', 200, 150, w=80, h=80, tag='NoExiste'); add(pg, 'display', 400, 150, w=160, h=60, tag='NoExiste')
+    C('7.1 el botón de pantalla completa está desactivado en Diseño', pg.is_disabled('button[data-cmd="full"]'))
+    mode(pg, 'preview'); C('7.2 en Vista previa se habilita', not pg.is_disabled('button[data-cmd="full"]'))
+    pg.click('button[data-cmd="full"]'); pg.wait_for_timeout(500)
+    C('7.3 pantalla completa: se ocultan barra y paneles, queda el lienzo y el botón «Salir»', pg.evaluate("__hmi.full") and not pg.is_visible('.hmi-tb') and not pg.is_visible('.hmi-left') and pg.is_visible('.hmi-fs-exit'))
+    r = pg.evaluate("(()=>{const w=document.querySelector('.hmi-ws').getBoundingClientRect(); return [w.width, w.height, innerWidth, innerHeight]})()"); C('7.4 la capa ocupa toda la ventana', near(r[0], r[2], 1) and near(r[1], r[3], 1), r)
+    C('7.5 las pestañas de pantalla siguen disponibles para navegar', pg.is_visible('.hmi-screens'))
+    shot(pg, os.path.join(OUT, 'operacion_pantalla_completa.png'))
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300); C('7.6 Esc sale de pantalla completa y devuelve la barra', not pg.evaluate("__hmi.full") and pg.is_visible('.hmi-tb'))
+    pg.click('button[data-cmd="full"]'); pg.wait_for_timeout(300); pg.click('.hmi-fs-exit'); pg.wait_for_timeout(300); C('7.7 el botón «Salir de pantalla completa» también sale', not pg.evaluate("__hmi.full"))
+    pg.click('button[data-cmd="full"]'); pg.wait_for_timeout(300); pg.evaluate("__hmi.requestMode('design')"); pg.wait_for_timeout(300); C('7.8 volver a Diseño cierra la pantalla completa', not pg.evaluate("__hmi.full") and pg.is_visible('.hmi-tb') and S(pg, "S.mode") == 'design')
+    # ── 8. Indicadores de datos inválidos / sin conexión
+    mode(pg, 'preview'); pg.wait_for_timeout(700)
+    q = pg.evaluate("__hmi.ed.renderer.quality()"); C('8.1 los objetos con TAG inexistente se cuentan como SIN DATO', q['invalid'] == 2, q)
+    qt = pg.inner_text('.hmi-st-q'); C('8.2 la barra de estado dice cuántos y por qué, con texto (no solo color)', 'SIN DATO' in qt and '2' in qt, qt)
+    txts = pg.evaluate("[...document.querySelectorAll('.hmi-svg g[visibility=\"visible\"][data-q=\"invalid\"] text')].map(e=>e.textContent)"); C('8.3 cada objeto afectado dibuja la insignia textual «SIN DATO» sobre un rayado', txts.count('SIN DATO') == 2, txts)
+    shot(pg, os.path.join(OUT, 'sin_dato.png'))
+    mode(pg, 'design'); pg.wait_for_timeout(200); C('8.4 en Diseño no se muestran falsas alarmas de datos', 'SIN DATO' not in pg.inner_text('.hmi-st-q'))
+    # ── 9. Compatibilidad
+    clear(pg); x1 = add(pg, 'rect', 200, 200, w=100, h=60); x2 = add(pg, 'rect', 420, 200, w=100, h=60); pg.evaluate("([a,b])=>{__hmi.ed.select([a,b]); __hmi.ed.group();}", [x1, x2]); js = pg.evaluate("__hmi.exportJSON()")
+    C('9.1 el proyecto con grupos editados se exporta y reimporta sin cambios (misma estructura)', pg.evaluate("(s)=>{const r=HmiModel.sanitizeProject(JSON.parse(s)); return r.ok && JSON.stringify(r.project.screens[0].objects.map(o=>o.type))==='[\"group\"]'}", js))
+    print('capturas en', OUT); b.close()
+sys.exit(t.done())

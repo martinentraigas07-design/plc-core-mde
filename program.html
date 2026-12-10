@@ -2,9 +2,12 @@
 <html lang="es">
 <head>
 <!-- ══ SIMULADOR PLC-CORE-MDE ══ -->
+<script src="simulator/sim_single.js"></script>
 <script src="simulator/plc_sim_state.js"></script>
 <script src="simulator/plc_sim_io.js"></script>
 <script src="simulator/plc_sim_modbus.js"></script>
+<script src="simulator/plc_sim_scada.js"></script>
+<script src="simulator/sim_clock.js"></script>
 <script src="simulator/plc_sim_runtime.js"></script>
 <script src="simulator/plc_sim_scan.js"></script>
 <script src="simulator/sim_panel.js"></script>
@@ -277,6 +280,30 @@
   <button class="pal-btn output" onclick="addOutput3()">OUT3</button>
   <button class="pal-btn output" onclick="addOutput4()">OUT4</button>
   <button class="pal-btn analog" onclick="addAnalog1()">AI1</button>
+  <button class="pal-btn input"  onclick="addVcmd(1)" title="Bit de comando SCADA V0">VC1</button>
+  <button class="pal-btn input"  onclick="addVcmd(2)" title="Bit de comando SCADA V1">VC2</button>
+  <button class="pal-btn input"  onclick="addVcmd(3)" title="Bit de comando SCADA V2">VC3</button>
+  <button class="pal-btn input"  onclick="addVcmd(4)" title="Bit de comando SCADA V3">VC4</button>
+  <button class="pal-btn input"  onclick="addVcmd(5)" title="Bit de comando SCADA V4">VC5</button>
+  <button class="pal-btn input"  onclick="addVcmd(6)" title="Bit de comando SCADA V5">VC6</button>
+  <button class="pal-btn input"  onclick="addVcmd(7)" title="Bit de comando SCADA V6">VC7</button>
+  <button class="pal-btn input"  onclick="addVcmd(8)" title="Bit de comando SCADA V7">VC8</button>
+  <button class="pal-btn input"  onclick="addVcmd(9)" title="Bit de comando SCADA V8">VC9</button>
+  <button class="pal-btn input"  onclick="addVcmd(10)" title="Bit de comando SCADA V9">VC10</button>
+  <button class="pal-btn input"  onclick="addVcmd(11)" title="Bit de comando SCADA V10">VC11</button>
+  <button class="pal-btn input"  onclick="addVcmd(12)" title="Bit de comando SCADA V11">VC12</button>
+  <button class="pal-btn input"  onclick="addVcmd(13)" title="Bit de comando SCADA V12">VC13</button>
+  <button class="pal-btn input"  onclick="addVcmd(14)" title="Bit de comando SCADA V13">VC14</button>
+  <button class="pal-btn input"  onclick="addVcmd(15)" title="Bit de comando SCADA V14">VC15</button>
+  <button class="pal-btn input"  onclick="addVcmd(16)" title="Bit de comando SCADA V15">VC16</button>
+  <button class="pal-btn analog" onclick="addVset(1)" title="Setpoint numérico SCADA VS0 (retenido)">VS0</button>
+  <button class="pal-btn analog" onclick="addVset(2)" title="Setpoint numérico SCADA VS1 (retenido)">VS1</button>
+  <button class="pal-btn analog" onclick="addVset(3)" title="Setpoint numérico SCADA VS2 (retenido)">VS2</button>
+  <button class="pal-btn analog" onclick="addVset(4)" title="Setpoint numérico SCADA VS3 (retenido)">VS3</button>
+  <button class="pal-btn analog" onclick="addVset(5)" title="Setpoint numérico SCADA VS4 (retenido)">VS4</button>
+  <button class="pal-btn analog" onclick="addVset(6)" title="Setpoint numérico SCADA VS5 (retenido)">VS5</button>
+  <button class="pal-btn analog" onclick="addVset(7)" title="Setpoint numérico SCADA VS6 (retenido)">VS6</button>
+  <button class="pal-btn analog" onclick="addVset(8)" title="Setpoint numérico SCADA VS7 (retenido)">VS7</button>
   <button class="pal-btn analog" onclick="addPWM()">PWM</button>
   <div class="pal-sep"></div>
   <span class="palette-label">Lógica →</span>
@@ -349,9 +376,9 @@ function updateStatus() {
   }).catch(()=>{});
 }
 
-function plcRun()   { fetch('/plc/run').then(()=>updateStatus()); }
-function plcStop()  { fetch('/plc/stop').then(()=>updateStatus()); }
-function plcReload(){ fetch('/plc/reload').then(()=>updateStatus()); }
+function plcRun()   { fetch('/plc/run',{method:'POST',headers:{'X-PLC-Action':'1'}}).then(()=>updateStatus()); }
+function plcStop()  { fetch('/plc/stop',{method:'POST',headers:{'X-PLC-Action':'1'}}).then(()=>updateStatus()); }
+function plcReload(){ fetch('/plc/reload',{method:'POST',headers:{'X-PLC-Action':'1'}}).then(()=>updateStatus()); }
 
 /* Compila y valida SIN efectos: ni red, ni alert, ni cambios en la pantalla.
    Lo usan Guardar en PLC y Exportar proyecto, así ambos pasan por exactamente el mismo compilador. */
@@ -770,5 +797,22 @@ window.addEventListener('load', async function() {
   text-decoration: underline;
 }
 </style>
+<script>
+/* E9.6-A: si hay un programa de PROYECTO abierto en el espacio de trabajo (desde SCADA → Proyecto), se ofrece abrirlo aquí. NO lo guarda en el PLC ni lo ejecuta:
+   queda como proyecto importado y el envío al PLC sigue siendo la acción explícita «Guardar en el PLC» de este editor. */
+(function () {
+  try {
+    var j = JSON.parse(localStorage.getItem('plc-core-mde.workspace.program') || 'null');
+    if (!j || !j.section || j.section.editor !== 'fbd') return;
+    var bar = document.createElement('div'); bar.id = 'ws-banner'; bar.setAttribute('role', 'status');
+    bar.style.cssText = 'padding:8px 12px;margin:0;background:#1d4ed8;color:#fff;font:14px system-ui,sans-serif;display:flex;gap:10px;align-items:center;flex-wrap:wrap';
+    var t = document.createElement('span'); t.textContent = 'Hay un programa de proyecto abierto: «' + (j.name || 'sin nombre') + '». Abrirlo aquí NO lo guarda en el PLC ni lo ejecuta.';
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'ws-open'; b.textContent = 'Abrir el programa del proyecto'; b.style.cssText = 'padding:4px 10px;cursor:pointer';
+    b.onclick = function () { try { importProjectText(JSON.stringify(j.section), (j.name || 'proyecto') + '.plc'); bar.remove(); } catch (e) { t.textContent = 'No se pudo abrir el programa: ' + e.message; } };
+    var x = document.createElement('button'); x.type = 'button'; x.textContent = 'Ocultar'; x.style.cssText = 'padding:4px 10px;cursor:pointer'; x.onclick = function () { bar.remove(); };
+    bar.appendChild(t); bar.appendChild(b); bar.appendChild(x); document.body.insertBefore(bar, document.body.firstChild);
+  } catch (e) { /* sin espacio de trabajo */ }
+}());
+</script>
 </body>
 </html>

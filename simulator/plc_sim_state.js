@@ -33,7 +33,8 @@ const NUM_ANALOG  = 1;
 // SimState — single mutable object shared across all modules
 // Mirrors: PlcMemory + runtime globals + IO state
 // =============================================================
-const SimState = {
+// E9.1-B: dentro del contenedor simulador.html se comparte el SimState del contenedor (un solo PLC simulado).
+const SimState = (typeof window !== 'undefined' && window.SimSingle && window.SimSingle.sharedState) || {
 
   // ── Runtime ──
   plcMode:   PLC_MODE.STOP,

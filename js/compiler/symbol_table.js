@@ -69,6 +69,8 @@
     // key: [ nodeTypes that map to this area ]
     X: { types: ['input1', 'input2'],               dataType: 'BOOL',    label: 'Digital Input'  },
     Y: { types: ['output1','output2','output3','output4'], dataType: 'BOOL', label: 'Digital Output' },
+    V: { types: ['vcmd1','vcmd2','vcmd3','vcmd4','vcmd5','vcmd6','vcmd7','vcmd8','vcmd9','vcmd10','vcmd11','vcmd12','vcmd13','vcmd14','vcmd15','vcmd16'], dataType: 'BOOL', label: 'SCADA Command' },
+    VS: { types: ['vset1','vset2','vset3','vset4','vset5','vset6','vset7','vset8'], dataType: 'DINT', label: 'SCADA Setpoint' },
     A: { types: ['analog1'],                         dataType: 'INT',     label: 'Analog Input'   },
     T: { types: ['ton','tof','tp','blink'],           dataType: 'TIMER',   label: 'Timer'          },
     C: { types: ['ctu','ctd'],                       dataType: 'COUNTER', label: 'Counter'        },
@@ -94,7 +96,9 @@
     output2: { area: 'Y', index: 1 },
     output3: { area: 'Y', index: 2 },
     output4: { area: 'Y', index: 3 },
-    analog1: { area: 'A', index: 0 }
+    analog1: { area: 'A', index: 0 },
+    vcmd1: { area:'V', index:0}, vcmd2: { area:'V', index:1}, vcmd3: { area:'V', index:2}, vcmd4: { area:'V', index:3}, vcmd5: { area:'V', index:4}, vcmd6: { area:'V', index:5}, vcmd7: { area:'V', index:6}, vcmd8: { area:'V', index:7}, vcmd9: { area:'V', index:8}, vcmd10: { area:'V', index:9}, vcmd11: { area:'V', index:10}, vcmd12: { area:'V', index:11}, vcmd13: { area:'V', index:12}, vcmd14: { area:'V', index:13}, vcmd15: { area:'V', index:14}, vcmd16: { area:'V', index:15},
+    vset1: { area: 'VS', index: 0 }, vset2: { area: 'VS', index: 1 }, vset3: { area: 'VS', index: 2 }, vset4: { area: 'VS', index: 3 }, vset5: { area: 'VS', index: 4 }, vset6: { area: 'VS', index: 5 }, vset7: { area: 'VS', index: 6 }, vset8: { area: 'VS', index: 7 }
   };
 
   /* Areas that use a sequential counter (not fixed by name) */

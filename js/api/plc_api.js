@@ -28,9 +28,11 @@
   }
   function getStatus()  { return _get('/status'); }
   function getNodes()   { return _get('/nodes'); }
-  function plcRun()     { return fetch('/plc/run').then(function(r){return r.text();}); }
-  function plcStop()    { return fetch('/plc/stop').then(function(r){return r.text();}); }
-  function plcReload()  { return fetch('/plc/reload').then(function(r){return r.text();}); }
+  // E9.1-B: los controles de ingeniería son POST con cabecera propia (ver docs/Seguridad_comandos_E9_1.md)
+  var _ENG = { method:'POST', headers:{'X-PLC-Action':'1'} };
+  function plcRun()     { return fetch('/plc/run',_ENG).then(function(r){return r.text();}); }
+  function plcStop()    { return fetch('/plc/stop',_ENG).then(function(r){return r.text();}); }
+  function plcReload()  { return fetch('/plc/reload',_ENG).then(function(r){return r.text();}); }
   function saveProgram(ir) {
     return fetch('/save',{method:'POST',body:typeof ir==='string'?ir:JSON.stringify(ir)}).then(function(r){return r.text();});
   }

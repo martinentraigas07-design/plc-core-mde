@@ -19,10 +19,10 @@ const cr = (a, b) => { const x = hexL(a), y = hexL(b); return (Math.max(x, y) + 
     PAGES.every(p => [R, D].every(d => { const h = rd(path.join(d, p)); const i = h.search(/<script src="(js\/ui\/)?theme\.js"/); const j = h.search(/<link rel="stylesheet"|<style/); return i > 0 && (j < 0 || i < j); })));
   const b = spawnSync('node', [path.join(R, 'tools/build_web.js'), '--check'], { encoding: 'utf8' });
   check('A2 firmware/data sincronizado con tools/build_web.js --check', b.status === 0, (b.stdout + b.stderr).trim().slice(0, 150));
-  const files = fs.readdirSync(D);
-  check('A3 theme.js está en firmware/data con nombre ≤ 31 caracteres', files.includes('theme.js') && files.every(f => f.length <= 31));
+  const files = require('../tools/webdist').listLogical(), storedFiles = require('../tools/webdist').storedNames();
+  check('A3 theme.js está en firmware/data con nombre ≤ 31 caracteres', files.includes('theme.js') && storedFiles.every(f => f.length <= 30));
   const info = JSON.parse(rd(path.join(D, 'build_info.json')));
-  check('A4 SPIFFS: estimación ≤ 70 % y ≥ 160 KB libres', info.estimatedSpiffsBytes <= 0.7 * 1507328 && 1507328 - info.estimatedSpiffsBytes >= 160 * 1024, `spiffs≈${info.estimatedSpiffsBytes}`);
+  check('A4 SPIFFS: estimación ≤ 70 % y ≥ 160 KB libres', info.estimatedSpiffsBytes <= 0.7 * 1441792 && 1441792 - info.estimatedSpiffsBytes >= 160 * 1024, `spiffs≈${info.estimatedSpiffsBytes}`);
   const jsCode = rd(path.join(R, 'js/ui/theme.js')).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
   check('A5 theme.js: sin URL externas, sin eval/Function/fetch/XHR', !/https?:\/\/(?!www\.w3\.org)/.test(jsCode) && !/\beval\s*\(|\bnew Function\b|\bfetch\s*\(|XMLHttpRequest/.test(jsCode));
   const dataHtml = PAGES.map(p => rd(path.join(D, p))).join('\n') + files.filter(f => /\.(css|js)$/.test(f)).map(f => rd(path.join(D, f))).join('\n');
@@ -35,10 +35,14 @@ const cr = (a, b) => { const x = hexL(a), y = hexL(b); return (Math.max(x, y) + 
   check('A8 paleta clara: texto y colores de acento ≥ 4.5:1 (texto principal ≥ 7:1) sobre todas las superficies', lowC.length === 0, lowC.map(x => x[0]).join(','));
   check('A9 borde de componentes (border2) ≥ 3:1 sobre blanco (referencia WCAG 1.4.11, sin declarar cumplimiento formal)', cr(lightHex.border2, '#ffffff') >= 3);
   const eHtml = ['editor.js', 'js/compiler/fbd_compiler.js'].map(f => path.join(R, f)).filter(fs.existsSync);
-  const orig = '/tmp/e7_base_copy';
-  const same = ['editor.js', 'js/compiler', 'js/ladder', 'js/project', 'firmware/src', 'firmware/include', 'platformio.ini'].filter(f => fs.existsSync(path.join(orig, f)));
-  const diff = same.filter(f => spawnSync('diff', ['-rq', path.join(orig, f), path.join(R, f)]).status !== 0);
-  check('A10 no se tocaron compiladores, editor.js, firmware C++ ni formato .plc respecto de E7' + (fs.existsSync(orig) ? '' : ' (SIN copia E7: no verificable)'), fs.existsSync(orig) ? diff.length === 0 : true, diff.join(','));
+  // E9.1-B: A10 comparaba contra una copia E7 en /tmp que casi nunca existía (el check pasaba en vacío) y, además, E9 modifica
+  // legítimamente compiladores/editor (VCMD, VSET). Se reemplaza por una comprobación REAL y no vacía: los archivos de la línea base E8
+  // que E9 no debe tocar (mapeo de pines/E-S, estado, almacenamiento, Modbus, servidor web, ejemplos .plc, hardware, Drawflow) conservan su SHA-256.
+  const manifest = path.join(__dirname, 'baseline', 'E8_protegidos_sha256.txt');
+  const crypto = require('crypto');
+  const prot = fs.readFileSync(manifest, 'utf8').split('\n').filter(l => l && l[0] !== '#').map(l => { const i = l.indexOf('  '); return [l.slice(0, i), l.slice(i + 2)]; });
+  const badProt = prot.filter(([h, f]) => !fs.existsSync(path.join(R, f)) || crypto.createHash('sha256').update(fs.readFileSync(path.join(R, f))).digest('hex') !== h).map(x => x[1]);
+  check('A10 línea base E8: ' + prot.length + ' archivos protegidos (pines/E-S, estado, storage, Modbus, servidor web, ejemplos .plc, hardware, Drawflow) conservan su SHA-256', prot.length >= 15 && badProt.length === 0, badProt.join(','));
 
   // ───── B. Comportamiento en página (jsdom): por defecto, cambio, persistencia ─────
   for (const kind of ['sim', 'esp']) {
@@ -57,7 +61,7 @@ const cr = (a, b) => { const x = hexL(a), y = hexL(b); return (Math.max(x, y) + 
   let okNav = true, det = '';
   for (const pg of PAGES) {
     const dom = await new Promise(async (res, rej) => {
-      const { JSDOM, VirtualConsole } = require('jsdom'); const vc = new VirtualConsole(); const errs = []; vc.on('jsdomError', e => errs.push(String(e.message).slice(0, 100)));
+      const { JSDOM, VirtualConsole } = require('./lib/jsdom'); const vc = new VirtualConsole(); const errs = []; vc.on('jsdomError', e => errs.push(String(e.message).slice(0, 100)));
       JSDOM.fromFile(path.join(D, pg), { runScripts: 'dangerously', resources: 'usable', virtualConsole: vc, pretendToBeVisual: true,
         beforeParse(w) { const m = { [KEY]: 'light' }; Object.defineProperty(w, 'localStorage', { value: { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; }, _m: m }, configurable: true }); w.fetch = () => Promise.resolve({ ok: true, json: () => Promise.resolve({}), text: () => Promise.resolve('') }); w.alert = () => {}; w.confirm = () => true; } })
         .then(d => setTimeout(() => res({ d, errs }), 500)).catch(rej);
@@ -68,7 +72,7 @@ const cr = (a, b) => { const x = hexL(a), y = hexL(b); return (Math.max(x, y) + 
   check('B6 la preferencia «claro» persiste al abrir las 6 páginas (navegación/F5/reapertura)', okNav, det);
   // localStorage inaccesible
   {
-    const { JSDOM } = require('jsdom');
+    const { JSDOM } = require('./lib/jsdom');
     const d = await new Promise((res, rej) => JSDOM.fromFile(path.join(D, 'ladder.html'), { runScripts: 'dangerously', resources: 'usable', pretendToBeVisual: true,
       beforeParse(w) { Object.defineProperty(w, 'localStorage', { get() { throw new Error('blocked'); }, configurable: true }); w.fetch = () => Promise.resolve({ ok: true, json: () => Promise.resolve({}), text: () => Promise.resolve('') }); w.alert = () => {}; } }).then(x => setTimeout(() => res(x), 500)).catch(rej));
     const w = d.window; let thrown = null;
@@ -78,7 +82,7 @@ const cr = (a, b) => { const x = hexL(a), y = hexL(b); return (Math.max(x, y) + 
   }
   // valor guardado inválido → oscuro
   {
-    const { JSDOM } = require('jsdom');
+    const { JSDOM } = require('./lib/jsdom');
     const d = await new Promise((res, rej) => JSDOM.fromFile(path.join(D, 'index.html'), { runScripts: 'dangerously', resources: 'usable', pretendToBeVisual: true,
       beforeParse(w) { const m = { [KEY]: '<script>x' }; Object.defineProperty(w, 'localStorage', { value: { getItem: k => m[k] || null, setItem() {}, removeItem() {} }, configurable: true }); w.fetch = () => Promise.resolve({ ok: true, json: () => Promise.resolve({}), text: () => Promise.resolve('') }); } }).then(x => setTimeout(() => res(x), 400)).catch(rej));
     check('B8 preferencia guardada inválida/hostil → se ignora y queda oscuro', th(d.window) === 'dark'); d.window.close();
@@ -109,7 +113,7 @@ const cr = (a, b) => { const x = hexL(a), y = hexL(b); return (Math.max(x, y) + 
       const txt = rd(path.join(R, 'examples', ex)); const r = T.w.PlcProject.parse(txt);
       check(`C6 compat. E7: ${ex} sigue siendo válido (formato sin cambios)`, r.ok, (r.errors || []).join(';'));
     }
-    check('C6b compat. E7: los ejemplos .plc son byte a byte los de E7', ['Control_Tanque_FBD.plc', 'Control_Tanque_Ladder.plc'].every(f => !fs.existsSync('/tmp/e7_base_copy') || rd(path.join('/tmp/e7_base_copy/examples', f)) === rd(path.join(R, 'examples', f))));
+    check('C6b compat. E7: los ejemplos .plc figuran en la línea base protegida (A10 verifica su SHA-256: byte a byte los de E8)', ['Control_Tanque_FBD.plc', 'Control_Tanque_Ladder.plc'].every(f => prot.some(([h, n]) => n === 'examples/' + f)));
     check('C7 sin errores JS en FBD durante los cambios de tema', T.errs.length === 0, T.errs.slice(0, 2).join(' | '));
     T.w.close();
   }

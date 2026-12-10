@@ -47,6 +47,8 @@
 
   function mount() {
     if (doc.getElementById('theme-toggle')) return;
+    // E9.1-B: dentro del contenedor del simulador el único interruptor es el del contenedor (la preferencia se sincroniza por 'storage')
+    try { if (root.parent && root.parent !== root && root.parent.__PLC_SHELL) return; } catch (e) { /* marco de otro origen: se monta */ }
     var b = doc.createElement('button');
     b.id = 'theme-toggle'; b.type = 'button'; b.className = 'theme-toggle';
     b.innerHTML = '<span class="tt-seg tt-sun" title="Modo claro">' + SUN + '</span><span class="tt-seg tt-moon" title="Modo oscuro">' + MOON + '</span>';

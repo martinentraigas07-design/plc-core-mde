@@ -58,13 +58,52 @@ struct Tag {
 extern Tag tags[MAX_TAGS_TOTAL];
 extern int tagCount;
 
+// ── E9.1-B: robustez ────────────────────────────────────────
+// Códigos de error de validación / persistencia (negativos; 0 = OK)
+typedef enum {
+    TAGS_OK           =  0,
+    TAGS_ERR_JSON     = -1,  // JSON mal formado
+    TAGS_ERR_TOO_BIG  = -2,  // entrada mayor que TAGS_JSON_MAX_IN
+    TAGS_ERR_NOMEM    = -3,  // sin memoria para analizar
+    TAGS_ERR_FIELD    = -4,  // campo ausente, de tipo erróneo, UTF-8 inválido o con caracteres de control
+    TAGS_ERR_RANGE    = -5,  // índice fuera de rango
+    TAGS_ERR_TYPE     = -6,  // tipo de canal desconocido
+    TAGS_ERR_DUP      = -7,  // (tipo,índice) o nombre repetido
+    TAGS_ERR_IO       = -8,  // fallo de escritura/lectura/renombrado en SPIFFS
+    TAGS_ERR_CAP      = -9   // no entra en el buffer / demasiados TAGs
+} TagsErr;
+
+#define TAGS_JSON_MAX_IN 49152   // bytes máximos al leer/recibir. Peor caso medido: 232 TAGs con nombre y comentario 100 % escapados = 47.230 B
+
+// Resultado de tagsLoadEx()
+typedef enum {
+    TAGS_LOAD_DEFAULTS_NOFILE = 0,  // no había archivo: se usan los TAGs por defecto
+    TAGS_LOAD_OK,                   // /tags.json válido
+    TAGS_LOAD_RECOVERED_TMP,        // /tags.json faltaba; se recuperó /tags.tmp completo
+    TAGS_LOAD_RECOVERED_BAK,        // /tags.json faltaba o era inválido; se usó /tags.bak
+    TAGS_LOAD_INVALID_DEFAULTS      // todo inválido: defaults; el archivo dañado se conservó en /tags.bad
+} TagsLoadResult;
+
+// Salida en flujo: el sink recibe trozos (≤ 520 B) y devuelve false para abortar.
+typedef bool (*TagsSink)(const char* chunk, size_t n, void* ctx);
+bool     tagsStream(TagsSink sink, void* ctx);
+// JSON en buffer acotado. Nunca escribe fuera de cap. Si no entra devuelve TAGS_ERR_CAP y deja
+// {"tags":[],"error":"overflow"} (JSON válido) si cap lo permite, o "" si no.
+TagsErr  tagsToJSONEx(char* buf, size_t cap, size_t* outLen);
+// Valida TODO antes de aplicar (transaccional: si falla no cambia ningún TAG).
+// strictNames=false (solo al cargar de SPIFFS) tolera nombres repetidos de configuraciones antiguas.
+TagsErr  tagsFromJSONEx(const char* json, char* msg, size_t msgCap, bool strictNames = true);
+TagsErr  tagsSaveEx();
+TagsLoadResult tagsLoadEx();
+size_t   tagsEscape(char* out, size_t cap, const char* in);   // longitud escrita, o (size_t)-1 si no entra
+
 // API pública
 void    tagsInit();
 void    tagsLoad();             // leer desde /tags.json en SPIFFS
 void    tagsSave();             // guardar en /tags.json
 Tag*    tagGet(TagType type, int index);
 Tag*    tagGetByName(const char* name);
-void    tagSet(TagType type, int index, const char* name, const char* comment = "");
+bool    tagSet(TagType type, int index, const char* name, const char* comment = "");   // false si el índice/tipo es inválido
 void    tagsToJSON(char* buf, size_t len);
 bool    tagsFromJSON(const char* json);
 

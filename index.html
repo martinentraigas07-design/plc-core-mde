@@ -214,12 +214,16 @@
   }
 </style>
 <!-- ══ SIMULADOR PLC-CORE-MDE ══ -->
+<script src="simulator/sim_single.js"></script>
 <script src="simulator/plc_sim_state.js"></script>
 <script src="simulator/plc_sim_io.js"></script>
 <script src="simulator/plc_sim_modbus.js"></script>
+<script src="simulator/sim_clock.js"></script>
+<script src="simulator/plc_sim_scada.js"></script>
 <script src="simulator/plc_sim_runtime.js"></script>
 <script src="simulator/plc_sim_scan.js"></script>
 <script src="simulator/sim_panel.js"></script>
+<script src="simulator/sim_firstuse.js"></script>
 <!-- ══════════════════════════════ -->
 </head>
 <body>
@@ -258,12 +262,12 @@
       <div class="btn-label">Manual</div>
       <div class="btn-desc">Ejemplos y bloques</div>
     </a>
-    <a href="#" class="menu-btn" onclick="fetch('/plc/run').then(()=>updateMode()); return false;">
+    <a href="#" class="menu-btn" onclick="fetch('/plc/run',{method:'POST',headers:{'X-PLC-Action':'1'}}).then(()=>updateMode()); return false;">
       <div class="btn-icon">▶</div>
       <div class="btn-label">RUN</div>
       <div class="btn-desc">Iniciar ejecución</div>
     </a>
-    <a href="#" class="menu-btn" onclick="fetch('/plc/stop').then(()=>updateMode()); return false;">
+    <a href="#" class="menu-btn" onclick="fetch('/plc/stop',{method:'POST',headers:{'X-PLC-Action':'1'}}).then(()=>updateMode()); return false;">
       <div class="btn-icon">■</div>
       <div class="btn-label">STOP</div>
       <div class="btn-desc">Detener PLC</div>

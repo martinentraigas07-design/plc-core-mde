@@ -3,7 +3,7 @@ const fs=require('fs'),path=require('path'),{execFileSync}=require('child_proces
 const R=require('path').resolve(__dirname,'..');
 global.window=global;global.PlcSymbolTable=require(path.join(R,'js/compiler/symbol_table.js'));
 const C=require(path.join(R,'js/compiler/compiler.js'));
-const tpl=JSON.parse(fs.readFileSync('/tmp/tpl.json'));
+const tpl=JSON.parse(fs.readFileSync(path.join(require('os').tmpdir(),'tpl.json')));
 // Construye un Drawflow.export() fiel: inputs/outputs con puertos y conexiones en ambos sentidos
 function drawflow(nodes,links){
   const data={};
@@ -26,11 +26,11 @@ progs.p20_cadena=chain(20,['ton','and','not','or','tof']);
 progs.p30_cadena=chain(30,['ton','and','not','or','tof','sr']);
 progs.p45_cadena=chain(45,['ton','and','not','or','tof','sr','ctu']);
 progs.p63_cadena=chain(63,['ton','and','not','or','tof','sr','ctu']);
-fs.mkdirSync('/tmp/sz',{recursive:true});
+const SZ=path.join(require('os').tmpdir(),'sz');fs.mkdirSync(SZ,{recursive:true});
 console.log('programa           nodos  JSON(B)  drawflow-solo(B)  ArduinoJson(host64): completo / filtrado   | proyección ESP32 (slots*16+cadenas)');
 for(const [name,[ns,ls]] of Object.entries(progs)){
-  const env=envelopeFBD(ns,ls);const txt=JSON.stringify(env);fs.writeFileSync(`/tmp/sz/${name}.json`,txt);
-  const out=execFileSync(path.join(__dirname,'size/measure'),[`/tmp/sz/${name}.json`]).toString().trim();
+  const env=envelopeFBD(ns,ls);const txt=JSON.stringify(env);fs.writeFileSync(`${SZ}/${name}.json`,txt);
+  const out=execFileSync(path.join(__dirname,'size/measure'),[`${SZ}/${name}.json`]).toString().trim();
   // proyección 32-bit: se cuentan slots y cadenas de cada documento
   function est(doc){let slots=0;const strs=new Set();(function w(v){if(v&&typeof v==='object'){if(Array.isArray(v))v.forEach(x=>{slots++;w(x);});else Object.keys(v).forEach(k=>{slots++;strs.add(k);w(v[k]);});}else if(typeof v==='string')strs.add(v);})(doc);let sb=0;strs.forEach(s=>sb+=Buffer.byteLength(s)+1);return {slots,sb,e32:slots*16+sb,e64:slots*24+sb};}
   const full=est(env);

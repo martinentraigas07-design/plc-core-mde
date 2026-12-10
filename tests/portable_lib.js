@@ -3,8 +3,8 @@
 // (a) interfaz embebida de firmware/data contra un ESP32 simulado a nivel HTTP, o (b) páginas de la raíz con el simulador real,
 // y constructores de los dos proyectos de ejemplo (Control de tanque, en FBD y en Ladder) usando las funciones REALES de los editores.
 const fs = require('fs'), path = require('path');
-const R = path.resolve(__dirname, '..'), D = path.join(R, 'firmware', 'data');
-const { JSDOM, VirtualConsole } = require(process.env.JSDOM_PATH || (fs.existsSync(__dirname + '/node_modules/jsdom') ? __dirname + '/node_modules/jsdom' : '/tmp/jsd/node_modules/jsdom'));
+const R = path.resolve(__dirname, '..'), D = require('../tools/webdist').mirror();   // E9.2-B: firmware/data guarda NAME.gz; D es la copia descomprimida (contenido lógico idéntico)
+const { JSDOM, VirtualConsole } = require('./lib/jsdom');
 const { mkEsp } = require('./esp_mock');
 const tick = ms => new Promise(r => setTimeout(r, ms || 50));
 const mkStore = () => { const m = {}; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; }, clear() {}, key: () => null, get length() { return 0; }, _m: m }; };
@@ -29,8 +29,8 @@ function bootPage(page, kind, opts) {
       w.addEventListener('load', () => setTimeout(() => {
         clearTimeout(t);
         const orig = w.fetch; w.fetch = function (u, o) { calls.push({ url: String(u).split('?')[0], method: (o && o.method) || 'GET' }); return orig.apply(w, arguments); };
-        w.__realProject = Object.assign({}, w.PlcProject);
-        w.PlcProject.download = (n, txt) => { w.__dl = { name: n, text: txt }; return null; };   // captura la descarga (la real se prueba aparte)
+        w.__realProject = Object.assign({}, w.PlcProject || {});
+        if (w.PlcProject) w.PlcProject.download = (n, txt) => { w.__dl = { name: n, text: txt }; return null; };   // captura la descarga (la real se prueba aparte)
         resolve({ dom, w, errs, esp, kind, calls,
           saves: () => esp ? esp.st.saves : calls.filter(c => c.url === '/save' && c.method === 'POST').length,
           saved: () => esp ? esp.st.program : w.localStorage._m.plc_program,

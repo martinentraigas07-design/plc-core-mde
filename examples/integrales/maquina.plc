@@ -1,0 +1,712 @@
+{
+  "format": "plc_project",
+  "formatVersion": 1,
+  "generator": {
+    "name": "PLC-CORE-MDE",
+    "toolVersion": "6.2.0-rc.1",
+    "origin": "simulator"
+  },
+  "project": {
+    "name": "Horno con termostato",
+    "description": "Regulación por histéresis con dos comparadores y RS; indicación de sobretemperatura."
+  },
+  "editor": "fbd",
+  "compat": {
+    "target": "PLC-CORE-MDE",
+    "envelope": {
+      "format": "plc_program",
+      "version": 2
+    },
+    "irVersion": 4,
+    "ladderFormatVersion": null,
+    "maxNodes": 64
+  },
+  "diagram": {
+    "fbd": {
+      "drawflow": {
+        "Home": {
+          "data": {
+            "1": {
+              "id": 1,
+              "name": "vcmd1",
+              "data": {},
+              "class": "vcmd1",
+              "html": "<div>VC1</div>",
+              "typenode": false,
+              "inputs": {},
+              "outputs": {
+                "output_1": {
+                  "connections": [
+                    {
+                      "node": "7",
+                      "output": "input_2"
+                    },
+                    {
+                      "node": "10",
+                      "output": "input_1"
+                    }
+                  ]
+                }
+              },
+              "pos_x": 100,
+              "pos_y": 100
+            },
+            "2": {
+              "id": 2,
+              "name": "analog1",
+              "data": {},
+              "class": "analog1",
+              "html": "<div>AI1</div>",
+              "typenode": false,
+              "inputs": {},
+              "outputs": {
+                "output_1": {
+                  "connections": [
+                    {
+                      "node": "3",
+                      "output": "input_1"
+                    },
+                    {
+                      "node": "4",
+                      "output": "input_1"
+                    },
+                    {
+                      "node": "5",
+                      "output": "input_1"
+                    }
+                  ]
+                }
+              },
+              "pos_x": 100,
+              "pos_y": 100
+            },
+            "3": {
+              "id": 3,
+              "name": "cmp",
+              "data": {
+                "op": "<",
+                "value": 1800
+              },
+              "class": "cmp",
+              "html": "\n    <div style=\"font-size:12px\">\n\n        CMP<br>\n\n        <select df-op style=\"width:50px\">\n            <option value=\">\">></option>\n            <option value=\"<\"><</option>\n            <option value=\"==\">==</option>\n            <option value=\">=\">>=</option>\n            <option value=\"<=\"><=</option>\n        </select>\n\n        <input type=\"number\"\n               df-value\n               value=\"1000\"\n               style=\"width:60px\">\n\n    </div>\n    ",
+              "typenode": false,
+              "inputs": {
+                "input_1": {
+                  "connections": [
+                    {
+                      "node": "2",
+                      "input": "output_1"
+                    }
+                  ]
+                }
+              },
+              "outputs": {
+                "output_1": {
+                  "connections": [
+                    {
+                      "node": "6",
+                      "output": "input_1"
+                    }
+                  ]
+                }
+              },
+              "pos_x": 100,
+              "pos_y": 100
+            },
+            "4": {
+              "id": 4,
+              "name": "cmp",
+              "data": {
+                "op": ">",
+                "value": 2100
+              },
+              "class": "cmp",
+              "html": "\n    <div style=\"font-size:12px\">\n\n        CMP<br>\n\n        <select df-op style=\"width:50px\">\n            <option value=\">\">></option>\n            <option value=\"<\"><</option>\n            <option value=\"==\">==</option>\n            <option value=\">=\">>=</option>\n            <option value=\"<=\"><=</option>\n        </select>\n\n        <input type=\"number\"\n               df-value\n               value=\"1000\"\n               style=\"width:60px\">\n\n    </div>\n    ",
+              "typenode": false,
+              "inputs": {
+                "input_1": {
+                  "connections": [
+                    {
+                      "node": "2",
+                      "input": "output_1"
+                    }
+                  ]
+                }
+              },
+              "outputs": {
+                "output_1": {
+                  "connections": [
+                    {
+                      "node": "6",
+                      "output": "input_2"
+                    }
+                  ]
+                }
+              },
+              "pos_x": 100,
+              "pos_y": 100
+            },
+            "5": {
+              "id": 5,
+              "name": "cmp",
+              "data": {
+                "op": ">",
+                "value": 3200
+              },
+              "class": "cmp",
+              "html": "\n    <div style=\"font-size:12px\">\n\n        CMP<br>\n\n        <select df-op style=\"width:50px\">\n            <option value=\">\">></option>\n            <option value=\"<\"><</option>\n            <option value=\"==\">==</option>\n            <option value=\">=\">>=</option>\n            <option value=\"<=\"><=</option>\n        </select>\n\n        <input type=\"number\"\n               df-value\n               value=\"1000\"\n               style=\"width:60px\">\n\n    </div>\n    ",
+              "typenode": false,
+              "inputs": {
+                "input_1": {
+                  "connections": [
+                    {
+                      "node": "2",
+                      "input": "output_1"
+                    }
+                  ]
+                }
+              },
+              "outputs": {
+                "output_1": {
+                  "connections": [
+                    {
+                      "node": "9",
+                      "output": "input_1"
+                    }
+                  ]
+                }
+              },
+              "pos_x": 100,
+              "pos_y": 100
+            },
+            "6": {
+              "id": 6,
+              "name": "rs",
+              "data": {},
+              "class": "rs",
+              "html": "<div class=\"title-box\">RS</div><div style=\"font-size:9px;color:#aaa\">R dom.</div>",
+              "typenode": false,
+              "inputs": {
+                "input_1": {
+                  "connections": [
+                    {
+                      "node": "3",
+                      "input": "output_1"
+                    }
+                  ]
+                },
+                "input_2": {
+                  "connections": [
+                    {
+                      "node": "4",
+                      "input": "output_1"
+                    }
+                  ]
+                }
+              },
+              "outputs": {
+                "output_1": {
+                  "connections": [
+                    {
+                      "node": "7",
+                      "output": "input_1"
+                    }
+                  ]
+                }
+              },
+              "pos_x": 100,
+              "pos_y": 100
+            },
+            "7": {
+              "id": 7,
+              "name": "and",
+              "data": {},
+              "class": "and",
+              "html": "<div>AND</div>",
+              "typenode": false,
+              "inputs": {
+                "input_1": {
+                  "connections": [
+                    {
+                      "node": "6",
+                      "input": "output_1"
+                    }
+                  ]
+                },
+                "input_2": {
+                  "connections": [
+                    {
+                      "node": "1",
+                      "input": "output_1"
+                    }
+                  ]
+                }
+              },
+              "outputs": {
+                "output_1": {
+                  "connections": [
+                    {
+                      "node": "8",
+                      "output": "input_1"
+                    }
+                  ]
+                }
+              },
+              "pos_x": 100,
+              "pos_y": 100
+            },
+            "8": {
+              "id": 8,
+              "name": "output1",
+              "data": {},
+              "class": "output1",
+              "html": "<div>OUT1</div>",
+              "typenode": false,
+              "inputs": {
+                "input_1": {
+                  "connections": [
+                    {
+                      "node": "7",
+                      "input": "output_1"
+                    }
+                  ]
+                }
+              },
+              "outputs": {},
+              "pos_x": 100,
+              "pos_y": 100
+            },
+            "9": {
+              "id": 9,
+              "name": "output2",
+              "data": {},
+              "class": "output2",
+              "html": "<div>OUT2</div>",
+              "typenode": false,
+              "inputs": {
+                "input_1": {
+                  "connections": [
+                    {
+                      "node": "5",
+                      "input": "output_1"
+                    }
+                  ]
+                }
+              },
+              "outputs": {},
+              "pos_x": 100,
+              "pos_y": 100
+            },
+            "10": {
+              "id": 10,
+              "name": "output3",
+              "data": {},
+              "class": "output3",
+              "html": "<div>OUT3</div>",
+              "typenode": false,
+              "inputs": {
+                "input_1": {
+                  "connections": [
+                    {
+                      "node": "1",
+                      "input": "output_1"
+                    }
+                  ]
+                }
+              },
+              "outputs": {},
+              "pos_x": 100,
+              "pos_y": 100
+            }
+          }
+        }
+      }
+    }
+  },
+  "ir": {
+    "format": "ir",
+    "meta": {
+      "source": "fbd",
+      "nodeCount": 10,
+      "version": 4
+    },
+    "memory": {
+      "X": 64,
+      "Y": 64,
+      "M": 64,
+      "T": 32,
+      "C": 32,
+      "A": 16,
+      "R": 32
+    },
+    "program": {
+      "nodes": [
+        {
+          "id": 1,
+          "type": "vcmd1",
+          "in1": null,
+          "in2": null,
+          "outputs": [
+            7,
+            10
+          ],
+          "preset": 0,
+          "value": 0,
+          "op": ">",
+          "outIdx": 0,
+          "pv": 0,
+          "inMin": 0,
+          "inMax": 4095,
+          "outMin": 0,
+          "outMax": 100,
+          "memIn1": null,
+          "memIn2": null,
+          "memOut": null,
+          "scaleInMin": 0,
+          "scaleInMax": 4095,
+          "scaleOutMin": 0,
+          "scaleOutMax": 100,
+          "address": {
+            "area": "V",
+            "index": 0
+          }
+        },
+        {
+          "id": 2,
+          "type": "analog1",
+          "in1": null,
+          "in2": null,
+          "outputs": [
+            3,
+            4,
+            5
+          ],
+          "preset": 0,
+          "value": 0,
+          "op": ">",
+          "outIdx": 0,
+          "pv": 0,
+          "inMin": 0,
+          "inMax": 4095,
+          "outMin": 0,
+          "outMax": 100,
+          "memIn1": null,
+          "memIn2": null,
+          "memOut": null,
+          "scaleInMin": 0,
+          "scaleInMax": 4095,
+          "scaleOutMin": 0,
+          "scaleOutMax": 100,
+          "address": {
+            "area": "A",
+            "index": 0
+          }
+        },
+        {
+          "id": 3,
+          "type": "cmp",
+          "in1": 1,
+          "in2": null,
+          "outputs": [
+            6
+          ],
+          "preset": 0,
+          "value": 1800,
+          "op": "<",
+          "outIdx": 0,
+          "pv": 0,
+          "inMin": 0,
+          "inMax": 4095,
+          "outMin": 0,
+          "outMax": 100,
+          "memIn1": null,
+          "memIn2": null,
+          "memOut": null,
+          "scaleInMin": 0,
+          "scaleInMax": 4095,
+          "scaleOutMin": 0,
+          "scaleOutMax": 100
+        },
+        {
+          "id": 4,
+          "type": "cmp",
+          "in1": 1,
+          "in2": null,
+          "outputs": [
+            6
+          ],
+          "preset": 0,
+          "value": 2100,
+          "op": ">",
+          "outIdx": 0,
+          "pv": 0,
+          "inMin": 0,
+          "inMax": 4095,
+          "outMin": 0,
+          "outMax": 100,
+          "memIn1": null,
+          "memIn2": null,
+          "memOut": null,
+          "scaleInMin": 0,
+          "scaleInMax": 4095,
+          "scaleOutMin": 0,
+          "scaleOutMax": 100
+        },
+        {
+          "id": 5,
+          "type": "cmp",
+          "in1": 1,
+          "in2": null,
+          "outputs": [
+            9
+          ],
+          "preset": 0,
+          "value": 3200,
+          "op": ">",
+          "outIdx": 0,
+          "pv": 0,
+          "inMin": 0,
+          "inMax": 4095,
+          "outMin": 0,
+          "outMax": 100,
+          "memIn1": null,
+          "memIn2": null,
+          "memOut": null,
+          "scaleInMin": 0,
+          "scaleInMax": 4095,
+          "scaleOutMin": 0,
+          "scaleOutMax": 100
+        },
+        {
+          "id": 6,
+          "type": "rs",
+          "in1": 2,
+          "in2": 3,
+          "outputs": [
+            7
+          ],
+          "preset": 0,
+          "value": 0,
+          "op": ">",
+          "outIdx": 0,
+          "pv": 0,
+          "inMin": 0,
+          "inMax": 4095,
+          "outMin": 0,
+          "outMax": 100,
+          "memIn1": null,
+          "memIn2": null,
+          "memOut": null,
+          "scaleInMin": 0,
+          "scaleInMax": 4095,
+          "scaleOutMin": 0,
+          "scaleOutMax": 100,
+          "address": {
+            "area": "M",
+            "index": 0
+          }
+        },
+        {
+          "id": 7,
+          "type": "and",
+          "in1": 5,
+          "in2": 0,
+          "outputs": [
+            8
+          ],
+          "preset": 0,
+          "value": 0,
+          "op": ">",
+          "outIdx": 0,
+          "pv": 0,
+          "inMin": 0,
+          "inMax": 4095,
+          "outMin": 0,
+          "outMax": 100,
+          "memIn1": null,
+          "memIn2": null,
+          "memOut": null,
+          "scaleInMin": 0,
+          "scaleInMax": 4095,
+          "scaleOutMin": 0,
+          "scaleOutMax": 100
+        },
+        {
+          "id": 8,
+          "type": "output1",
+          "in1": 6,
+          "in2": null,
+          "outputs": [],
+          "preset": 0,
+          "value": 0,
+          "op": ">",
+          "outIdx": 0,
+          "pv": 0,
+          "inMin": 0,
+          "inMax": 4095,
+          "outMin": 0,
+          "outMax": 100,
+          "memIn1": null,
+          "memIn2": null,
+          "memOut": null,
+          "scaleInMin": 0,
+          "scaleInMax": 4095,
+          "scaleOutMin": 0,
+          "scaleOutMax": 100,
+          "address": {
+            "area": "Y",
+            "index": 0
+          }
+        },
+        {
+          "id": 9,
+          "type": "output2",
+          "in1": 4,
+          "in2": null,
+          "outputs": [],
+          "preset": 0,
+          "value": 0,
+          "op": ">",
+          "outIdx": 0,
+          "pv": 0,
+          "inMin": 0,
+          "inMax": 4095,
+          "outMin": 0,
+          "outMax": 100,
+          "memIn1": null,
+          "memIn2": null,
+          "memOut": null,
+          "scaleInMin": 0,
+          "scaleInMax": 4095,
+          "scaleOutMin": 0,
+          "scaleOutMax": 100,
+          "address": {
+            "area": "Y",
+            "index": 1
+          }
+        },
+        {
+          "id": 10,
+          "type": "output3",
+          "in1": 0,
+          "in2": null,
+          "outputs": [],
+          "preset": 0,
+          "value": 0,
+          "op": ">",
+          "outIdx": 0,
+          "pv": 0,
+          "inMin": 0,
+          "inMax": 4095,
+          "outMin": 0,
+          "outMax": 100,
+          "memIn1": null,
+          "memIn2": null,
+          "memOut": null,
+          "scaleInMin": 0,
+          "scaleInMax": 4095,
+          "scaleOutMin": 0,
+          "scaleOutMax": 100,
+          "address": {
+            "area": "Y",
+            "index": 2
+          }
+        }
+      ]
+    },
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ]
+  },
+  "symbolTable": {
+    "version": 1,
+    "source": "fbd",
+    "canonicalKey": "1:vcmd1[10,7]|2:analog1[3,4,5]|3:cmp[6]|4:cmp[6]|5:cmp[9]|6:rs[7]|7:and[8]|8:output1[]|9:output2[]|10:output3[]",
+    "symbols": [
+      {
+        "name": "V0",
+        "area": "V",
+        "index": 0,
+        "type": "BOOL",
+        "label": "SCADA Command",
+        "drawflowId": 1,
+        "nodeType": "vcmd1",
+        "hasAddress": true
+      },
+      {
+        "name": "A0",
+        "area": "A",
+        "index": 0,
+        "type": "INT",
+        "label": "Analog Input",
+        "drawflowId": 2,
+        "nodeType": "analog1",
+        "hasAddress": true
+      },
+      {
+        "name": "M0",
+        "area": "M",
+        "index": 0,
+        "type": "BOOL",
+        "label": "Memory Bit",
+        "drawflowId": 6,
+        "nodeType": "rs",
+        "hasAddress": true
+      },
+      {
+        "name": "Y0",
+        "area": "Y",
+        "index": 0,
+        "type": "BOOL",
+        "label": "Digital Output",
+        "drawflowId": 8,
+        "nodeType": "output1",
+        "hasAddress": true
+      },
+      {
+        "name": "Y1",
+        "area": "Y",
+        "index": 1,
+        "type": "BOOL",
+        "label": "Digital Output",
+        "drawflowId": 9,
+        "nodeType": "output2",
+        "hasAddress": true
+      },
+      {
+        "name": "Y2",
+        "area": "Y",
+        "index": 2,
+        "type": "BOOL",
+        "label": "Digital Output",
+        "drawflowId": 10,
+        "nodeType": "output3",
+        "hasAddress": true
+      }
+    ],
+    "stats": {
+      "total": 6,
+      "byArea": {
+        "V": 1,
+        "A": 1,
+        "M": 1,
+        "Y": 3
+      },
+      "missingAddress": 0
+    }
+  },
+  "checksum": {
+    "algorithm": "crc32",
+    "covers": "diagram+ir",
+    "value": "d8dce9b9"
+  }
+}

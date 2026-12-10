@@ -25,9 +25,14 @@ function mkEsp(opts) {
         st.program = String(b); st.saves++; return res(200, 'Saved OK');
       }
       case '/load': return res(200, st.program || '{}');
-      case '/plc/run': st.mode = 'RUN'; return res(200, 'RUN');
-      case '/plc/stop': st.mode = 'STOP'; return res(200, 'STOP');
-      case '/plc/reload': st.reloads++; return res(200, 'RELOAD');
+      case '/plc/run': case '/plc/stop': case '/plc/reload': {
+        // E9.1-B: igual que el firmware: solo POST con cabecera X-PLC-Action: 1; si no, 405 y NO cambia nada
+        const h = (o && o.headers) || {};
+        if (m !== 'POST' || (h['X-PLC-Action'] || h['x-plc-action']) !== '1') { st.legacyRejected = (st.legacyRejected || 0) + 1; return res(405, 'usar POST con cabecera X-PLC-Action: 1'); }
+        if (u === '/plc/run') { st.mode = 'RUN'; return res(200, 'RUN'); }
+        if (u === '/plc/stop') { st.mode = 'STOP'; return res(200, 'STOP'); }
+        st.reloads++; return res(200, 'RELOAD');
+      }
       case '/tags/get': return res(200, st.tags || { tags: [] });
       case '/tags/save': st.tags = JSON.parse(o.body); return res(200, 'OK');
       case '/modbus/status': return res(200, { modules: [], online: 0 });

@@ -1,0 +1,753 @@
+{
+ "format": "plc-core-mde.hmi",
+ "version": 1,
+ "name": "Proyecto HMI",
+ "screens": [
+  {
+   "id": "S1",
+   "name": "Semáforo e intersección",
+   "w": 1280,
+   "h": 720,
+   "bg": "@bg",
+   "theme": "follow",
+   "grid": {
+    "size": 20,
+    "show": true,
+    "snap": true
+   },
+   "layers": [
+    {
+     "id": "L1",
+     "name": "Capa 1",
+     "visible": true,
+     "locked": false
+    }
+   ],
+   "objects": [
+    {
+     "id": "o1",
+     "type": "text",
+     "name": "",
+     "layer": "L1",
+     "x": 40,
+     "y": 28,
+     "w": 800,
+     "h": 42,
+     "rot": 0,
+     "text": "Semáforo e intersección",
+     "fs": 30,
+     "fw": "bold",
+     "ta": "start",
+     "fill": "@text"
+    },
+    {
+     "id": "o2",
+     "type": "text",
+     "name": "",
+     "layer": "L1",
+     "x": 40,
+     "y": 72,
+     "w": 1100,
+     "h": 28,
+     "rot": 0,
+     "text": "Luces según DO0 (rojo), DO1 (amarillo), DO2 (verde); la secuencia la define el programa del PLC",
+     "fs": 16,
+     "fw": "normal",
+     "ta": "start",
+     "fill": "@muted"
+    },
+    {
+     "id": "o3",
+     "type": "line",
+     "name": "",
+     "layer": "L1",
+     "x": 40,
+     "y": 112,
+     "w": 1200,
+     "h": 0,
+     "rot": 0,
+     "pts": [
+      [
+       0,
+       0.5
+      ],
+      [
+       1,
+       0.5
+      ]
+     ],
+     "stroke": "@border",
+     "sw": 2
+    },
+    {
+     "id": "o4",
+     "type": "rect",
+     "name": "Calle horizontal",
+     "layer": "L1",
+     "x": 40,
+     "y": 320,
+     "w": 880,
+     "h": 160,
+     "rot": 0,
+     "sw": 0,
+     "fill": "@panel2",
+     "stroke": "@muted",
+     "rx": 6
+    },
+    {
+     "id": "o5",
+     "type": "rect",
+     "name": "Calle vertical",
+     "layer": "L1",
+     "x": 420,
+     "y": 130,
+     "w": 160,
+     "h": 560,
+     "rot": 0,
+     "sw": 0,
+     "fill": "@panel2",
+     "stroke": "@muted",
+     "rx": 6
+    },
+    {
+     "id": "o6",
+     "type": "line",
+     "name": "",
+     "layer": "L1",
+     "x": 40,
+     "y": 400,
+     "w": 380,
+     "h": 0,
+     "rot": 0,
+     "pts": [
+      [
+       0,
+       0.5
+      ],
+      [
+       1,
+       0.5
+      ]
+     ],
+     "stroke": "@muted",
+     "sw": 3,
+     "dash": "dash"
+    },
+    {
+     "id": "o7",
+     "type": "line",
+     "name": "",
+     "layer": "L1",
+     "x": 600,
+     "y": 400,
+     "w": 380,
+     "h": 0,
+     "rot": 0,
+     "pts": [
+      [
+       0,
+       0.5
+      ],
+      [
+       1,
+       0.5
+      ]
+     ],
+     "stroke": "@muted",
+     "sw": 3,
+     "dash": "dash"
+    },
+    {
+     "id": "o14",
+     "type": "group",
+     "name": "Cebra",
+     "layer": "L1",
+     "x": 350,
+     "y": 330,
+     "w": 56,
+     "h": 142,
+     "rot": 0,
+     "children": [
+      {
+       "id": "o8",
+       "type": "rect",
+       "name": "",
+       "layer": "L1",
+       "x": 0,
+       "y": 0,
+       "w": 56,
+       "h": 12,
+       "rot": 0,
+       "sw": 0,
+       "fill": "@text",
+       "opacity": 0.85,
+       "stroke": "@muted",
+       "rx": 6
+      },
+      {
+       "id": "o9",
+       "type": "rect",
+       "name": "",
+       "layer": "L1",
+       "x": 0,
+       "y": 26,
+       "w": 56,
+       "h": 12,
+       "rot": 0,
+       "sw": 0,
+       "fill": "@text",
+       "opacity": 0.85,
+       "stroke": "@muted",
+       "rx": 6
+      },
+      {
+       "id": "o10",
+       "type": "rect",
+       "name": "",
+       "layer": "L1",
+       "x": 0,
+       "y": 52,
+       "w": 56,
+       "h": 12,
+       "rot": 0,
+       "sw": 0,
+       "fill": "@text",
+       "opacity": 0.85,
+       "stroke": "@muted",
+       "rx": 6
+      },
+      {
+       "id": "o11",
+       "type": "rect",
+       "name": "",
+       "layer": "L1",
+       "x": 0,
+       "y": 78,
+       "w": 56,
+       "h": 12,
+       "rot": 0,
+       "sw": 0,
+       "fill": "@text",
+       "opacity": 0.85,
+       "stroke": "@muted",
+       "rx": 6
+      },
+      {
+       "id": "o12",
+       "type": "rect",
+       "name": "",
+       "layer": "L1",
+       "x": 0,
+       "y": 104,
+       "w": 56,
+       "h": 12,
+       "rot": 0,
+       "sw": 0,
+       "fill": "@text",
+       "opacity": 0.85,
+       "stroke": "@muted",
+       "rx": 6
+      },
+      {
+       "id": "o13",
+       "type": "rect",
+       "name": "",
+       "layer": "L1",
+       "x": 0,
+       "y": 130,
+       "w": 56,
+       "h": 12,
+       "rot": 0,
+       "sw": 0,
+       "fill": "@text",
+       "opacity": 0.85,
+       "stroke": "@muted",
+       "rx": 6
+      }
+     ],
+     "bw": 56,
+     "bh": 142
+    },
+    {
+     "id": "o19",
+     "type": "group",
+     "name": "Semáforo calle A",
+     "layer": "L1",
+     "x": 290,
+     "y": 130,
+     "w": 64,
+     "h": 216,
+     "rot": 0,
+     "children": [
+      {
+       "id": "o15",
+       "type": "rect",
+       "name": "",
+       "layer": "L1",
+       "x": 0,
+       "y": 0,
+       "w": 64,
+       "h": 216,
+       "rot": 0,
+       "rx": 12,
+       "sw": 3,
+       "fill": "#0b0f14",
+       "stroke": "@border"
+      },
+      {
+       "id": "o16",
+       "type": "lamp",
+       "name": "",
+       "layer": "L1",
+       "x": 10,
+       "y": 12,
+       "w": 44,
+       "h": 44,
+       "rot": 0,
+       "onColor": "@bad",
+       "offColor": "#2a3342",
+       "stroke": "#0b0f14",
+       "tag": "DO0",
+       "fc": "@muted"
+      },
+      {
+       "id": "o17",
+       "type": "lamp",
+       "name": "",
+       "layer": "L1",
+       "x": 10,
+       "y": 78,
+       "w": 44,
+       "h": 44,
+       "rot": 0,
+       "onColor": "@warn",
+       "offColor": "#2a3342",
+       "stroke": "#0b0f14",
+       "tag": "DO1",
+       "fc": "@muted",
+       "bind": [
+        {
+         "prop": "blink",
+         "src": "V0",
+         "mode": "bool",
+         "t": 1.5,
+         "f": 0
+        }
+       ]
+      },
+      {
+       "id": "o18",
+       "type": "lamp",
+       "name": "",
+       "layer": "L1",
+       "x": 10,
+       "y": 144,
+       "w": 44,
+       "h": 44,
+       "rot": 0,
+       "onColor": "@ok",
+       "offColor": "#2a3342",
+       "stroke": "#0b0f14",
+       "tag": "DO2",
+       "fc": "@muted"
+      }
+     ],
+     "bw": 64,
+     "bh": 216
+    },
+    {
+     "id": "o23",
+     "type": "group",
+     "name": "Semáforo calle B",
+     "layer": "L1",
+     "x": 610,
+     "y": 500,
+     "w": 64,
+     "h": 150,
+     "rot": 0,
+     "children": [
+      {
+       "id": "o20",
+       "type": "rect",
+       "name": "",
+       "layer": "L1",
+       "x": 0,
+       "y": 0,
+       "w": 64,
+       "h": 150,
+       "rot": 0,
+       "rx": 12,
+       "sw": 3,
+       "fill": "#0b0f14",
+       "stroke": "@border"
+      },
+      {
+       "id": "o21",
+       "type": "lamp",
+       "name": "",
+       "layer": "L1",
+       "x": 10,
+       "y": 12,
+       "w": 44,
+       "h": 44,
+       "rot": 0,
+       "onColor": "@bad",
+       "offColor": "#2a3342",
+       "stroke": "#0b0f14",
+       "ex": "DO2 || DO1",
+       "fc": "@muted"
+      },
+      {
+       "id": "o22",
+       "type": "lamp",
+       "name": "",
+       "layer": "L1",
+       "x": 10,
+       "y": 78,
+       "w": 44,
+       "h": 44,
+       "rot": 0,
+       "onColor": "@ok",
+       "offColor": "#2a3342",
+       "stroke": "#0b0f14",
+       "ex": "DO0",
+       "fc": "@muted"
+      }
+     ],
+     "bw": 64,
+     "bh": 150
+    },
+    {
+     "id": "o27",
+     "type": "group",
+     "name": "Semáforo peatonal",
+     "layer": "L1",
+     "x": 380,
+     "y": 500,
+     "w": 64,
+     "h": 150,
+     "rot": 0,
+     "children": [
+      {
+       "id": "o24",
+       "type": "rect",
+       "name": "",
+       "layer": "L1",
+       "x": 0,
+       "y": 0,
+       "w": 64,
+       "h": 150,
+       "rot": 0,
+       "rx": 12,
+       "sw": 3,
+       "fill": "#0b0f14",
+       "stroke": "@border"
+      },
+      {
+       "id": "o25",
+       "type": "lamp",
+       "name": "",
+       "layer": "L1",
+       "x": 10,
+       "y": 12,
+       "w": 44,
+       "h": 44,
+       "rot": 0,
+       "onColor": "@bad",
+       "offColor": "#2a3342",
+       "stroke": "#0b0f14",
+       "ex": "DO2 || DO1",
+       "fc": "@muted"
+      },
+      {
+       "id": "o26",
+       "type": "lamp",
+       "name": "",
+       "layer": "L1",
+       "x": 10,
+       "y": 78,
+       "w": 44,
+       "h": 44,
+       "rot": 0,
+       "onColor": "@ok",
+       "offColor": "#2a3342",
+       "stroke": "#0b0f14",
+       "ex": "DO0",
+       "fc": "@muted"
+      }
+     ],
+     "bw": 64,
+     "bh": 150
+    },
+    {
+     "id": "o28",
+     "type": "text",
+     "name": "",
+     "layer": "L1",
+     "x": 120,
+     "y": 170,
+     "w": 150,
+     "h": 30,
+     "rot": 0,
+     "text": "Calle A",
+     "fs": 18,
+     "fw": "bold",
+     "ta": "start",
+     "fill": "@text"
+    },
+    {
+     "id": "o29",
+     "type": "text",
+     "name": "",
+     "layer": "L1",
+     "x": 700,
+     "y": 540,
+     "w": 160,
+     "h": 30,
+     "rot": 0,
+     "text": "Calle B",
+     "fs": 18,
+     "fw": "bold",
+     "ta": "start",
+     "fill": "@text"
+    },
+    {
+     "id": "o30",
+     "type": "text",
+     "name": "",
+     "layer": "L1",
+     "x": 250,
+     "y": 560,
+     "w": 120,
+     "h": 28,
+     "rot": 0,
+     "text": "Peatonal",
+     "fs": 16,
+     "fw": "normal",
+     "ta": "end",
+     "fill": "@muted"
+    },
+    {
+     "id": "o31",
+     "type": "text",
+     "name": "",
+     "layer": "L1",
+     "x": 960,
+     "y": 140,
+     "w": 300,
+     "h": 32,
+     "rot": 0,
+     "text": "Estado del ciclo",
+     "fs": 20,
+     "fw": "bold",
+     "ta": "start",
+     "fill": "@text"
+    },
+    {
+     "id": "o32",
+     "type": "text",
+     "name": "",
+     "layer": "L1",
+     "x": 960,
+     "y": 180,
+     "w": 280,
+     "h": 44,
+     "rot": 0,
+     "text": "",
+     "fs": 30,
+     "fw": "bold",
+     "ta": "start",
+     "font": "mono",
+     "fill": "@text",
+     "bind": [
+      {
+       "prop": "text",
+       "src": "if(DO0, \"ROJO\", if(DO1, \"AMARILLO\", if(DO2, \"VERDE\", \"APAGADO\")))",
+       "mode": "direct"
+      },
+      {
+       "prop": "fill",
+       "src": "if(DO0, 1, if(DO1, 2, if(DO2, 3, 0)))",
+       "mode": "enum",
+       "rows": [
+        {
+         "k": 1,
+         "v": "@bad"
+        },
+        {
+         "k": 2,
+         "v": "@warn"
+        },
+        {
+         "k": 3,
+         "v": "@ok"
+        }
+       ],
+       "d": "@muted"
+      }
+     ]
+    },
+    {
+     "id": "o33",
+     "type": "display",
+     "name": "",
+     "layer": "L1",
+     "x": 960,
+     "y": 250,
+     "w": 280,
+     "h": 76,
+     "rot": 0,
+     "tag": "VS0",
+     "label": "Tiempo de fase (s)",
+     "dec": 0,
+     "fill": "@panel",
+     "stroke": "@border",
+     "fc": "@text",
+     "unit": ""
+    },
+    {
+     "id": "o34",
+     "type": "slider",
+     "name": "",
+     "layer": "L1",
+     "x": 960,
+     "y": 350,
+     "w": 280,
+     "h": 64,
+     "rot": 0,
+     "tag": "VS1",
+     "min": 5,
+     "max": 60,
+     "label": "Duración del verde (s)",
+     "fill": "@panel2",
+     "stroke": "@border",
+     "lvlColor": "@info",
+     "fc": "@text",
+     "orient": "h"
+    },
+    {
+     "id": "o35",
+     "type": "switch",
+     "name": "",
+     "layer": "L1",
+     "x": 960,
+     "y": 450,
+     "w": 170,
+     "h": 48,
+     "rot": 0,
+     "tag": "V0",
+     "label": "Intermitente",
+     "onColor": "@ok",
+     "offColor": "@muted",
+     "fc": "@muted"
+    },
+    {
+     "id": "o36",
+     "type": "lamp",
+     "name": "",
+     "layer": "L1",
+     "x": 1160,
+     "y": 438,
+     "w": 64,
+     "h": 64,
+     "rot": 0,
+     "tag": "DI0",
+     "label": "Pulsador peatón",
+     "onColor": "@info",
+     "offColor": "@panel2",
+     "stroke": "@border",
+     "fc": "@muted"
+    },
+    {
+     "id": "o37",
+     "type": "lamp",
+     "name": "",
+     "layer": "L1",
+     "x": 960,
+     "y": 530,
+     "w": 60,
+     "h": 60,
+     "rot": 0,
+     "tag": "DO3",
+     "label": "Cruce",
+     "onColor": "@accent",
+     "offColor": "@panel2",
+     "stroke": "@border",
+     "fc": "@muted"
+    },
+    {
+     "id": "o38",
+     "type": "text",
+     "name": "",
+     "layer": "L1",
+     "x": 40,
+     "y": 680,
+     "w": 1180,
+     "h": 26,
+     "rot": 0,
+     "text": "Las luces reflejan las salidas DO0–DO3; el dibujo no genera la secuencia ni garantiza seguridad vial. No es un controlador de tránsito.",
+     "fs": 14,
+     "fw": "normal",
+     "ta": "start",
+     "fill": "@muted"
+    }
+   ]
+  }
+ ],
+ "components": [],
+ "settings": {
+  "demoTags": [
+   {
+    "n": "AI0",
+    "v": 0
+   },
+   {
+    "n": "V0",
+    "v": 0
+   },
+   {
+    "n": "DO1",
+    "v": 0
+   },
+   {
+    "n": "V1",
+    "v": 0
+   },
+   {
+    "n": "V2",
+    "v": 0
+   },
+   {
+    "n": "VS0",
+    "v": 0
+   },
+   {
+    "n": "DO0",
+    "v": 0
+   },
+   {
+    "n": "DO2",
+    "v": 0
+   },
+   {
+    "n": "DI0",
+    "v": 0
+   },
+   {
+    "n": "DI1",
+    "v": 0
+   },
+   {
+    "n": "VS1",
+    "v": 0
+   },
+   {
+    "n": "DO3",
+    "v": 0
+   }
+  ]
+ },
+ "tags": [],
+ "start": "S1",
+ "seq": 38
+}

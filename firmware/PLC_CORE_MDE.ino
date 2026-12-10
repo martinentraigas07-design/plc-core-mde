@@ -28,13 +28,21 @@
 #include "web_server.h"
 #include "storage.h"
 #include "plc_control.h"
+#include "scada_api.h"   // E9.1: contrato /api/v1
+#include "scada_cmd.h"
+#include "scada_proj.h"        // E9.5-A: persistencia del proyecto SCADA/HMI (solo almacenamiento; no ejecuta comandos de planta)
+#include "scada_proj_http.h"
 #include "plc_state.h"
 #include "plc_modbus.h"
 #include "plc_tags.h"
+#include "plc_mode.h"
 
 // -----------------------------------------------------------
 // Configuración red
 // -----------------------------------------------------------
+// Debe estar ANTES de la primera función: el IDE inserta los prototipos allí (hallazgo E9.1-C).
+typedef int (*ScadaPostFn)(const char*, char*, size_t, unsigned long);
+
 const char* AP_SSID = "PLC_CORE_MDE";
 const char* AP_PASS = "12345678";
 
@@ -49,27 +57,112 @@ const char* AP_PASS = "12345678";
 #define BTN_WIFI_PIN    18          // GPIO18 = SW1
 #define BTN_DEBOUNCE_MS 50          // tiempo de debounce en ms
 
-static volatile bool wifiEnabled = true;  // estado actual del WiFi
-static bool apRunning = false;            // AP levantado o no
+static bool wifiEnabled = true;           // WiFi deseado. Se accede SOLO con wifiWanted()/wifiToggle() (atómicos; E9.1-D R2)
+static bool apRunning = false;            // AP levantado o no. Lo escribe SOLO wifiSync()/setup() (loopTask); ledTask solo lo lee (atómico)
+static inline bool wifiWanted()  { return __atomic_load_n(&wifiEnabled, __ATOMIC_ACQUIRE); }
+static inline void wifiToggle()  { bool e = __atomic_load_n(&wifiEnabled, __ATOMIC_RELAXED); while (!__atomic_compare_exchange_n(&wifiEnabled, &e, !e, false, __ATOMIC_ACQ_REL, __ATOMIC_RELAXED)) {} }
+static inline bool apIsUp()      { return __atomic_load_n(&apRunning, __ATOMIC_ACQUIRE); }
 
 WebServer server(80);
 
 // -----------------------------------------------------------
 // MIME / archivos SPIFFS
 // -----------------------------------------------------------
-static String getContentType(const String& f)
+static String getContentType(String f)
 {
+    if (f.endsWith(".gz")) f.remove(f.length() - 3);        // E9.2-B: el tipo es el del recurso ORIGINAL (NOMBRE.js.gz -> application/javascript)
     if (f.endsWith(".html")) return "text/html";
     if (f.endsWith(".css"))  return "text/css";
     if (f.endsWith(".js"))   return "application/javascript";
     if (f.endsWith(".json")) return "application/json";
+    if (f.endsWith(".svg"))  return "image/svg+xml";
     if (f.endsWith(".png"))  return "image/png";
     return "text/plain";
+}
+
+// E9.2-B — recursos web comprimidos. tools/build_web.js deja NOMBRE.gz en SPIFFS (nunca las dos versiones). Se sirven SIN descomprimir:
+// streamFile() copia el archivo al cliente y WebServer (Arduino-ESP32 2.0.17, _streamFileCore) añade por sí mismo Content-Length y
+// Content-Encoding: gzip cuando el nombre termina en ".gz" y el tipo no es gzip/octet-stream; por eso el tipo debe ser el del original.
+// El Accept-Encoding del cliente se evalúa: sin gzip aceptado => 406 con explicación (el ESP32 no puede descomprimir).
+// ETag = CRC-32 + tamaño del contenido original, leídos del trailer gzip (últimos 8 bytes): sin buffers ni cálculo; permite 304 y
+// detecta una web nueva tras actualizar SPIFFS. Cache-Control: no-cache (revalidar siempre; el cuerpo solo viaja si cambió).
+// RFC 9110 §12.5.3: lista separada por comas; cada elemento "token[;q=valor]". Se compara el TOKEN COMPLETO (sin coincidencias parciales como
+// "xgzip" o "gzip2"); "x-gzip" es alias de gzip; "*" cubre lo no nombrado; un elemento explícito prevalece sobre "*"; q=0 lo rechaza.
+// q mal formado (no numérico, <0 o >1) => se ignora ese elemento. Cabecera vacía o sin coincidencia => false (el ESP32 no descomprime: 406).
+static bool qParse(const String& params, float* q)                        // params: texto tras el primer ';' (puede traer más parámetros)
+{
+    *q = 1.0f; int from = 0;
+    while (from <= (int)params.length()) {
+        int e = params.indexOf(';', from); String p = e < 0 ? params.substring(from) : params.substring(from, e); p.trim();
+        if ((p.charAt(0) == 'q' || p.charAt(0) == 'Q') && p.indexOf('=') > 0) {
+            String key = p.substring(0, p.indexOf('=')); key.trim(); if (key.length() != 1) return false;
+            String v = p.substring(p.indexOf('=') + 1); v.trim(); if (v.length() == 0 || v.length() > 5) return false;
+            int dots = 0; for (unsigned i = 0; i < v.length(); i++) { char c = v.charAt(i); if (c == '.') dots++; else if (c < '0' || c > '9') return false; }
+            if (dots > 1) return false;
+            float f = v.toFloat(); if (f < 0.0f || f > 1.0f) return false; *q = f; return true;
+        }
+        if (e < 0) break; from = e + 1;
+    }
+    return true;                                                           // sin q => 1
+}
+static bool codingAllowed(const String& hdr, const char* coding)
+{
+    bool haveExp = false, expOk = false, haveStar = false, starOk = false; int from = 0;
+    while (from <= (int)hdr.length()) {
+        int e = hdr.indexOf(',', from); String it = e < 0 ? hdr.substring(from) : hdr.substring(from, e); it.trim();
+        if (it.length()) {
+            int sc = it.indexOf(';'); String name = sc < 0 ? it : it.substring(0, sc); name.trim(); name.toLowerCase();
+            float q; bool qok = qParse(sc < 0 ? String("") : it.substring(sc + 1), &q);
+            if (qok) {
+                if (name == coding || (strcmp(coding, "gzip") == 0 && name == "x-gzip")) { haveExp = true; expOk = q > 0.0f; }
+                else if (name == "*") { haveStar = true; starOk = q > 0.0f; }
+            }
+        }
+        if (e < 0) break; from = e + 1;
+    }
+    if (haveExp) return expOk;
+    return haveStar && starOk;
+}
+
+static bool etagOf(File& f, char* out, size_t cap)                           // "crc32-tamaño" del original, desde el trailer gzip
+{
+    size_t sz = f.size(); if (sz < 18 || cap < 24) return false;
+    uint8_t t[8]; if (!f.seek(sz - 8)) return false;
+    if (f.read(t, 8) != 8) { f.seek(0); return false; }
+    f.seek(0);
+    uint32_t crc = (uint32_t)t[0] | ((uint32_t)t[1] << 8) | ((uint32_t)t[2] << 16) | ((uint32_t)t[3] << 24);
+    uint32_t isz = (uint32_t)t[4] | ((uint32_t)t[5] << 8) | ((uint32_t)t[6] << 16) | ((uint32_t)t[7] << 24);
+    snprintf(out, cap, "\"%08lx-%lx\"", (unsigned long)crc, (unsigned long)isz);
+    return true;
 }
 
 static bool handleFile(String path)
 {
     if (path.endsWith("/")) path += "index.html";
+    // SPIFFS es plano: una sola barra inicial; sin ".." y sin pedir directamente un .gz (no se expone el almacenamiento comprimido)
+    if (path.length() < 2 || path.charAt(0) != '/' || path.lastIndexOf('/') > 0 || path.indexOf("..") >= 0 || path.endsWith(".gz")) return false;
+    String gzPath = path + ".gz";
+    bool gzOk = server.hasHeader("Accept-Encoding") && codingAllowed(server.header("Accept-Encoding"), "gzip");
+    if (SPIFFS.exists(gzPath)) {
+        server.sendHeader("Vary", "Accept-Encoding");
+        if (!gzOk) {
+            File f0 = SPIFFS.open(path, "r");                                   // ¿hay además una copia sin comprimir? (no la genera build_web)
+            if (f0) { server.streamFile(f0, getContentType(path)); f0.close(); return true; }
+            server.send(406, "text/plain", "Este recurso solo esta disponible comprimido (Content-Encoding: gzip). Use un navegador que acepte gzip.");
+            return true;
+        }
+        File f = SPIFFS.open(gzPath, "r");
+        if (!f) return false;
+        char et[28]; server.sendHeader("Cache-Control", "no-cache");
+        if (etagOf(f, et, sizeof et)) {
+            server.sendHeader("ETag", et);
+            if (server.hasHeader("If-None-Match") && server.header("If-None-Match").indexOf(et) >= 0) { f.close(); server.send(304, "text/plain", ""); return true; }
+        }
+        if (server.method() == HTTP_HEAD) { server.setContentLength(f.size()); server.sendHeader("Content-Encoding", "gzip"); server.send(200, getContentType(path), ""); f.close(); return true; }
+        server.streamFile(f, getContentType(path));
+        f.close();
+        return true;
+    }
     File f = SPIFFS.open(path, "r");
     if (!f) return false;
     server.streamFile(f, getContentType(path));
@@ -90,9 +183,9 @@ static void handleStatus()
 {
     // Lee estado IO físico en tiempo real
     String json = "{";
-    json += "\"mode\":\"" + String(plcMode == PLC_RUN ? "RUN" : "STOP") + "\",";
+    json += "\"mode\":\"" + String(plcModeGet() == PLC_RUN ? "RUN" : "STOP") + "\",";
     json += "\"nodes\":" + String(nodeCount) + ",";
-    json += "\"wifi\":" + String(wifiEnabled ? "true" : "false") + ",";
+    json += "\"wifi\":" + String(wifiWanted() ? "true" : "false") + ",";
 
     // Entradas digitales
     json += "\"io\":{\"in\":[";
@@ -155,6 +248,53 @@ static void handleNodes()
     server.send(200, "application/json", json);
 }
 
+
+// -----------------------------------------------------------
+// E9.1 — /api/v1 (SCADA). Buffers fijos (el cuerpo POST usa un String acotado a 240 B).
+// El cuerpo POST llega en server.arg("plain") (Arduino-ESP32 2.0.17) y se limita a 240 B.
+// Estado de compilación: NO compilado con Arduino-ESP32 en este entorno (solo la lógica
+// scada_*.cpp se compiló y probó en host). Verificar al compilar con el IDE 1.8.19.
+// -----------------------------------------------------------
+static void scadaSend(int code, const char* json)
+{
+    server.sendHeader("Cache-Control", "no-store");
+    server.send(code, "application/json", json);
+}
+
+static void handleApiSnapshot()
+{
+    static char buf[SCADA_SNAPSHOT_BUF];                  // estática: no ocupa la pila de loopTask
+    if (xSemaphoreTake(plcMutex, pdMS_TO_TICKS(50)) != pdTRUE) { scadaSend(503, "{\"ok\":0,\"res\":\"busy\"}"); return; }
+    size_t n = scadaBuildSnapshot(buf, sizeof buf, millis());
+    xSemaphoreGive(plcMutex);
+    if (n == 0) { scadaSend(500, "{\"ok\":0,\"res\":\"overflow\"}"); return; }
+    scadaSend(200, buf);
+}
+
+static void handleApiInfo()
+{
+    char buf[512];
+    size_t n = scadaBuildInfo(buf, sizeof buf);
+    if (n == 0) { scadaSend(500, "{\"ok\":0,\"res\":\"overflow\"}"); return; }
+    scadaSend(200, buf);
+}
+
+static void scadaPost(ScadaPostFn fn)
+{
+    char out[160];
+    String body = server.arg("plain");
+    if (body.length() > 240) { scadaSend(400, "{\"ok\":0,\"res\":\"bad_json\"}"); return; }
+    if (xSemaphoreTake(plcMutex, pdMS_TO_TICKS(50)) != pdTRUE) { scadaSend(503, "{\"ok\":0,\"res\":\"busy\"}"); return; }
+    int code = fn(body.c_str(), out, sizeof out, millis());
+    xSemaphoreGive(plcMutex);
+    scadaSend(code, out);
+}
+static void handleApiArm()    { scadaPost(scadaApiArm); }
+static void handleApiRenew()  { scadaPost(scadaApiRenew); }
+static void handleApiDisarm() { scadaPost(scadaApiDisarm); }
+static void handleApiCmd()    { scadaPost(scadaApiCmd); }
+static void handleApiSet()    { scadaPost(scadaApiSet); }       // consignas VSET
+
 // -----------------------------------------------------------
 // Task PLC — Core 1
 // -----------------------------------------------------------
@@ -172,22 +312,33 @@ static void plcTask(void*)
 // -----------------------------------------------------------
 static void apStart()
 {
-    if (apRunning) return;
+    if (apIsUp()) return;
     WiFi.mode(WIFI_AP);
     WiFi.softAP(AP_SSID, AP_PASS);
+    { static const char* hk[] = { "X-PLC-Action", "Accept-Encoding", "If-None-Match" }; server.collectHeaders(hk, 3); }   // E9.1-B: lo exigen /plc/run|stop|reload
     server.begin();
-    apRunning = true;
+    __atomic_store_n(&apRunning, true, __ATOMIC_RELEASE);
     Serial.println("[WIFI] AP encendido");
 }
 
 static void apStop()
 {
-    if (!apRunning) return;
+    if (!apIsUp()) return;
     server.stop();
     WiFi.softAPdisconnect(true);
     WiFi.mode(WIFI_OFF);
-    apRunning = false;
+    __atomic_store_n(&apRunning, false, __ATOMIC_RELEASE);
     Serial.println("[WIFI] AP apagado — PLC sigue en RUN");
+}
+
+// Concilia el AP con la intención (botón físico u /wifi/toggle). Se llama SOLO desde loop() (loopTask), la misma tarea que
+// ejecuta server.handleClient(): así server.begin()/stop() y WiFi.* nunca corren en paralelo con una petición en curso
+// ni con otra tarea. Ver docs/Revision_focalizada_E9_1D.md (R2).
+static void wifiSync()
+{
+    bool want = wifiWanted();
+    if (want && !apIsUp()) apStart();
+    else if (!want && apIsUp()) apStop();
 }
 
 // -----------------------------------------------------------
@@ -232,29 +383,20 @@ static void ledTask(void*)
             if (btnStable == HIGH && btnRaw == LOW)
             {
                 // Flanco descendente confirmado → alternar WiFi
-                wifiEnabled = !wifiEnabled;
+                wifiToggle();
             }
             btnStable = btnRaw;
         }
 
-        // ── Sincronizar estado WiFi (botón físico o endpoint web) ──
-        // apStart/apStop se llaman aquí para que siempre ocurran
-        // fuera del contexto del servidor HTTP.
-        if (wifiEnabled && !apRunning)
-        {
-            apStart();
-        }
-        else if (!wifiEnabled && apRunning)
-        {
-            apStop();
-        }
+        // E9.1-D R2: ledTask YA NO llama apStart()/apStop(). Solo registra la intención (wifiEnabled);
+        // loopTask (wifiSync) es la única tarea que toca WebServer y WiFi.
 
         // ── LED Verde: estado WiFi ──────────────────────────
-        plcSetWifiLed(apRunning);
+        plcSetWifiLed(apIsUp());
 
         // ── LED Amarillo: estado PLC ────────────────────────
         // 1Hz en RUN (toggle cada 500ms), 5Hz en STOP (toggle cada 100ms)
-        uint32_t blinkMs = (plcMode == PLC_RUN) ? 500 : 100;
+        uint32_t blinkMs = (plcModeGet() == PLC_RUN) ? 500 : 100;
         statusLedState = !statusLedState;
         plcSetStatusLed(statusLedState);
 
@@ -281,7 +423,9 @@ void setup()
     plcIOInit();
 
     // Sistema de tags
+    scadaCmdInit();   // E9.1-B: bits y consignas en estado inicial conocido (antes dependía de la inicialización a cero)
     tagsInit();
+    projInit();                // E9.5-A: recuperación del proyecto SCADA ante cortes (elige la mayor versión válida)
     tagsLoad();
 
     // RS485 / Modbus RTU
@@ -311,19 +455,27 @@ void setup()
     server.onNotFound(handleNotFound);
     server.on("/status",      HTTP_GET, handleStatus);
     server.on("/wifi/status", HTTP_GET, []() {
-        String j = String("{\"wifi\":") + (wifiEnabled ? "true" : "false") + "}";
+        String j = String("{\"wifi\":") + (wifiWanted() ? "true" : "false") + "}";
         server.send(200, "application/json", j);
     });
     server.on("/wifi/toggle", HTTP_GET, []() {
         // Nota: apStop() no se puede llamar aquí porque cortaría
         // la conexión antes de enviar la respuesta.
-        // La ledTask detecta el cambio de wifiEnabled y actúa.
-        wifiEnabled = !wifiEnabled;
-        String j = String("{\"wifi\":") + (wifiEnabled ? "true" : "false") + "}";
+        // wifiSync() (loopTask) detecta el cambio en la iteración siguiente de loop(), ya enviada la respuesta.
+        wifiToggle();
+        String j = String("{\"wifi\":") + (wifiWanted() ? "true" : "false") + "}";
         server.send(200, "application/json", j);
     });
     server.on("/nodes",  HTTP_GET, handleNodes);
+    server.on("/api/v1/snapshot", HTTP_GET,  handleApiSnapshot);   // E9.1
+    server.on("/api/v1/info",     HTTP_GET,  handleApiInfo);
+    server.on("/api/v1/arm",      HTTP_POST, handleApiArm);
+    server.on("/api/v1/renew",    HTTP_POST, handleApiRenew);
+    server.on("/api/v1/disarm",   HTTP_POST, handleApiDisarm);
+    server.on("/api/v1/cmd",      HTTP_POST, handleApiCmd);
+    server.on("/api/v1/set",      HTTP_POST, handleApiSet);
 
+    projHttpRegister(server);                                      // E9.5-A: /api/v1/proj/*
     server.on("/save", HTTP_POST, handleSave);
 
     server.on("/load", HTTP_GET, []() {
@@ -349,24 +501,45 @@ void setup()
         handleFile("/manual.html");
     });
 
-    server.on("/plc/run",    HTTP_GET, []() { plcRun();    server.send(200,"text/plain","RUN");    });
-    server.on("/plc/stop",   HTTP_GET, []() { plcStop();   server.send(200,"text/plain","STOP");   });
-    server.on("/plc/reload", HTTP_GET, []() { plcReload(); server.send(200,"text/plain","RELOAD"); });
+    // E9.1-B: RUN/STOP/RELOAD de ingeniería. Antes eran GET sin ninguna comprobación (una imagen <img src=...>, un
+    // enlace o un prefetch en cualquier página abierta por alguien conectado al AP podía detener el PLC).
+    // Ahora: solo POST + cabecera "X-PLC-Action: 1" (una cabecera propia fuerza el preflight CORS, que este servidor
+    // no contesta, así que otra página web no puede emitirla). GET responde 405. NO es autenticación: quien esté en la
+    // red WiFi del PLC y sepa la URL sigue pudiendo parar el PLC (ver docs/Seguridad_comandos_E9_1.md §Endpoints heredados).
+    // No pasa por el canal /api/v1 (lease/PIN): es el canal del ingeniero, y la API SCADA nunca lo usa.
+    auto legacyOk = []() -> bool {
+        if (server.method() != HTTP_POST || server.header("X-PLC-Action") != "1") {
+            server.sendHeader("Allow", "POST");
+            server.send(405, "text/plain", "usar POST con cabecera X-PLC-Action: 1");
+            return false;
+        }
+        return true;
+    };
+    server.on("/plc/run",    HTTP_ANY, [legacyOk]() { if (legacyOk()) { plcRun();    server.send(200,"text/plain","RUN");    } });
+    server.on("/plc/stop",   HTTP_ANY, [legacyOk]() { if (legacyOk()) { plcStop();   server.send(200,"text/plain","STOP");   } });
+    server.on("/plc/reload", HTTP_ANY, [legacyOk]() { if (legacyOk()) { plcReload(); server.send(200,"text/plain","RELOAD"); } });
 
     // Tags endpoints
     server.on("/tags/get", HTTP_GET, []() {
-        char buf[4096];
-        tagsToJSON(buf, sizeof(buf));
-        server.send(200, "application/json", buf);
+        // E9.1-B: respuesta en trozos (sin buffer de 4 KB); el JSON siempre está escapado y es válido.
+        server.setContentLength(CONTENT_LENGTH_UNKNOWN);
+        server.send(200, "application/json", "");
+        bool ok = tagsStream([](const char* c, size_t n, void*) { server.sendContent(c, n); return true; }, nullptr);
+        server.sendContent("");
+        if (!ok) Serial.println("[Tags] Error serializando /tags/get");
     });
     server.on("/tags/save", HTTP_POST, []() {
-        String body = server.arg("plain");
-        if (tagsFromJSON(body.c_str())) {
-            tagsSave();
-            server.send(200, "text/plain", "Tags OK");
-        } else {
-            server.send(400, "text/plain", "Error JSON tags");
+        const String& body = server.arg("plain");
+        char msg[96];
+        TagsErr e = tagsFromJSONEx(body.c_str(), msg, sizeof msg, true);
+        if (e != TAGS_OK) {
+            int code = (e == TAGS_ERR_TOO_BIG) ? 413 : (e == TAGS_ERR_NOMEM ? 503 : 400);
+            char out[160]; snprintf(out, sizeof out, "Error tags (%d): %s", (int)e, msg);
+            server.send(code, "text/plain", out);
+            return;
         }
+        if (tagsSaveEx() != TAGS_OK) { server.send(500, "text/plain", "Tags aplicados pero NO guardados (SPIFFS)"); return; }
+        server.send(200, "text/plain", "Tags OK");
     });
 
     // IO map: devuelve mapa completo de IO (local + remota) con tags
@@ -402,10 +575,12 @@ void setup()
 }
 
 // -----------------------------------------------------------
-// LOOP — solo atiende el servidor web (Core 0)
+// LOOP — solo atiende el servidor web (loopTask: corre en el núcleo ARDUINO_RUNNING_CORE del menú del IDE; por defecto Core 1, el MISMO que el task PLC; el diseño debe ser seguro con Core 0 o 1)
 // -----------------------------------------------------------
 void loop()
 {
+    wifiSync();            // E9.1-D R2: único punto que levanta/baja el AP y el WebServer
     server.handleClient();
+    projTick(millis());
     modbusPoll(); // polling RS485 no bloqueante
 }

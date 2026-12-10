@@ -1,0 +1,125 @@
+{
+ "version": 1,
+ "kind": "plc-core-mde.diag.rules",
+ "rules": [
+  {
+   "id": "D0001",
+   "name": "Más de una luz encendida",
+   "category": "process",
+   "severity": "critical",
+   "kind": "cond",
+   "enabled": true,
+   "forMs": 500,
+   "clearForMs": 500,
+   "vars": [
+    {
+     "name": "n",
+     "expr": "LUZ_ROJA + LUZ_AMARILLA + LUZ_VERDE"
+    }
+   ],
+   "enable": "",
+   "evidence": [
+    {
+     "label": "Roja",
+     "expr": "LUZ_ROJA"
+    },
+    {
+     "label": "Amarilla",
+     "expr": "LUZ_AMARILLA"
+    },
+    {
+     "label": "Verde",
+     "expr": "LUZ_VERDE"
+    }
+   ],
+   "causes": [
+    "Dos bloques de salida escriben luces distintas sin enclavamiento",
+    "Salidas cruzadas"
+   ],
+   "checks": [
+    "Revisar la lógica de secuencia en el programa"
+   ],
+   "kb": [
+    "logic.multi_writer"
+   ],
+   "when": "n > 1",
+   "expected": "Una sola luz encendida por vez.",
+   "detected": "Hay dos o más luces activas."
+  },
+  {
+   "id": "D0002",
+   "name": "Todas las luces apagadas con el PLC en RUN",
+   "category": "process",
+   "severity": "warning",
+   "kind": "cond",
+   "enabled": true,
+   "forMs": 3000,
+   "clearForMs": 500,
+   "vars": [
+    {
+     "name": "n",
+     "expr": "LUZ_ROJA + LUZ_AMARILLA + LUZ_VERDE"
+    }
+   ],
+   "enable": "SYS_RUN == 1",
+   "evidence": [
+    {
+     "label": "Roja",
+     "expr": "LUZ_ROJA"
+    },
+    {
+     "label": "Amarilla",
+     "expr": "LUZ_AMARILLA"
+    },
+    {
+     "label": "Verde",
+     "expr": "LUZ_VERDE"
+    }
+   ],
+   "causes": [
+    "Programa no cargado o en pausa lógica",
+    "Salidas desconectadas"
+   ],
+   "checks": [
+    "Verificar el estado RUN y las salidas físicas"
+   ],
+   "kb": [
+    "logic.unconnected"
+   ],
+   "when": "n == 0",
+   "expected": "Siempre hay una luz encendida mientras el PLC está en RUN.",
+   "detected": "Pasaron 3 s sin ninguna luz."
+  },
+  {
+   "id": "D0003",
+   "name": "Luz verde encendida demasiado tiempo",
+   "category": "process",
+   "severity": "info",
+   "kind": "cond",
+   "enabled": true,
+   "forMs": 120000,
+   "clearForMs": 500,
+   "vars": [],
+   "enable": "",
+   "evidence": [
+    {
+     "label": "Verde",
+     "expr": "LUZ_VERDE"
+    }
+   ],
+   "causes": [
+    "Temporizador del ciclo con un tiempo muy largo"
+   ],
+   "checks": [
+    "Revisar el preset del temporizador de verde"
+   ],
+   "kb": [
+    "logic.timer_pt"
+   ],
+   "when": "LUZ_VERDE",
+   "expected": "La luz verde dura menos de 2 minutos.",
+   "detected": "La luz verde lleva más de 2 minutos."
+  }
+ ],
+ "builtinDisabled": []
+}

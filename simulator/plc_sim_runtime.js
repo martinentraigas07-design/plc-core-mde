@@ -42,7 +42,7 @@ function _getNodeIndexById(id) {
 }
 
 // Fuentes numéricas: AI1 y SCALE propagan intValue (mirrors isNumericSource)
-function _isNumericSource(t) { return t === 'analog1' || t === 'scale'; }
+function _isNumericSource(t) { return t === 'analog1' || t === 'scale' || (typeof t === 'string' && /^vset[1-8]$/.test(t)); }
 
 // mirrors static int getNodeIntValue(int idx)
 function _getNodeIntValue(idx) {
@@ -176,6 +176,16 @@ function _getInputPhysIndex(name) {
   if (name === 'input1') return 0;
   if (name === 'input2') return 1;
   return -1;
+}
+
+// E9.1/E9.1-B: bits de comando SCADA vcmd1..vcmd16 -> 0..15 (-1 si no es vcmd)
+function _getVcmdIndex(name) {
+  const m = (typeof name === 'string') ? /^vcmd([1-9]|1[0-6])$/.exec(name) : null;
+  return m ? (parseInt(m[1], 10) - 1) : -1;
+}
+// E9.1-B: consignas numéricas vset1..vset8 -> 0..7 (-1 si no es vset)
+function _getVsetIndex(name) {
+  return (typeof name === 'string' && /^vset[1-8]$/.test(name)) ? (name.charCodeAt(4) - 49) : -1;
 }
 
 // mirrors static int getOutputPhysIndex(const String& name)
@@ -410,7 +420,11 @@ function plcScan() {
   const nc    = SimState.nodeCount;
 
   // performance.now() ≡ millis() — alta resolución, misma semántica
-  const now = performance.now();
+  // E9.6-B: con el reloj virtual acoplado, temporizadores y contadores usan TIEMPO VIRTUAL (10 ms por scan); sin reloj acoplado,
+  // el reloj real de siempre (compatibilidad E9.5). La concesión/TTL de comandos SCADA es de COMUNICACIÓN: sigue en tiempo REAL monotónico.
+  const realNow = performance.now();
+  const now = (typeof SimVClock !== 'undefined' && SimVClock && SimVClock.isDriven()) ? SimVClock.now() : realNow;
+  if (typeof ScadaSim !== 'undefined') ScadaSim.tick(realNow);   // E9.1: vence TTL y concesión SCADA
 
   // =========================================================
   // FASE 1: Leer entradas físicas
@@ -420,6 +434,17 @@ function plcScan() {
     const inIdx = _getInputPhysIndex(nodes[i].name);
     if (inIdx >= 0) {
       nodes[i].state = plcReadInput(inIdx);
+    }
+
+    const vcIdx = _getVcmdIndex(nodes[i].name);
+    if (vcIdx >= 0) {
+      nodes[i].state = (typeof ScadaSim !== 'undefined') ? ScadaSim.read(vcIdx) : false;
+    }
+
+    const vsIdx = _getVsetIndex(nodes[i].name);
+    if (vsIdx >= 0) {
+      nodes[i].intValue = (typeof ScadaSim !== 'undefined') ? ScadaSim.readV(vsIdx) : 0;
+      nodes[i].state    = (nodes[i].intValue !== 0);
     }
 
     const anIdx = _getAnalogPhysIndex(nodes[i].name);

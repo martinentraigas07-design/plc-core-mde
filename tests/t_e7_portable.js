@@ -16,7 +16,7 @@ const hasHost = fs.existsSync(path.join(__dirname, 'hostfw/fwhost'));
 {
   const b = spawnSync('node', [path.join(R, 'tools/build_web.js'), '--check'], { encoding: 'utf8' });
   check('A1 firmware/data coincide con lo que genera tools/build_web.js', b.status === 0, (b.stdout + b.stderr).trim().slice(0, 160));
-  const files = fs.readdirSync(D);
+  const files = require('../tools/webdist').listLogical();
   check('A2 plc_project.js está en firmware/data (nombre ≤ 31) y lo cargan program.html y ladder.html', files.includes('plc_project.js') &&
     ['program.html', 'ladder.html'].every(p => /src="plc_project\.js"/.test(rd(path.join(D, p))) && /src="js\/project\/plc_project\.js"/.test(rd(path.join(R, p)))));
   const ids = ['btn-save-plc', 'btn-export', 'btn-import', 'proj-name', 'proj-msg', 'proj-file'];
@@ -27,12 +27,14 @@ const hasHost = fs.existsSync(path.join(__dirname, 'hostfw/fwhost'));
   const bad = [/https?:\/\//, /\beval\s*\(/, /\bnew Function\b/, /\binnerHTML\b/, /\bXMLHttpRequest\b/, /\bfetch\s*\(/, /\bdocument\.write\b/, /\bimportScripts\b/].filter(r => r.test(code));
   check('A4 plc_project.js: sin Internet, sin eval/Function/innerHTML/fetch (no ejecuta contenido importado)', bad.length === 0, bad.join(' '));
   const info = JSON.parse(rd(path.join(D, 'build_info.json')));
-  check('A5 SPIFFS: total ≤ 1 MB, estimación ≤ 70 % y quedan ≥ 2 × 80 KB libres', info.totalBytes <= 1000000 && info.estimatedSpiffsBytes <= 0.7 * 1507328 && 1507328 - info.estimatedSpiffsBytes >= 2 * 80 * 1024,
-    `total=${info.totalBytes} spiffs≈${info.estimatedSpiffsBytes}`);
+  check('A5 SPIFFS: distribuido ≤ 1 MB, estimación ≤ 70 % y quedan ≥ 2 × 80 KB libres', info.distributedBytes <= 1000000 && info.estimatedSpiffsBytes <= 0.7 * 1441792 && 1441792 - info.estimatedSpiffsBytes >= 2 * 80 * 1024,
+    `fuentes=${info.sourceBytes} distribuido=${info.distributedBytes} spiffs≈${info.estimatedSpiffsBytes} [E]`);
   // todos los tipos de nodo que crea editor.js (y con los que el compilador genera html) están en la lista blanca
   const ed = rd(path.join(R, 'editor.js'));
   const names = new Set([...ed.matchAll(/editor\.addNode\(\s*'([a-z_0-9]+)'/g)].map(m => m[1]));
-  check('A6 la lista blanca de tipos FBD cubre todos los nodos de editor.js (' + names.size + ')', names.size >= 24 && [...names].every(n => PP.FBD_TYPES.includes(n)), [...names].filter(n => !PP.FBD_TYPES.includes(n)).join(','));
+  if (/editor\.addNode\(\s*'vcmd'\s*\+/.test(ed)) { names.delete('vcmd'); for (let i = 1; i <= 16; i++) names.add('vcmd' + i); }   // E9.1-B: addVcmd(n) genera vcmd1..vcmd16
+  if (/editor\.addNode\(\s*'vset'\s*\+/.test(ed)) { names.delete('vset'); for (let i = 1; i <= 8; i++) names.add('vset' + i); }   // E9.1-B: addVset(n) genera vset1..vset8
+  check('A6 la lista blanca de tipos FBD cubre todos los nodos de editor.js (' + names.size + ')', names.size >= 48 && [...names].every(n => PP.FBD_TYPES.includes(n)), [...names].filter(n => !PP.FBD_TYPES.includes(n)).join(','));
   check('A7 hay al menos un ejemplo FBD y uno Ladder en examples/', fs.existsSync(path.join(EX, 'Control_Tanque_FBD.plc')) && fs.existsSync(path.join(EX, 'Control_Tanque_Ladder.plc')));
   const ex = spawnSync('node', [path.join(R, 'tools/make_examples.js'), '--check'], { encoding: 'utf8' });
   check('A8 los ejemplos .plc coinciden con lo que regenera tools/make_examples.js (reproducibles)', ex.status === 0, (ex.stdout + ex.stderr).trim().slice(0, 160));
@@ -119,8 +121,13 @@ const reseal = p => { p.checksum.value = PP.crc32(JSON.stringify({ diagram: p.di
 
 // B12 — corpus real: los programas de los ejemplos del manual (los escriben tests/manual/*.js en /tmp), como FBD y convertidos a Ladder, no sufren falsos rechazos
 {
-  const tmp = require('os').tmpdir(); const cf = fs.readdirSync(tmp).filter(x => /^c_.*\.json$/.test(x));
-  if (!cf.length) console.log('INFO B12 omitido: no hay corpus de /tmp/c_*.json (corre después de tests/manual/*)');
+  // Corpus determinista: se genera aquí mismo, en un directorio temporal propio, ejecutando los capítulos del manual.
+  const os_ = require('os'), cp_ = require('child_process');
+  const tmp = fs.mkdtempSync(path.join(os_.tmpdir(), 'b12corp_'));
+  for (const c of ['ch01_03','ch04','ch05','ch06','ch07','ch08','ch10','ch11_5box'])
+    cp_.spawnSync('node', [path.join(process.env.B12_MANUAL_DIR || path.join(__dirname, 'manual'), c + '.js')], { env: Object.assign({}, process.env, { E4_CORPUS_OUT: path.join(tmp, 'c_' + c + '.json') }), encoding: 'utf8' });
+  const cf = fs.readdirSync(tmp).filter(x => /^c_.*\.json$/.test(x));
+  if (!cf.length) check('B12 corpus del manual generado (c_*.json) — sin corpus la prueba FALLA, no se omite', false, 'tests/manual/* no produjo programas');
   else {
     global.window = global; global.PlcSymbolTable = require('../js/compiler/symbol_table.js');
     const C = require('../js/compiler/compiler.js'), DEC = require('../js/compiler/ladder_decompiler.js'), IC = require('../js/compiler/ir_check.js');
@@ -149,9 +156,11 @@ const normRungs = w => JSON.stringify(w.rungs.map(r => ({ p: r.paths, o: r.outpu
     const adders = ['addInput1', 'addInput2', 'addOutput1', 'addOutput2', 'addOutput3', 'addOutput4', 'addAnalog1', 'addPWM', 'addAND', 'addOR', 'addNOT', 'addXOR', 'addCmp',
       'addTON', 'addTOF', 'addTP', 'addBlink', 'addCTU', 'addCTD', 'addSR', 'addRS', 'addRTrig', 'addFTrig', 'addScale'];
     adders.forEach(f => w[f]());
+    for (let i = 1; i <= 16; i++) w.addVcmd(i);                      // E9.1-B: 16 bits de comando SCADA
+    for (let i = 1; i <= 8; i++) w.addVset(i);                       // E9.1-B: 8 setpoints numéricos SCADA
     const exp = w.editor.export(); const names = Object.values(exp.drawflow.Home.data).map(n => n.name);
     const r = PP.parse(PP.serialize(PP.build({ name: 'todos', editor: 'fbd', fbd: exp })));
-    check('C0.1 los 24 tipos de nodo creados por los botones reales del editor FBD se exportan e importan (lista blanca de html sin falsos rechazos)', r.ok && names.length === 24 && new Set(names).size === 24 && PP.FBD_TYPES.every(t => names.includes(t)), (r.errors || []).join('|') + ' n=' + names.length);
+    check('C0.1 los 48 tipos de nodo creados (24 E8 + 16 VCMD + 8 VSET) por los botones reales del editor FBD se exportan e importan (lista blanca de html sin falsos rechazos)', r.ok && names.length === 48 && new Set(names).size === 48 && PP.FBD_TYPES.every(t => names.includes(t)), (r.errors || []).join('|') + ' n=' + names.length);
     // html que genera el compilador para vistas de programas Ladder en el editor FBD (irToDrawflow)
     const fake = PP.FBD_TYPES.map((t, i) => ({ id: i + 1, type: t, in1: null, in2: null, outputs: [], preset: 5, value: 7, op: '>=', outIdx: 0, pv: 3, inMin: 0, inMax: 4095, outMin: 0, outMax: 100 }));
     let bad = [];

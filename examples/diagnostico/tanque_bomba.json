@@ -1,0 +1,224 @@
+{
+ "version": 1,
+ "kind": "plc-core-mde.diag.rules",
+ "rules": [
+  {
+   "id": "D0001",
+   "name": "Bomba en marcha sin que suba el nivel",
+   "category": "process",
+   "severity": "warning",
+   "kind": "noChange",
+   "enabled": true,
+   "forMs": 0,
+   "clearForMs": 1000,
+   "vars": [],
+   "enable": "",
+   "evidence": [
+    {
+     "label": "Bomba",
+     "expr": "BOMBA_ON"
+    },
+    {
+     "label": "Nivel (%)",
+     "expr": "NIVEL"
+    },
+    {
+     "label": "Nivel alto",
+     "expr": "NIVEL_ALTO"
+    }
+   ],
+   "causes": [
+    "Válvula de succión cerrada o bomba sin cebar",
+    "Sensor de nivel trabado o mal calibrado",
+    "Fuga o consumo igual al caudal de entrada"
+   ],
+   "checks": [
+    "Comparar la tendencia del nivel con el historial",
+    "Verificar visualmente que la bomba mueva líquido",
+    "Revisar el cableado del sensor de nivel"
+   ],
+   "kb": [
+    "process.level_stuck"
+   ],
+   "when": "BOMBA_ON && !NIVEL_ALTO",
+   "expect": "NIVEL",
+   "minDelta": 1,
+   "withinMs": 30000,
+   "expected": "Con la bomba en marcha el nivel sube.",
+   "detected": "La bomba lleva 30 s en marcha y el nivel no cambió."
+  },
+  {
+   "id": "D0002",
+   "name": "Sensores de nivel contradictorios",
+   "category": "process",
+   "severity": "critical",
+   "kind": "cond",
+   "enabled": true,
+   "forMs": 1000,
+   "clearForMs": 1000,
+   "vars": [],
+   "enable": "",
+   "evidence": [
+    {
+     "label": "Nivel alto",
+     "expr": "NIVEL_ALTO"
+    },
+    {
+     "label": "Nivel bajo",
+     "expr": "NIVEL_BAJO"
+    }
+   ],
+   "causes": [
+    "Uno de los sensores está en cortocircuito o desconectado",
+    "Cableado invertido entre sensores"
+   ],
+   "checks": [
+    "Medir cada sensor por separado",
+    "Revisar la polaridad y la lógica NA/NC configurada"
+   ],
+   "kb": [
+    "process.sensor_conflict"
+   ],
+   "when": "NIVEL_ALTO && NIVEL_BAJO",
+   "expected": "Nivel alto y nivel bajo no pueden estar activos a la vez.",
+   "detected": "Ambos sensores indican presencia de líquido y ausencia al mismo tiempo."
+  },
+  {
+   "id": "D0003",
+   "name": "Bomba sin confirmación de caudal",
+   "category": "process",
+   "severity": "warning",
+   "kind": "noResponse",
+   "enabled": true,
+   "forMs": 0,
+   "clearForMs": 0,
+   "vars": [],
+   "enable": "",
+   "evidence": [
+    {
+     "label": "Bomba",
+     "expr": "BOMBA_ON"
+    },
+    {
+     "label": "Caudal presente",
+     "expr": "FLUJO"
+    }
+   ],
+   "causes": [
+    "Bomba sin cebar o desacoplada",
+    "Sensor de caudal desconectado",
+    "Válvula cerrada"
+   ],
+   "checks": [
+    "Escuchar y verificar la bomba",
+    "Probar el sensor de caudal con una señal conocida"
+   ],
+   "kb": [
+    "process.no_response"
+   ],
+   "when": "BOMBA_ON",
+   "expect": "FLUJO",
+   "withinMs": 5000,
+   "expected": "Al arrancar la bomba aparece caudal en menos de 5 s.",
+   "detected": "La bomba está ordenada pero el sensor de caudal no lo confirma."
+  },
+  {
+   "id": "D0004",
+   "name": "Nivel fuera de rango",
+   "category": "process",
+   "severity": "info",
+   "kind": "cond",
+   "enabled": true,
+   "forMs": 2000,
+   "clearForMs": 2000,
+   "vars": [],
+   "enable": "",
+   "evidence": [
+    {
+     "label": "Nivel (%)",
+     "expr": "NIVEL"
+    }
+   ],
+   "causes": [
+    "Consumo o llenado fuera de lo previsto"
+   ],
+   "checks": [
+    "Revisar las alarmas de nivel HH/LL configuradas"
+   ],
+   "kb": [
+    "process.out_of_limits"
+   ],
+   "when": "NIVEL > 95 || NIVEL < 2",
+   "expected": "El nivel se mantiene entre 2 % y 95 %.",
+   "detected": "El nivel salió del rango de operación."
+  },
+  {
+   "id": "D0005",
+   "name": "Arranques repetidos de la bomba",
+   "category": "process",
+   "severity": "warning",
+   "kind": "recurrence",
+   "enabled": true,
+   "forMs": 0,
+   "clearForMs": 0,
+   "vars": [],
+   "enable": "",
+   "evidence": [
+    {
+     "label": "Bomba",
+     "expr": "BOMBA_ON"
+    }
+   ],
+   "causes": [
+    "Histéresis de nivel muy chica",
+    "Sensor de nivel con ruido"
+   ],
+   "checks": [
+    "Aumentar la separación entre el nivel de arranque y el de parada"
+   ],
+   "kb": [
+    "process.recurring"
+   ],
+   "when": "BOMBA_ON",
+   "count": 5,
+   "withinMs": 600000,
+   "expected": "La bomba no arranca más de 4 veces cada 10 minutos.",
+   "detected": "La bomba arrancó 5 o más veces en 10 minutos."
+  },
+  {
+   "id": "D0006",
+   "name": "Bomba funcionando demasiado tiempo",
+   "category": "process",
+   "severity": "info",
+   "kind": "cond",
+   "enabled": true,
+   "forMs": 1800000,
+   "clearForMs": 1000,
+   "vars": [],
+   "enable": "",
+   "evidence": [
+    {
+     "label": "Bomba",
+     "expr": "BOMBA_ON"
+    },
+    {
+     "label": "Nivel (%)",
+     "expr": "NIVEL"
+    }
+   ],
+   "causes": [
+    "No se alcanza la condición de parada"
+   ],
+   "checks": [
+    "Revisar la condición de parada en el programa"
+   ],
+   "kb": [
+    "process.runtime"
+   ],
+   "when": "BOMBA_ON",
+   "expected": "La bomba funciona menos de 30 minutos seguidos.",
+   "detected": "La bomba lleva más de 30 minutos en marcha continua."
+  }
+ ],
+ "builtinDisabled": []
+}

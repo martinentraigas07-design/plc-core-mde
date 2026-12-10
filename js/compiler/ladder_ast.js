@@ -220,8 +220,8 @@
      Returns an empty array if the rung is valid.
      Returns an array of error strings describing problems.
   ---------------------------------------------------------- */
-  var ADDR_RE   = /^[XYMTC]\d+$/;
-  var NUM_RE    = /^(AI1|A0|S\d+)$/;
+  var ADDR_RE   = /^[XYMTCV]\d+$/;
+  var NUM_RE    = /^(AI1|A0|S\d+|VS[0-7])$/;
   var CMP_OPS   = ['>', '<', '>=', '<=', '==', '!='];
   var BLOCK_AREA = { TON: 'T', TOF: 'T', TP: 'T', BLINK: 'T', CTU: 'C', CTD: 'C' };
   var FORMAT_VERSION = 4;
@@ -243,7 +243,7 @@
         else seen[b.id] = true;
         var src = b.src || prev;
         if (!src) errors.push(loc + ': SCALE has no input (put AI1 before it or set its source).');
-        else if (!NUM_RE.test(src)) errors.push(loc + ': SCALE source "' + src + '" is not AI1 or Sn.');
+        else if (!NUM_RE.test(src)) errors.push(loc + ': SCALE source "' + src + '" is not AI1, Sn or VS0..VS7.');
         ['inMin', 'inMax', 'outMin', 'outMax'].forEach(function (k) {
           if (b[k] !== undefined && !_isInt(b[k])) errors.push(loc + ': ' + k + ' must be an integer.');
         });
@@ -253,7 +253,7 @@
       if (fn === 'PWM') {
         var ps = b.src || prev;
         if (!ps) errors.push(loc + ': PWM has no numeric input.');
-        else if (!NUM_RE.test(ps)) errors.push(loc + ': PWM source "' + ps + '" is not AI1 or Sn.');
+        else if (!NUM_RE.test(ps)) errors.push(loc + ': PWM source "' + ps + '" is not AI1, Sn or VS0..VS7.');
         if (!_isInt(b.out) || b.out < 0 || b.out > 3) errors.push(loc + ': PWM output must be 1-4.');
         return;
       }
@@ -314,9 +314,9 @@
             if (elem.edge !== 'P' && elem.edge !== 'N') errors.push(loc + ': edge contact must be [P] or [N].');
             break;
           case 'CMP':
-            if (!elem.src || !NUM_RE.test(elem.src)) errors.push(loc + ': CMP needs a numeric source (AI1 or S0, S1...).');
+            if (!elem.src || !NUM_RE.test(elem.src)) errors.push(loc + ': CMP needs a numeric source (AI1, S0, S1... or VS0..VS7).');
             if (CMP_OPS.indexOf(elem.op || '>') < 0) errors.push(loc + ': CMP operator "' + elem.op + '" is not valid.');
-            if (elem.src2) { if (!NUM_RE.test(elem.src2)) errors.push(loc + ': CMP second source is not AI1 or Sn.'); }
+            if (elem.src2) { if (!NUM_RE.test(elem.src2)) errors.push(loc + ': CMP second source is not AI1, Sn or VS0..VS7.'); }
             else if (!_isInt(elem.value === undefined ? 0 : elem.value)) errors.push(loc + ': CMP value must be an integer.');
             break;
           case 'BLOCK': {

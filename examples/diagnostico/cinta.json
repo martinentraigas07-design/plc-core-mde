@@ -1,0 +1,138 @@
+{
+ "version": 1,
+ "kind": "plc-core-mde.diag.rules",
+ "rules": [
+  {
+   "id": "D0001",
+   "name": "Orden de marcha sin confirmación del contactor",
+   "category": "process",
+   "severity": "warning",
+   "kind": "noResponse",
+   "enabled": true,
+   "forMs": 0,
+   "clearForMs": 0,
+   "vars": [
+    {
+     "name": "RUN",
+     "expr": "MOTOR_CMD && !PARO_EMERG"
+    }
+   ],
+   "enable": "",
+   "evidence": [
+    {
+     "label": "Orden de marcha",
+     "expr": "MOTOR_CMD"
+    },
+    {
+     "label": "Contactor",
+     "expr": "MOTOR_ON"
+    },
+    {
+     "label": "Paro de emergencia",
+     "expr": "PARO_EMERG"
+    },
+    {
+     "label": "Térmico",
+     "expr": "TERMICO"
+    }
+   ],
+   "causes": [
+    "Térmico disparado",
+    "Contactor o bobina con falla",
+    "Señal de confirmación desconectada"
+   ],
+   "checks": [
+    "Revisar el térmico",
+    "Medir la tensión en la bobina del contactor"
+   ],
+   "kb": [
+    "process.no_response"
+   ],
+   "when": "RUN",
+   "expect": "MOTOR_ON",
+   "withinMs": 3000,
+   "expected": "El contactor confirma la marcha en menos de 3 s.",
+   "detected": "Hay orden de marcha y el contactor no confirma."
+  },
+  {
+   "id": "D0002",
+   "name": "Secuencia de arranque incompleta",
+   "category": "process",
+   "severity": "warning",
+   "kind": "sequence",
+   "enabled": true,
+   "forMs": 0,
+   "clearForMs": 0,
+   "vars": [],
+   "enable": "",
+   "evidence": [
+    {
+     "label": "Orden",
+     "expr": "MOTOR_CMD"
+    },
+    {
+     "label": "Contactor",
+     "expr": "MOTOR_ON"
+    },
+    {
+     "label": "Velocidad normal",
+     "expr": "VEL_OK"
+    }
+   ],
+   "causes": [
+    "Atascamiento de la cinta",
+    "Variador sin llegar a velocidad"
+   ],
+   "checks": [
+    "Observar la cinta durante el arranque"
+   ],
+   "kb": [
+    "process.sequence"
+   ],
+   "steps": [
+    "MOTOR_CMD",
+    "MOTOR_ON",
+    "VEL_OK"
+   ],
+   "withinMs": 8000,
+   "expected": "Orden → contactor → velocidad normal, cada etapa en menos de 8 s.",
+   "detected": "La secuencia de arranque se detuvo antes de completarse."
+  },
+  {
+   "id": "D0003",
+   "name": "Térmico disparado con orden de marcha",
+   "category": "process",
+   "severity": "critical",
+   "kind": "cond",
+   "enabled": true,
+   "forMs": 500,
+   "clearForMs": 1000,
+   "vars": [],
+   "enable": "",
+   "evidence": [
+    {
+     "label": "Térmico",
+     "expr": "TERMICO"
+    },
+    {
+     "label": "Orden",
+     "expr": "MOTOR_CMD"
+    }
+   ],
+   "causes": [
+    "Sobrecarga mecánica",
+    "Térmico mal regulado"
+   ],
+   "checks": [
+    "Verificar la corriente del motor antes de rearmar"
+   ],
+   "kb": [
+    "process.out_of_limits"
+   ],
+   "when": "TERMICO && MOTOR_CMD",
+   "expected": "El térmico no actúa en funcionamiento normal.",
+   "detected": "El térmico está activo mientras hay orden de marcha."
+  }
+ ],
+ "builtinDisabled": []
+}

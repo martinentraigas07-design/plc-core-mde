@@ -1,7 +1,137 @@
 # CHANGELOG — PLC-CORE-MDE
 
-Versión propuesta: **6.3.0-rc.1** (candidata; falta validación en hardware). No se creó ningún tag ni release.
+Versión propuesta: **6.9.0-rc.1** (candidata a versión final, E9.6; consolidación sin funciones de ESP32 nuevas). Anterior: 6.8.0-e9.5 (E9.5; el firmware ahora guarda/entrega proyectos HMI/SCADA — `scada_proj.*`, `scada_proj_http.cpp`; el motor de procesos es solo del simulador web; **PENDIENTE DE COMPILACIÓN Y VALIDACIÓN EN ESP32 FÍSICO**). No se creó ningún tag ni release.
 Base de comparación: la versión original recibida al iniciar la auditoría (firmware `.ino` "v5").
+
+## [6.9.0-rc.1] — Etapa E9.6: consolidación integral y versión candidata final (ver `docs/Informe_tecnico_E9_6.md`)
+### Agregado
+- **Gestor central de proyecto** (`js/project/plc_manager.js`, pestaña SCADA → Proyecto): abrir/nuevo/exportar proyecto integral; acciones **separadas** (abrir, abrir en el editor, cargar en el simulador sin ejecutar, ejecutar, guardar); detección de cambios sin guardar; apertura transaccional.
+- **Reloj virtual** (`simulator/sim_clock.js`): pausa, paso de 10 ms, 0,1×–100×, velocidad efectiva informada; el motor de procesos y el diagnóstico usan el tiempo virtual.
+- **Ids persistentes de TAGs** (`T1001…`, `js/scada/scada_tagref.js`) y formato integral v2 con migración v1→v2.
+- **Seguridad de persistencia** (`firmware/scada_proj.*`): PIN en tiempo constante, bloqueo creciente 30–240 s, revocación tras 10 tokens inválidos, revocación al rearmar, sesión 120 s. Solo probado en host.
+- **Editor visual de modelos físicos** (solo simulador: `simulator/sim_model_editor.js`).
+- **Interfaz**: 8 páginas en un marco único, panel flotante colapsable, sin desbordes a 1440/1366/1024/768/390 px, tema claro/oscuro; **guía de primer uso** (9 pasos) y **galería de 5 ejemplos** (`simulator/sim_firstuse.js`, `sim_examples_integral.js`).
+- **Manual integral** de 28 temas (web y PDF, `docs/manual_integral/`), informes de rendimiento y almacenamiento, `THIRD_PARTY_NOTICES.md`, `SECURITY.md`, `.gitignore`, `tools/check_arduino_package.js`, `tools/measure_performance.py`.
+- Pruebas nuevas: `t_e9_6_clock` (38), `t_e9_6_tags` (26), `t_e9_6_manager` (50), `t_e9_6_model_editor` (42), hostino `t_proj_sec` (39), navegador `t_e9_6_manager_ui` (33), `t_e9_6_model_editor_ui` (31), `t_e9_6_ui_audit`, `t_e9_6_examples_ui` (48).
+### Corregido
+- Cargar un proyecto en el simulador **heredaba entradas/salidas forzadas** del proyecto anterior (podía dejar a la cinta bloqueada con un diagnóstico falso). Ahora parte en reposo (`simLoadNoRun`).
+- El observador de SCADA inyectaba datos aunque el enlace estuviera cortado (`linkUp`).
+- Desbordes de la página Manual a 390 px.
+### Cambiado
+- Panel flotante colapsado por defecto (la prueba `t_e9_runtime_unico` lo expande antes de leerlo).
+- Web: 51 archivos, 470 559 B distribuidos (SPIFFS estimado 533 248 B = 23,2 %); libre sin asignar 23 808 B. **Particiones y reservas sin modificar.**
+### Limitaciones
+- **PENDIENTE DE COMPILACIÓN Y VALIDACIÓN EN ESP32 FÍSICO.** No es PLC de seguridad. Ver `docs/Limitaciones_y_pendientes_E9_6.md`.
+
+## [6.8.0-e9.5] — Etapa E9.5: persistencia en el ESP32, proyecto integral portable y simulación de procesos (ver `docs/Informe_tecnico_E9_5.md`)
+### Agregado
+- **§2 Exclusión de escritura por tokens de propiedad (fencing)** en IndexedDB (`scada_hist.js`, `scada_sup.js`): una pestaña dormida no puede pisar datos de otra (`docs/Arquitectura_persistencia_SCADA_E9.md` §6).
+- **E9.5-A Persistencia HMI/SCADA en el ESP32** (`firmware/scada_proj.*`, `scada_proj_http.cpp`, `/api/v1/proj/…`): versión activa + anterior, CRC-32, transferencia por fragmentos con relleno a 1436 B, recuperación de la versión válida más alta, restauración como versión nueva, concurrencia optimista (409), permisos explícitos. Cliente `scada_proj.js` / `scada_proj_ui.js` (pestaña «Proyecto»).
+- **E9.5-B Proyecto integral portable** `plc-core-mde.project` v1 (`js/project/plc_integral.js`, `docs/Formato_proyecto_integral_E9.md`): exportar/importar con vista previa, sin secretos ni estado, validación, migración, saneado de SVG, aplicación transaccional con reversión, sin eval, sin guardado automático al PLC.
+- **E9.5-C Motor de simulación de procesos** (solo simulador web: `simulator/sim_process.js`, `sim_process_ui.js`, `procesos.html`): modelos JSON declarativos, determinista (paso fijo de 10 ms), primitivas, fallas simuladas rotuladas, propiedad de entradas, nunca escribe salidas (`docs/Arquitectura_motor_procesos_E9.md`, `docs/Formato_modelos_fisicos_E9.md`, `docs/Guia_usuario_simulacion_E9.md`).
+- **E9.5-D Cinco ejemplos integrales** (`examples/integrales/`: tanque, portón, cinta, semáforo, horno), generados por `tools/build_integral_examples.js`.
+- Pruebas: `t_e9_5_fence`, `t_e9_5_proj` (31), `t_e9_5_integral` (58), `t_e9_5_process` (76), `t_e9_5_examples` (87), `t_e9_5_stress` (22), hostino `t_proj` (89), navegador `t_e9_5_fence` (14), `t_e9_5_proj_ui` (24), `t_e9_5_integral_ui` (17), `t_e9_5_process_ui` (31).
+### Corregido
+- **Simulador:** `plc_sim_scada.js::snapshot()` reportaba las salidas Y2–Y4 como Y1 (usaba `outIdx`); ahora usa el número del nodo. Hallado al construir los ejemplos; prueba de regresión E8.
+- `plc_integral.js`: las alarmas/tendencias se contrastan por **id de TAG en el orden del registro** (antes solo por nombre).
+### Cambiado
+- Web: 49 archivos, 456.936 B distribuidos (SPIFFS estimado 516.864 B = 22,5 % de la partición E9); libre sin asignar 40.192 B. Particiones sin modificar; sin LittleFS; GZIP se mantiene. `fw` = `6.8.0-e9.5`.
+### Limitaciones
+- Nada de esto está compilado ni probado en ESP32 físico (**PENDIENTE DE COMPILACIÓN Y VALIDACIÓN EN ESP32 FÍSICO**); ver `docs/Limitaciones_y_pendientes_E9_5.md`.
+
+## [6.7.0-e9.4] — Etapa E9.4: motor experto de diagnóstico offline (ver `docs/Informe_tecnico_E9_4.md`)
+### Corregido (§2, con pruebas previas en `docs/evidencia_E9_4_antes.log`: 4 PASS / 16 FAIL antes)
+- Historiador sin Web Locks (coordinación por arrendamiento); reloj monotónico vs civil; retención; política de alarmas restauradas.
+### Agregado
+- `scada_diag.js` (reglas cond/noResponse/noChange/recurrence/sequence, lógica de 3 valores, 8 reglas de sistema, análisis estático del IR), `scada_diag_kb.js` (23 entradas con referencias verificadas), `scada_diag_ui.js` (editor visual, importar/exportar, temas claro/oscuro), widget HMI `diaglist`, ejemplos en `examples/diagnostico/`.
+- Pruebas: `t_e9_4_prev` (25), `t_e9_4_diag` (186, con 18 mutantes), `t_e9_4_kb` (9), `t_e9_4_hmi` (10), `browser/t_e9_4_coord` (13), `browser/t_e9_4_visual` (51).
+### Cambiado
+- Solo supervisa y recomienda: cero escrituras al PLC. Firmware: solo `fw` = `6.7.0-e9.4`. Particiones sin modificar; libre sin asignar 63 744 B.
+
+## [6.6.0-e9.3] — Etapa E9.3: supervisión SCADA (alarmas, eventos, tendencias, historial) (ver `docs/Informe_tecnico_E9_3.md`, `docs/Guia_supervision_E9_3.md`)
+### Corregido (auditoría E9.2-B)
+- `build_web.js --check` distingue metadatos de entorno (zlib) de diferencias de contenido, sin debilitar controles. `Accept-Encoding` con analizador RFC 9110 (tokens exactos, `*`, `q`, sin coincidencias parciales). Interfaz con tres indicadores separados: ENLACE / PLC·SCAN / DATOS.
+### Agregado
+- Motor de alarmas ISA-18.2 (HH/H/L/LL/ON/OFF/BADQ, histéresis, retardos, prioridades, reconocimiento, silenciado, fuera de servicio, chattering), registro de eventos, historiador en IndexedDB con calidad y huecos, tendencias multivariable, CSV, indicador global de alarmas y widgets HMI (indicador, lista, tendencia). Ejemplo en `examples/supervision/`.
+- Pruebas: `t_e9_3_build` (11), `t_e9_3_alarm` (78), `t_e9_3_hist` (44), `t_e9_3_stress` (6), `t_e9_3_model` (9), `browser/t_e9_3_sup` (63), `browser/t_e9_3_visual` (11), `hostino/t_gzip` (75 ×2).
+### Cambiado
+- Web: 43 archivos, 401.983 B distribuidos (≈19,8 % de la partición E9 [E]). `fw` = `6.6.0-e9.3`.
+### Limitaciones
+- Adquisición solo del navegador con la página abierta; reconocimientos locales; hora del navegador; no probado en ESP32 físico ni en Safari/Firefox. **PENDIENTE DE COMPILACIÓN Y VALIDACIÓN EN ESP32 FÍSICO.**
+
+## [6.5.1-e9.2b] — Etapa E9.2-B: optimización del servidor web y consolidación del editor HMI (ver `docs/Informe_optimizacion_GZIP_E9.md`)
+### Agregado
+- `tools/build_web.js`/`webdist.js`: distribución gzip reproducible de `firmware/data` (−67,0 %: 1.104.142 → 363.883 B) con manifiesto y `--check`; `tools/storage_budget.js`; `handleFile()` sirve `.gz` (Content-Encoding, Vary, ETag/304, 406, 404). Firmware: solo el servidor de archivos y la cadena `fw`; runtime PLC sin cambios.
+- Pruebas: hostino `t_gzip` (56 ×2, WebServer real 2.0.17), `t_e9_2b_gzip`, `t_e9_2b_examples`, `browser/t_e9_2b_editor` (57), `t_e9_2b_ejemplos_visual` (77).
+- Editor: edición dentro de grupos, cambio de tamaño de selección múltiple girada, imán de tuberías (solo geométrico), alinear/distribuir, aviso de etiquetas ilegibles, paneles para pantallas pequeñas, Operación a pantalla completa, indicador de calidad (sin dato / desconectado).
+- Ejemplos: tanque+bomba+válvulas, portón automático, cinta, semáforo (con las herramientas del editor; animaciones ilustrativas, **no** simulación física). Propuesta de persistencia HMI (E9.5): `docs/Arquitectura_persistencia_HMI_E9.md` (sin implementar).
+### Cambiado
+- Criterios de las 4 baterías de tamaño re-basados sin eliminar controles (`docs/Presupuesto_almacenamiento_E9.md`). Test S3 actualizado a 3 cabeceras recolectadas.
+### Limitaciones
+- Editar dentro de un grupo descarta la rotación propia del grupo; escalado uniforme a 45°; el imán de tuberías no valida conexión hidráulica. **PENDIENTE DE COMPILACIÓN Y VALIDACIÓN EN ESP32 FÍSICO.** No se publicó en GitHub.
+
+## [6.5.0-e9.2] — Etapa E9.2: editor HMI profesional (ver `docs/Informe_tecnico_E9_2.md`, `docs/Guia_editor_HMI_E9_2.md`)
+### Agregado
+- **Editor HMI universal** en `scada.html` (pestaña «Editor HMI»): `js/hmi/` (evaluador de expresiones propio sin `eval`, modelo con saneado hostil, enlaces con calidad de dato, renderizador SVG, editor, UI, inspector, aplicación) y `hmi.css`. Primitivas, widgets, capas, grupos, alinear/distribuir, rotar/redimensionar, zoom/paneo/pellizco, imán y guías, deshacer/rehacer, varias pantallas, componentes con parámetros y biblioteca, TAGs de usuario, modos Diseño / Vista previa / Operación, tema claro/oscuro, táctil, exportar/importar `.hmi.json` y SVG.
+- `examples/hmi/*.hmi.json` (4 pantallas **construidas con el propio editor**) y `js/hmi/hmi_examples.js` generado.
+- Pruebas: `t_e9_2_expr.js`, `t_e9_2_model.js`, `t_e9_2_bind.js`, `mutation_e9_2.sh` (8/8 mutantes muertos), `browser/t_e9_2_editor.py` (71), `t_e9_2_runtime.py` (48), `t_e9_2_visual.py` (33), `browser/build_examples.py`; capturas reales claro/oscuro en `docs/capturas_E9_2/`.
+### Corregido (hallazgos de las pruebas nuevas)
+- El saneado rechazaba el token de color `@panel2` (valor por defecto del editor); enlaces lineales con `i0 == i1` producían `NaN`; propiedades animadas sin acotar (opacidad > 1); TAGs de usuario sin validar en el modelo (nombres `__proto__`, duplicados, referencias/tipos inválidos).
+### Sin cambios
+- Firmware (`firmware/*.cpp|.h|.ino`) y todas las pruebas previas. `scada.html` conserva los ids de E9.1 (`lk`, `mode`, `pin`, `arm`, …). **PENDIENTE DE COMPILACIÓN Y VALIDACIÓN EN ESP32 FÍSICO.** No se publicó en GitHub.
+
+## [6.4.1-e9.1d] — Revisión focalizada previa a E9.2 (ver `docs/Revision_focalizada_E9_1D.md`)
+### Corregido
+- **H7 (RAM)** `plc_tags.cpp`: `tagsFromJSONEx` lee registro por registro (3 pasadas, `StaticJsonDocument<1280>`); desaparece el bloque contiguo de ≈ 92 KB. Mayor petición de heap en el análisis: 0 B (host). Registros > 1024 B se rechazan (`TAGS_ERR_CAP`); JSON estricto.
+- **H8 (concurrencia)** `PLC_CORE_MDE.ino`: `apStart()/apStop()` solo se ejecutan desde `loop()` vía `wifiSync()`; `ledTask` solo registra la intención (`wifiToggle()` atómico). `/wifi/toggle` responde antes de que el AP cambie.
+- **H9 (`plcMode`)** nuevo `plc_mode.h`: `plcModeGet()/plcModeSet()` atómicos acquire/release (`plc_state.*` sin cambios). TSan escenario B: 0 carreras.
+### Agregado (pruebas)
+- `t_oom`: cotas de memoria del análisis, 22 pruebas de semántica del lector progresivo, archivo de 2 MiB (mata P05). `t_persist_fault`: escritura corta silenciosa (shim `fsf.silentTruncateAt`; mata P02). `t_threads` escenario D y `check_ap_single_task.py`. `run_hostino.sh`: TSan B exige 0 carreras.
+- Mutación de persistencia 7/7 (antes 5/7); C02 actualizado al nuevo accesor.
+### Sin cambios
+- Todas las pruebas de E9.1-C se conservan. Sigue **PENDIENTE DE COMPILACIÓN Y VALIDACIÓN EN ESP32 FÍSICO**.
+
+## [6.4.0-e9.1c] — Etapa E9.1-C (validación exhaustiva del firmware)
+### Corregido (hallazgos de la auditoría; ver `docs/Informe_auditoria_firmware_E9_1C.md`)
+- **ALTO — `plc_tags.cpp`**: el identificador local `HEX` colisiona con la macro `HEX` (=16) de `Print.h`; el `.cpp` incluye `SPIFFS.h`/`Arduino.h` y **no habría compilado en el IDE**. Renombrado a `kHexDigits`.
+- **ALTO — `PLC_CORE_MDE.ino`**: `typedef ... ScadaPostFn` estaba después de la primera función; el generador de prototipos del IDE 1.8.19 inserta `scadaPost(ScadaPostFn)` antes y falla. Movido al principio del sketch.
+- **MEDIO — `scada_cmd.cpp`**: aritmética de tiempo de ancho explícito (`uint32_t`/`int32_t`); antes dependía del ancho de `unsigned long` (correcta en ESP32, no verificable en un host de 64 bits).
+- **MEDIO — `plc_control.cpp`/`scada_cmd.cpp`**: STOP y recarga cierran la **sesión** SCADA (`scadaCmdEndSession()`), no solo los bits: en STOP el scan no corre, el lease no vencía y tras ~24,8 días un token viejo habría vuelto a ser vigente. El simulador JS hace lo mismo (equivalencia).
+### Agregado
+- `tests/hostino/`: compilación de host del `.ino` COMPLETO contra las fuentes REALES de Arduino-ESP32 2.0.17 (WebServer, FS/VFS, WString…) con shims estrictos; pruebas de handlers HTTP reales, fuzz con oráculo, persistencia con inyección de fallos, concurrencia determinista, memoria/OOM, mutación, análisis estático.
+- `tests/t_e9_1c_equiv.js`: equivalencia firmware C++ == simulador JS (comparadores con límites, VSET vs VSET, secuencias aleatorias con semilla).
+
+## [6.4.0-e9.1b] — Etapa E9.1-B (auditoría de entrega, consolidación y cierre de infraestructura)
+### Agregado
+- **VCMD 8 → 16** (V0..V15, nodos `vcmd1..16`) y **consignas numéricas VSET0..7** (nodos `vset1..8`, fuente `VS0..VS7` en Ladder CMP/SCALE/PWM, `POST /api/v1/set`, límites impuestos por el firmware).
+- **Runtime único del simulador**: contenedor `simulador.html` + `simulator/sim_single.js` (Web Locks, respaldo BroadcastChannel); una pestaña no dueña no ejecuta ni modifica el PLC (409 `runtime_elsewhere`).
+- `plc_tags.cpp`: guardado transaccional con respaldo y restauración; salida en trozos; pruebas C++ reales con ASan en host.
+- Pruebas: `t_e9_vset`, `t_e9_tags`, `t_e9_security`, `t_e9_meta` (demuestra que el arnés detecta defectos), navegador real (`tests/browser/t_e9_runtime_unico.py`, 55 comprobaciones, 7 capturas), `tests/verify_clean.sh`, `tests/package-lock.json`.
+- Documentos: `Informe_tecnico_E9_1`, `Contrato_API_SCADA_E9_1`, `Arquitectura_runtime_simulador_E9`, `Especificacion_VCMD_VSET`, `Arquitectura_motor_procesos_E9`, `Seguridad_comandos_E9_1`, `Checklist_E9_1`, `Limitaciones_y_pendientes_E9_1`, `baseline_E8_corregida.log`, `resultados_pruebas_E9_1.log`.
+### Cambiado (seguridad)
+- **Operación remota deshabilitada de fábrica** en el firmware (`SCADA_COMMANDS_ENABLED 0`) y en el simulador (casilla explícita). Nuevo resultado `disabled`. El PIN `0000` es de prueba, no seguridad.
+- **`GET /plc/run|stop|reload` eliminado**: ahora `POST` con cabecera `X-PLC-Action: 1` (405 en otro caso). Frena CSRF; no es autenticación.
+### Corregido (infraestructura de pruebas)
+- Se eliminaron las rutas de máquinas ajenas (`/tmp/jsd`, `/tmp/e7_base_copy`, `/tmp/sz`); `lib/jsdom.js` único.
+- `t_e8_theme` A10/C6b y `t_e7_portable` B12 pasaban en vacío: sustituidos por controles reales (SHA-256 de la línea base E8; corpus generado y exigido).
+- `run_all.sh` falla si una batería no ejecuta pruebas o si el navegador real no corrió sin `SKIP_BROWSER=1`.
+### Limitaciones
+- **Sin compilación para ESP32** (el `.ino` y el glue `/api/v1` no están compilados), **sin hardware**, tamaño de firmware y ocupación real de SPIFFS **no medidos**, Arduino CLI **no ejecutado** (bloqueado por el entorno). Ver `docs/Limitaciones_y_pendientes_E9_1.md`.
+
+## [6.4.0-e9.1] — Etapa E9.1 (infraestructura SCADA y TAGs)
+### Agregado
+- **Bits de comando SCADA `V0..V7`** (nodos `vcmd1..vcmd8`): nueva fuente de señal aditiva en FBD, Ladder (contacto `V0..V7`), IR, decompilador, `.plc`, simulador y firmware. Los proyectos E8 no cambian.
+- **Contrato `/api/v1`** (`snapshot`, `info`, `arm`, `renew`, `disarm`, `cmd`), idéntico en simulador y ESP32. Concesión de 10 s con token y PIN, comandos enclavados o momentáneos con TTL, bloqueo por 5 PIN erróneos (30 s), idempotencia por id, rechazo en STOP. Los bits se borran al detener/recargar o al perder la concesión.
+- `js/scada/`: registro de TAGs con id estable y escalado configurable, **calidad** (GOOD/UNCERTAIN/BAD/STALE/UNAVAILABLE; nunca 0 para lo desconocido), enlace por polling con timeout/backoff/STALE/scan congelado y ciclo de comandos sin estado optimista (CONFIRMED = bit leído de vuelta).
+- `scada.html`: página mínima de supervisión (TAGs automáticos desde `/info`, calidad, comandos). El editor HMI llega en E9.2.
+- `firmware/partitions.csv` (4 MB, sin OTA, SPIFFS 2,19 MiB), `tools/check_partitions.js` y documentación de particiones, instalación, SPIFFS, almacenamiento y migración.
+- Pruebas: `t_e9_vcmd` (FW real ≡ simulador), `t_e9_fw`, `t_e9_core`, `t_e9_page`, `t_e9_part`.
+### Corregido
+- La partición SPIFFS *default* de Arduino-ESP32 2.0.17 es `0x160000` (1.441.792 B), no `0x170000` como suponía E8 (verificado contra `default.csv`).
+- `tests/run_all.sh` ya no informa éxito si una batería ejecuta 0 pruebas (p. ej. falta jsdom).
+### Limitaciones
+- Las rutas HTTP del `.ino` **no fueron compiladas con Arduino-ESP32**; la lógica `scada_*.cpp` sí se compiló y probó en host.
+- Sin pruebas en hardware. El PIN no es seguridad fuerte. El SCADA no reemplaza una parada de emergencia física; PLC-CORE-MDE no es un PLC de seguridad.
 
 ## [6.3.0-rc.1] — Etapa E8 (tema claro y oscuro)
 ### Agregado

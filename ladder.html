@@ -7,9 +7,12 @@
 <script src="js/ui/theme.js"></script>
 <link rel="stylesheet" href="style.css">
 <!-- ══ SIMULADOR PLC-CORE-MDE ══ -->
+<script src="simulator/sim_single.js"></script>
 <script src="simulator/plc_sim_state.js"></script>
 <script src="simulator/plc_sim_io.js"></script>
 <script src="simulator/plc_sim_modbus.js"></script>
+<script src="simulator/plc_sim_scada.js"></script>
+<script src="simulator/sim_clock.js"></script>
 <script src="simulator/plc_sim_runtime.js"></script>
 <script src="simulator/plc_sim_scan.js"></script>
 <script src="simulator/sim_panel.js"></script>
@@ -1425,7 +1428,7 @@ function selPrio(p){
 function confirmModal(){
   var addr=document.getElementById('mdl-addr').value.trim().toUpperCase();
   if(!addr||!_ctx){ closeModal(); return; }
-  if(!/^[XYMTC]\d+$/i.test(addr)){
+  if(!/^[XYMTCV]\d+$/i.test(addr)){
     var inp=document.getElementById('mdl-addr');
     inp.style.borderColor='var(--red)';
     setTimeout(function(){ inp.style.borderColor=''; },700);
@@ -2137,7 +2140,7 @@ function updateVisualState(mem, nodesResp){
    Supports: X0-X63, Y0-Y63, M0-M63, T0-T31, C0-C31            */
 function _varState(varName, mem){
   if (!mem || !varName) return false;
-  var m = /^([XYMTCxymtc])(\d+)$/.exec(varName);
+  var m = /^([XYMTCVxymtcv])(\d+)$/.exec(varName);
   if (!m) return false;
   var area  = m[1].toUpperCase();
   var index = parseInt(m[2], 10);
@@ -2188,7 +2191,7 @@ function adoptProgram(data){
 
 /* ── Helpers over the whole program ─────────────────────────── */
 function numericNames(){
-  var names=['AI1'];
+  var names=['AI1','VS0','VS1','VS2','VS3','VS4','VS5','VS6','VS7'];
   rungs.forEach(function(r){
     if(r.kind==='NUM') (r.chain||[]).forEach(function(b){
       if(String(b.fn).toUpperCase()==='SCALE' && b.id && names.indexOf(b.id)<0) names.push(b.id);
@@ -2773,5 +2776,22 @@ function _startupFlow(program) {
   color: var(--accent2, #3ab4f2);
 }
 </style>
+<script>
+/* E9.6-A: si hay un programa de PROYECTO abierto en el espacio de trabajo (desde SCADA → Proyecto), se ofrece abrirlo aquí. NO lo guarda en el PLC ni lo ejecuta:
+   queda como proyecto importado y el envío al PLC sigue siendo la acción explícita «Guardar en el PLC» de este editor. */
+(function () {
+  try {
+    var j = JSON.parse(localStorage.getItem('plc-core-mde.workspace.program') || 'null');
+    if (!j || !j.section || j.section.editor !== 'ladder') return;
+    var bar = document.createElement('div'); bar.id = 'ws-banner'; bar.setAttribute('role', 'status');
+    bar.style.cssText = 'padding:8px 12px;margin:0;background:#1d4ed8;color:#fff;font:14px system-ui,sans-serif;display:flex;gap:10px;align-items:center;flex-wrap:wrap';
+    var t = document.createElement('span'); t.textContent = 'Hay un programa de proyecto abierto: «' + (j.name || 'sin nombre') + '». Abrirlo aquí NO lo guarda en el PLC ni lo ejecuta.';
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'ws-open'; b.textContent = 'Abrir el programa del proyecto'; b.style.cssText = 'padding:4px 10px;cursor:pointer';
+    b.onclick = function () { try { importProjectText(JSON.stringify(j.section), (j.name || 'proyecto') + '.plc'); bar.remove(); } catch (e) { t.textContent = 'No se pudo abrir el programa: ' + e.message; } };
+    var x = document.createElement('button'); x.type = 'button'; x.textContent = 'Ocultar'; x.style.cssText = 'padding:4px 10px;cursor:pointer'; x.onclick = function () { bar.remove(); };
+    bar.appendChild(t); bar.appendChild(b); bar.appendChild(x); document.body.insertBefore(bar, document.body.firstChild);
+  } catch (e) { /* sin espacio de trabajo */ }
+}());
+</script>
 </body>
 </html>

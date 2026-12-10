@@ -2,7 +2,7 @@
 // E3: pruebas de la UI real de ladder.html en jsdom (crear, editar, guardar, cargar, importar, convertir, compilar).
 const path=require('path'), fs=require('fs');
 const R=process.env.REPO||path.resolve(__dirname,'..');
-const {JSDOM,VirtualConsole}=require(process.env.JSDOM_PATH||(require('fs').existsSync(__dirname+'/node_modules/jsdom')?__dirname+'/node_modules/jsdom':'/tmp/jsd/node_modules/jsdom'));
+const {JSDOM,VirtualConsole}=require('./lib/jsdom');
 const H=require('./harness'); const {runFirmware,runSim,check}=H;
 const C=require(path.join(R,'js/compiler/compiler.js'));
 const K=(v,neg)=>({type:'CONTACT',var:v,negated:!!neg});

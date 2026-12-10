@@ -93,6 +93,35 @@ function addOutput4()
     );
 }
 
+function addVcmd(n)
+{
+    editor.addNode(
+        'vcmd' + n,
+        0,
+        1,
+        100,
+        100,
+        'vcmd' + n,
+        {},
+        '<div>VC' + n + '</div>'
+    );
+}
+
+/* E9.1-B: setpoint numerico SCADA VS0..VS7 (fuente numerica, nodo vset1..vset8) */
+function addVset(n)
+{
+    editor.addNode(
+        'vset' + n,
+        0,
+        1,
+        100,
+        100,
+        'vset' + n,
+        {},
+        '<div>VS' + (n - 1) + '</div>'
+    );
+}
+
 function addAnalog1()
 {
     editor.addNode(

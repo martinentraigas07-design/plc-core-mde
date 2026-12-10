@@ -29,7 +29,7 @@
   var EXTENSION = '.plc';
 
   // Tipos de nodo que crea editor.js (y que entiende el compilador/firmware).
-  var FBD_TYPES = ['input1', 'input2', 'output1', 'output2', 'output3', 'output4', 'analog1', 'pwm', 'and', 'or', 'not', 'xor', 'cmp',
+  var FBD_TYPES = ['input1', 'input2', 'output1', 'output2', 'output3', 'output4', 'analog1', 'vcmd1', 'vcmd2', 'vcmd3', 'vcmd4', 'vcmd5', 'vcmd6', 'vcmd7', 'vcmd8', 'vcmd9', 'vcmd10', 'vcmd11', 'vcmd12', 'vcmd13', 'vcmd14', 'vcmd15', 'vcmd16', 'vset1', 'vset2', 'vset3', 'vset4', 'vset5', 'vset6', 'vset7', 'vset8', 'pwm', 'and', 'or', 'not', 'xor', 'cmp',
     'ton', 'tof', 'tp', 'blink', 'ctu', 'ctd', 'sr', 'rs', 'r_trig', 'f_trig', 'scale'];
   var FORBIDDEN_KEYS = { '__proto__': 1, 'constructor': 1, 'prototype': 1 };
 

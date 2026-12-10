@@ -1,3 +1,5 @@
+> **E9:** esta guía es la de E8. Para E9 usar `Guia_instalacion_Arduino_IDE_1_8_19.md`, `Guia_carga_SPIFFS.md` y `Configuracion_particiones_ESP32.md` (partición propia, sin OTA).
+
 # Instrucciones de compilación y carga — PLC-CORE-MDE 6.1.0-rc.1 (E7)
 
 > **No verificado en esta sesión:** no se pudo instalar la toolchain del ESP32 (ver `Informe_tecnico_E7.md`, sección 7). Estos pasos son el procedimiento previsto; si algún menú difiere en tu versión del IDE, anotalo en el checklist.
@@ -24,7 +26,7 @@ Alternativa con más margen para el programa (si el sketch no entra en 1,2 MB de
 Si cambiás el esquema, el offset y el tamaño de SPIFFS cambian (ver 4.B).
 
 ## 3. Compilar y grabar el firmware
-1. Abrir `firmware/PLC_CORE_MDE.ino` (la carpeta `firmware/` ya contiene todos los `.cpp/.h`).
+1. **Renombrar la carpeta `firmware/` a `PLC_CORE_MDE/`** (Arduino IDE 1.8.19 exige que la carpeta se llame como el `.ino`) y abrir `PLC_CORE_MDE/PLC_CORE_MDE.ino` (la carpeta ya contiene todos los `.cpp/.h`).
 2. Verificar/Compilar y **anotar** "El Sketch usa X bytes (Y %)" y "Las variables globales usan Z bytes".
 3. Subir (Upload).
 
@@ -33,10 +35,10 @@ Si cambiás el esquema, el offset y el tamaño de SPIFFS cambian (ver 4.B).
 
 **B) Cualquier entorno (mkspiffs + esptool), esquema "Default 4MB with spiffs":**
 ```
-mkspiffs -c firmware/data -b 4096 -p 256 -s 0x170000 spiffs.bin
+mkspiffs -c firmware/data -b 4096 -p 256 -s 0x160000 spiffs.bin
 esptool.py --chip esp32 --port <PUERTO> --baud 921600 write_flash 0x290000 spiffs.bin
 ```
-(Los valores `0x290000` / `0x170000` son el inicio y el tamaño de SPIFFS en la tabla *default* del core 2.x; **confirmarlos** en `default.csv`, dentro de `…/packages/esp32/hardware/esp32/2.0.x/tools/partitions/`. Para otro esquema (p. ej. *No OTA*), usar el offset y tamaño de la fila `spiffs` de su `.csv`.)
+(Los valores `0x290000` / `0x160000` son el inicio y el tamaño de SPIFFS en la tabla *default* de Arduino-ESP32 2.0.17 (verificados contra su `default.csv`; E8 indicaba `0x170000` por error). **Confirmarlos** en `default.csv`, dentro de `…/packages/esp32/hardware/esp32/2.0.x/tools/partitions/`. Para otro esquema (p. ej. *No OTA*), usar el offset y tamaño de la fila `spiffs` de su `.csv`.)
 
 Notas:
 - Subir el sistema de archivos **borra el programa guardado** (`/program.json`). Hacer antes una copia: abrir `http://192.168.4.1/load` y guardar el JSON, o exportarlo desde el editor.

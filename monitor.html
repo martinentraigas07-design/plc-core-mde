@@ -7,9 +7,12 @@
 <script src="js/ui/theme.js"></script>
 <link rel="stylesheet" href="style.css">
 <!-- ══ SIMULADOR PLC-CORE-MDE ══ -->
+<script src="simulator/sim_single.js"></script>
 <script src="simulator/plc_sim_state.js"></script>
 <script src="simulator/plc_sim_io.js"></script>
 <script src="simulator/plc_sim_modbus.js"></script>
+<script src="simulator/plc_sim_scada.js"></script>
+<script src="simulator/sim_clock.js"></script>
 <script src="simulator/plc_sim_runtime.js"></script>
 <script src="simulator/plc_sim_scan.js"></script>
 <script src="simulator/sim_panel.js"></script>
@@ -683,7 +686,8 @@ function nodeTag(name) {
   var tmr = ['ton','tof','tp','blink'];
   var cnt = ['ctu','ctd'];
   var log = ['and','or','not','xor','cmp'];
-  if (inp.indexOf(name) >= 0) return '<span class="ntag ntag-i">IN</span>';
+  if (inp.indexOf(name) >= 0 || /^vcmd([1-9]|1[0-6])$/.test(name)) return '<span class="ntag ntag-i">IN</span>';
+  if (/^vset[1-8]$/.test(name)) return '<span class="ntag ntag-i">SET</span>';
   if (out.indexOf(name) >= 0) return '<span class="ntag ntag-o">OUT</span>';
   if (tmr.indexOf(name) >= 0) return '<span class="ntag ntag-t">TIMER</span>';
   if (cnt.indexOf(name) >= 0) return '<span class="ntag ntag-c">CTR</span>';

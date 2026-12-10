@@ -212,7 +212,9 @@
     output2: {area:'Y', index:1},
     output3: {area:'Y', index:2},
     output4: {area:'Y', index:3},
-    analog1: {area:'A', index:0}
+    analog1: {area:'A', index:0},
+    vcmd1: {area:'V', index:0}, vcmd2: {area:'V', index:1}, vcmd3: {area:'V', index:2}, vcmd4: {area:'V', index:3}, vcmd5: {area:'V', index:4}, vcmd6: {area:'V', index:5}, vcmd7: {area:'V', index:6}, vcmd8: {area:'V', index:7}, vcmd9: {area:'V', index:8}, vcmd10: {area:'V', index:9}, vcmd11: {area:'V', index:10}, vcmd12: {area:'V', index:11}, vcmd13: {area:'V', index:12}, vcmd14: {area:'V', index:13}, vcmd15: {area:'V', index:14}, vcmd16: {area:'V', index:15},
+    vset1: {area:'VS', index:0}, vset2: {area:'VS', index:1}, vset3: {area:'VS', index:2}, vset4: {area:'VS', index:3}, vset5: {area:'VS', index:4}, vset6: {area:'VS', index:5}, vset7: {area:'VS', index:6}, vset8: {area:'VS', index:7}
   };
 
   /* Counter-area nodes: assigned sequentially by appearance */
@@ -243,7 +245,7 @@
      {area, index}. Returns null for invalid names.           */
   function _parseVarAddr(varName) {
     if (!varName) return null;
-    var m = /^([XYMTCxymtc])(\d+)$/.exec(varName);
+    var m = /^([XYMTCVxymtcv])(\d+)$/.exec(varName);
     if (!m) return null;
     return {area: m[1].toUpperCase(), index: parseInt(m[2], 10)};
   }
@@ -257,7 +259,7 @@
     // M → sr  (memory bit — state persists between scans)
     // T → ton (timer done bit — read from timer node state)
     // C → ctu (counter Q — read from counter node state)
-    var map = {X:'input1', Y:'output1', M:'sr', T:'ton', C:'ctu'};
+    var map = {X:'input1', Y:'output1', M:'sr', T:'ton', C:'ctu', V:'vcmd1'};
     return map[area] || 'input1';
   }
 
@@ -267,6 +269,14 @@
     if (index !== 0 && index !== 1)
       throw new Error('X' + index + ' no existe: la placa tiene solo 2 entradas digitales (X0 y X1)');
     return (index === 0) ? 'input1' : 'input2';
+  }
+
+  /* For V (bits de comando SCADA), V0..V15 -> vcmd1..vcmd16 (E9.1-B: 16 bits;
+     V0..V7 conservan su id original) */
+  function _vNodeType(index) {
+    if (index < 0 || index > 15)
+      throw new Error('V' + index + ' no existe: hay 16 bits de comando SCADA (V0 a V15)');
+    return 'vcmd' + (index + 1);
   }
 
   /* For Y outputs, the exact type depends on the physical index */
@@ -401,7 +411,7 @@
      expects.  Must match the addNode() calls in editor.js exactly.          */
   function _drawflowInputCount(type) {
     // 0 inputs
-    if (['input1','input2','analog1'].indexOf(type) >= 0) return 0;
+    if (['input1','input2','analog1'].indexOf(type) >= 0 || /^vcmd([1-9]|1[0-6])$/.test(type) || /^vset[1-8]$/.test(type)) return 0;
     // 2 inputs
     if (['and','or','xor','cmp','sr','rs','ctu','ctd'].indexOf(type) >= 0) return 2;
     // 1 input (everything else: output1-4, not, ton, tof, tp, blink, r_trig, f_trig, scale, pwm)
@@ -506,6 +516,8 @@
     if (t === 'output3') return '<div>OUT3</div>';
     if (t === 'output4') return '<div>OUT4</div>';
     if (t === 'analog1') return '<div>AI1</div>';
+    if (/^vset[1-8]$/.test(t)) return '<div>VS' + (parseInt(t.slice(4), 10) - 1) + '</div>';
+    if (/^vcmd([1-9]|1[0-6])$/.test(t)) return '<div>VC' + t.slice(4) + '</div>';
 
     // Fallback for unknown types
     return '<div>' + t + '</div>';
@@ -687,7 +699,13 @@
       var addr = parseAddr(varName);
       var nd, idx;
 
-      if (addr.area === 'X') {
+      if (addr.area === 'V') {
+        nd = mkNode(_vNodeType(addr.index));
+        nd.outIdx  = addr.index;
+        nd.address = {area:'V', index:addr.index};
+        idx = emit(nd);
+
+      } else if (addr.area === 'X') {
         nd = mkNode(_xNodeType(addr.index));
         nd.outIdx  = addr.index;
         nd.memIn1  = addr.index; // physical input index for parseProgram
@@ -787,6 +805,14 @@
         var a = mkNode('analog1');
         a.address = {area:'A', index:0};
         numState[name] = emit(a);
+        return numState[name];
+      }
+      /* E9.1-B: setpoints SCADA VS0..VS7 -> nodo vset1..vset8 (fuente numérica) */
+      var vsm = /^VS([0-7])$/.exec(name);
+      if (vsm) {
+        var vn = mkNode('vset' + (parseInt(vsm[1], 10) + 1));
+        vn.address = {area:'VS', index:parseInt(vsm[1], 10)};
+        numState[name] = emit(vn);
         return numState[name];
       }
       throw new Error('Variable numérica no definida: ' + name);

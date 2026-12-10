@@ -1,0 +1,368 @@
+{
+ "format": "plc-core-mde.hmi",
+ "version": 1,
+ "name": "Proyecto HMI",
+ "screens": [
+  {
+   "id": "S1",
+   "name": "Panel de E/S",
+   "w": 1280,
+   "h": 720,
+   "bg": "@bg",
+   "theme": "follow",
+   "grid": {
+    "size": 20,
+    "show": true,
+    "snap": true
+   },
+   "layers": [
+    {
+     "id": "L1",
+     "name": "Capa 1",
+     "visible": true,
+     "locked": false
+    }
+   ],
+   "objects": [
+    {
+     "id": "o1",
+     "type": "text",
+     "name": "",
+     "layer": "L1",
+     "x": 40,
+     "y": 28,
+     "w": 700,
+     "h": 42,
+     "rot": 0,
+     "text": "Panel de entradas y salidas",
+     "fs": 30,
+     "fw": "bold",
+     "ta": "start",
+     "fill": "@text"
+    },
+    {
+     "id": "o2",
+     "type": "text",
+     "name": "",
+     "layer": "L1",
+     "x": 40,
+     "y": 72,
+     "w": 900,
+     "h": 28,
+     "rot": 0,
+     "text": "Lámparas enlazadas a entradas digitales, interruptores a bits de comando y valores analógicos",
+     "fs": 16,
+     "fill": "@muted",
+     "ta": "start"
+    },
+    {
+     "id": "o3",
+     "type": "line",
+     "name": "",
+     "layer": "L1",
+     "x": 40,
+     "y": 112,
+     "w": 1200,
+     "h": 0,
+     "rot": 0,
+     "pts": [
+      [
+       0,
+       0.5
+      ],
+      [
+       1,
+       0.5
+      ]
+     ],
+     "stroke": "@border",
+     "sw": 2
+    },
+    {
+     "id": "o4",
+     "type": "text",
+     "name": "",
+     "layer": "L1",
+     "x": 60,
+     "y": 140,
+     "w": 300,
+     "h": 32,
+     "rot": 0,
+     "text": "Entradas y salidas digitales",
+     "fs": 20,
+     "fw": "bold",
+     "ta": "start",
+     "fill": "@text"
+    },
+    {
+     "id": "o5",
+     "type": "lamp",
+     "name": "",
+     "layer": "L1",
+     "x": 60,
+     "y": 190,
+     "w": 60,
+     "h": 60,
+     "rot": 0,
+     "tag": "DI0",
+     "label": "DI0",
+     "onColor": "@ok",
+     "offColor": "@panel2",
+     "stroke": "@border",
+     "fc": "@muted"
+    },
+    {
+     "id": "o6",
+     "type": "lamp",
+     "name": "",
+     "layer": "L1",
+     "x": 210,
+     "y": 190,
+     "w": 60,
+     "h": 60,
+     "rot": 0,
+     "tag": "DI1",
+     "label": "DI1",
+     "onColor": "@ok",
+     "offColor": "@panel2",
+     "stroke": "@border",
+     "fc": "@muted"
+    },
+    {
+     "id": "o7",
+     "type": "lamp",
+     "name": "",
+     "layer": "L1",
+     "x": 360,
+     "y": 190,
+     "w": 60,
+     "h": 60,
+     "rot": 0,
+     "tag": "DO0",
+     "label": "DO0",
+     "onColor": "@ok",
+     "offColor": "@panel2",
+     "stroke": "@border",
+     "fc": "@muted"
+    },
+    {
+     "id": "o8",
+     "type": "lamp",
+     "name": "",
+     "layer": "L1",
+     "x": 510,
+     "y": 190,
+     "w": 60,
+     "h": 60,
+     "rot": 0,
+     "tag": "DO1",
+     "label": "DO1",
+     "onColor": "@ok",
+     "offColor": "@panel2",
+     "stroke": "@border",
+     "fc": "@muted"
+    },
+    {
+     "id": "o9",
+     "type": "text",
+     "name": "",
+     "layer": "L1",
+     "x": 60,
+     "y": 300,
+     "w": 300,
+     "h": 32,
+     "rot": 0,
+     "text": "Salidas por comando",
+     "fs": 20,
+     "fw": "bold",
+     "ta": "start",
+     "fill": "@text"
+    },
+    {
+     "id": "o10",
+     "type": "switch",
+     "name": "",
+     "layer": "L1",
+     "x": 60,
+     "y": 350,
+     "w": 100,
+     "h": 48,
+     "rot": 0,
+     "tag": "V0",
+     "label": "V0",
+     "onColor": "@ok",
+     "offColor": "@muted",
+     "fc": "@muted"
+    },
+    {
+     "id": "o11",
+     "type": "switch",
+     "name": "",
+     "layer": "L1",
+     "x": 210,
+     "y": 350,
+     "w": 100,
+     "h": 48,
+     "rot": 0,
+     "tag": "V1",
+     "label": "V1",
+     "onColor": "@ok",
+     "offColor": "@muted",
+     "fc": "@muted"
+    },
+    {
+     "id": "o12",
+     "type": "switch",
+     "name": "",
+     "layer": "L1",
+     "x": 360,
+     "y": 350,
+     "w": 100,
+     "h": 48,
+     "rot": 0,
+     "tag": "V2",
+     "label": "V2",
+     "onColor": "@ok",
+     "offColor": "@muted",
+     "fc": "@muted"
+    },
+    {
+     "id": "o13",
+     "type": "switch",
+     "name": "",
+     "layer": "L1",
+     "x": 510,
+     "y": 350,
+     "w": 100,
+     "h": 48,
+     "rot": 0,
+     "tag": "V3",
+     "label": "V3",
+     "onColor": "@ok",
+     "offColor": "@muted",
+     "fc": "@muted"
+    },
+    {
+     "id": "o14",
+     "type": "text",
+     "name": "",
+     "layer": "L1",
+     "x": 700,
+     "y": 140,
+     "w": 300,
+     "h": 32,
+     "rot": 0,
+     "text": "Valores analógicos",
+     "fs": 20,
+     "fw": "bold",
+     "ta": "start",
+     "fill": "@text"
+    },
+    {
+     "id": "o15",
+     "type": "display",
+     "name": "",
+     "layer": "L1",
+     "x": 700,
+     "y": 190,
+     "w": 180,
+     "h": 80,
+     "rot": 0,
+     "tag": "AI0",
+     "label": "AI0",
+     "unit": "%",
+     "dec": 1,
+     "fill": "@panel",
+     "stroke": "@border",
+     "fc": "@text"
+    },
+    {
+     "id": "o16",
+     "type": "display",
+     "name": "",
+     "layer": "L1",
+     "x": 900,
+     "y": 190,
+     "w": 180,
+     "h": 80,
+     "rot": 0,
+     "tag": "VS0",
+     "label": "VS0 (consigna)",
+     "dec": 0,
+     "fill": "@panel",
+     "stroke": "@border",
+     "fc": "@text",
+     "unit": ""
+    },
+    {
+     "id": "o17",
+     "type": "bar",
+     "name": "",
+     "layer": "L1",
+     "x": 700,
+     "y": 300,
+     "w": 380,
+     "h": 60,
+     "rot": 0,
+     "tag": "AI0",
+     "min": 0,
+     "max": 100,
+     "unit": "%",
+     "orient": "h",
+     "fill": "@panel",
+     "stroke": "@border",
+     "lvlColor": "@info",
+     "fc": "@text"
+    }
+   ]
+  }
+ ],
+ "components": [],
+ "settings": {
+  "demoTags": [
+   {
+    "n": "DI0",
+    "v": 0
+   },
+   {
+    "n": "DI1",
+    "v": 0
+   },
+   {
+    "n": "DO0",
+    "v": 0
+   },
+   {
+    "n": "DO1",
+    "v": 0
+   },
+   {
+    "n": "V0",
+    "v": 0
+   },
+   {
+    "n": "V1",
+    "v": 0
+   },
+   {
+    "n": "V2",
+    "v": 0
+   },
+   {
+    "n": "V3",
+    "v": 0
+   },
+   {
+    "n": "AI0",
+    "v": 0
+   },
+   {
+    "n": "VS0",
+    "v": 0
+   }
+  ]
+ },
+ "tags": [],
+ "start": "S1",
+ "seq": 17
+}

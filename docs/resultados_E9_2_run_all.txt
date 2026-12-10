@@ -1,0 +1,89 @@
+Descargando ArduinoJson v6.21.5 (una vez) en tests/deps ...
+Turn off this advice by setting config variable advice.detachedHead to false
+t_diag1 PASS 13 FAIL 0 STATUS 0 VERDICT OK
+t_diag2 PASS 40 FAIL 0 STATUS 0 VERDICT OK
+t_stage1 PASS 11 FAIL 0 STATUS 0 VERDICT OK
+t_order PASS 1 FAIL 0 STATUS 0 VERDICT OK
+t_ladder PASS 22 FAIL 0 STATUS 0 VERDICT OK
+t_ladder2 PASS 7 FAIL 0 STATUS 0 VERDICT OK
+t_ladder3 PASS 16 FAIL 0 STATUS 0 VERDICT OK
+t_rt PASS 26 FAIL 0 STATUS 0 VERDICT OK
+t_persist PASS 15 FAIL 0 STATUS 0 VERDICT OK
+t_e1 PASS 30 FAIL 0 STATUS 0 VERDICT OK
+t_irchk PASS 8 FAIL 0 STATUS 0 VERDICT OK
+t_e2 PASS 50 FAIL 0 STATUS 0 VERDICT OK
+t_ui PASS 47 FAIL 0 STATUS 0 VERDICT OK
+t_e4_conv PASS 145 FAIL 0 STATUS 0 VERDICT OK
+t_e4_route PASS 5 FAIL 0 STATUS 0 VERDICT OK
+t_e4_compat PASS 68 FAIL 0 STATUS 0 VERDICT OK
+t_e4_protect PASS 58 FAIL 0 STATUS 0 VERDICT OK
+t_e4b_feedback PASS 29 FAIL 0 STATUS 0 VERDICT OK
+t_e4c_feedback PASS 31 FAIL 0 STATUS 0 VERDICT OK
+t_e4b_sr PASS 13 FAIL 0 STATUS 0 VERDICT OK
+t_e4b_pwm PASS 11 FAIL 0 STATUS 0 VERDICT OK
+t_e5_manual PASS 34 FAIL 0 STATUS 0 VERDICT OK
+t_e6_audit PASS 220 FAIL 0 STATUS 0 VERDICT OK
+t_e7_web PASS 39 FAIL 1 STATUS 1 VERDICT FAIL 1 prueba(s) fallida(s)
+    FAIL A11 tamaño total ≤ 1 MB y estimación SPIFFS ≤ 70 % de la partición por defecto (1.441.792 B)  -> 1059912 B; estimado SPIFFS 1099264 B
+ch01_03 PASS 34 FAIL 0 STATUS 0 VERDICT OK
+ch04 PASS 14 FAIL 0 STATUS 0 VERDICT OK
+ch05 PASS 25 FAIL 0 STATUS 0 VERDICT OK
+ch06 PASS 9 FAIL 0 STATUS 0 VERDICT OK
+ch07 PASS 21 FAIL 0 STATUS 0 VERDICT OK
+ch08 PASS 20 FAIL 0 STATUS 0 VERDICT OK
+ch10 PASS 16 FAIL 0 STATUS 0 VERDICT OK
+ch11_5box PASS 4 FAIL 0 STATUS 0 VERDICT OK
+t_e7_portable PASS 139 FAIL 1 STATUS 1 VERDICT FAIL 1 prueba(s) fallida(s)
+    FAIL A5 SPIFFS: total ≤ 1 MB, estimación ≤ 70 % y quedan ≥ 2 × 80 KB libres  -> total=1055302 spiffs≈1099264
+t_e8_theme PASS 65 FAIL 1 STATUS 1 VERDICT FAIL 1 prueba(s) fallida(s)
+    FAIL A4 SPIFFS: estimación ≤ 70 % y ≥ 160 KB libres  -> spiffs≈1099264
+t_e9_vcmd PASS 32 FAIL 0 STATUS 0 VERDICT OK
+t_e9_vset PASS 52 FAIL 0 STATUS 0 VERDICT OK
+t_e9_fw PASS 41 FAIL 0 STATUS 0 VERDICT OK
+t_e9_core PASS 98 FAIL 0 STATUS 0 VERDICT OK
+t_e9_page PASS 15 FAIL 0 STATUS 0 VERDICT OK
+t_e9_part PASS 15 FAIL 3 STATUS 1 VERDICT FAIL 3 prueba(s) fallida(s)
+    FAIL web estimada ≤ 40 % de la SPIFFS E9  -> 1099264 / 2293760 = 47.9 %
+    FAIL quedan ≥ 768 KiB utilizables para proyectos y trends (SPIFFS ≤ 75 % de uso recomendado)  -> 621056 B
+    FAIL en el esquema por defecto también cabe (≤ 70 %), pero con menos reserva
+t_e9_tags PASS 82 FAIL 0 STATUS 0 VERDICT OK
+t_e9_security PASS 18 FAIL 0 STATUS 0 VERDICT OK
+t_e9_1c_equiv PASS 30 FAIL 0 STATUS 0 VERDICT OK
+t_e9_meta PASS 19 FAIL 0 STATUS 0 VERDICT OK
+t_e9_2_expr PASS 59 FAIL 0 STATUS 0 VERDICT OK
+t_e9_2_model PASS 59 FAIL 0 STATUS 0 VERDICT OK
+t_e9_2_bind PASS 34 FAIL 0 STATUS 0 VERDICT OK
+hostino_firmas_shim  VERDICT OK
+hostino_ap_solo_en_loopTask PASS 1 FAIL 0 VERDICT OK
+hostino_http_real_EN0 PASS 18 FAIL 0 VERDICT OK
+hostino_http_real_EN1 PASS 34 FAIL 0 VERDICT OK
+hostino_fuzz_seed1 seed=1 scans=110000 ops=70783 aceptadas=4554 rechazadas=43789 reloj_ini=1000 reloj_fin=9139728 (mod2^32=9139728) divergencias=0 VERDICT OK
+   seed=1 scans=110000 ops=70783 aceptadas=4554 rechazadas=43789 reloj_ini=1000 reloj_fin=9139728 (mod2^32=9139728) divergencias=0
+hostino_fuzz_seed2 seed=2 scans=110000 ops=70627 aceptadas=4359 rechazadas=44148 reloj_ini=1000 reloj_fin=9267990 (mod2^32=9267990) divergencias=0 VERDICT OK
+   seed=2 scans=110000 ops=70627 aceptadas=4359 rechazadas=44148 reloj_ini=1000 reloj_fin=9267990 (mod2^32=9267990) divergencias=0
+hostino_fuzz_wrap32_seed11 seed=11 scans=110000 ops=70804 aceptadas=4416 rechazadas=44103 reloj_ini=4294667296 reloj_fin=4303948171 (mod2^32=8980875) divergencias=0 VERDICT OK
+   seed=11 scans=110000 ops=70804 aceptadas=4416 rechazadas=44103 reloj_ini=4294667296 reloj_fin=4303948171 (mod2^32=8980875) divergencias=0
+hostino_persistencia_fallos PASS 44 FAIL 0 VERDICT OK
+hostino_concurrencia PASS 213 FAIL 0 VERDICT OK
+hostino_memoria_oom PASS 33 FAIL 0 VERDICT OK
+   peor caso: 232 TAGs, JSON=46070 B (tope de lectura 49152 B)
+   tagsFromJSONEx(46070 B): err=0, pico de asignaciones vivas≈0 B, mayor petición=0 B, nº de asignaciones=0
+hostino_stop_con_scan_en_curso PASS 5 FAIL 0 VERDICT OK
+hostino_tsan_hilos_A_handlers_vs_scan  VERDICT OK
+hostino_tsan_hilos_B_stop_run_sin_mutex  VERDICT OK
+   (carreras TSan en escenario B: 0)
+hostino_tsan_hilos_D_ap_centralizado  VERDICT OK
+   escenario D: AP centralizado en loop() | iteraciones=600 | con AP=17 sin AP=583 | vuelve a levantar=1 | baja a pedido=1 | mutex libre=1
+hostino_hilos_C_stop_deja_salidas_apagadas  VERDICT OK
+   escenario C: STOP con hilo PLC activo | ciclos=600 | salida energizada justo tras plcStop=0 | re-energizada 2 ms después=0
+hostino_ino_sin_prototipos_compila  VERDICT OK
+------------------------------------------------------------
+baterías hostino: 16  fallidas: 0  (compilación de HOST con mocks; NO es una compilación para ESP32)
+t_e9_runtime_unico: Navegador real (Chromium): PASS 55 FAIL 0
+t_e9_2_editor: PASS 71 FAIL 0
+t_e9_2_runtime: PASS 48 FAIL 0
+t_e9_2_visual: PASS 33 FAIL 0
+------------------------------------------------------------
+baterías Node: 47
+HAY FALLOS
+RC=1

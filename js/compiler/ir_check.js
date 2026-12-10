@@ -54,7 +54,7 @@
     return { nodes: nodes, order: order };
   }
 
-  function _numeric(t) { return t === 'analog1' || t === 'scale'; }
+  function _numeric(t) { return t === 'analog1' || t === 'scale' || /^vset[1-8]$/.test(t); }
 
   function Machine(ir) {
     var p = _prepare(ir);
@@ -70,6 +70,8 @@
       var n0 = nodes[i];
       if (n0.type === 'input1') n0.state = !!st.x[0];
       else if (n0.type === 'input2') n0.state = !!st.x[1];
+      else if (/^vcmd([1-9]|1[0-6])$/.test(n0.type)) n0.state = !!(st.v && st.v[parseInt(n0.type.slice(4), 10) - 1]);
+      else if (/^vset[1-8]$/.test(n0.type)) { n0.iv = (st.vs && st.vs[parseInt(n0.type.slice(4), 10) - 1]) | 0; n0.state = n0.iv !== 0; }
       else if (n0.type === 'analog1') { n0.iv = st.a | 0; n0.state = n0.iv > 2048; }
     }
     for (var e = 0; e < this.order.length; e++) {

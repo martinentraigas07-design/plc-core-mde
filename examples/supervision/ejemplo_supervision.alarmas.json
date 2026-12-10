@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "alarms": {
+  "version": 1,
+  "alarms": [
+   {
+    "id": "A0001",
+    "name": "Nivel muy alto",
+    "tag": "T0007",
+    "kind": "HH",
+    "limit": 90,
+    "deadband": 3,
+    "onDelayMs": 0,
+    "offDelayMs": 0,
+    "priority": 1,
+    "msg": "Desborde inminente",
+    "ackRequired": true,
+    "enabled": true
+   },
+   {
+    "id": "A0002",
+    "name": "Nivel alto",
+    "tag": "T0007",
+    "kind": "H",
+    "limit": 75,
+    "deadband": 3,
+    "onDelayMs": 0,
+    "offDelayMs": 0,
+    "priority": 2,
+    "msg": "Nivel alto",
+    "ackRequired": true,
+    "enabled": true
+   },
+   {
+    "id": "A0003",
+    "name": "Nivel bajo",
+    "tag": "T0007",
+    "kind": "L",
+    "limit": 15,
+    "deadband": 2,
+    "onDelayMs": 0,
+    "offDelayMs": 0,
+    "priority": 3,
+    "msg": "Nivel bajo",
+    "ackRequired": true,
+    "enabled": true
+   }
+  ]
+ },
+ "hist": {
+  "cfg": {
+   "intervalMs": 1000,
+   "deadband": 0,
+   "heartbeatMs": 30000,
+   "maxAgeMs": 86400000,
+   "maxPerSeries": 20000,
+   "maxTotal": 150000,
+   "maxEvents": 5000,
+   "flushMs": 5000,
+   "flushN": 400
+  },
+  "series": [
+   {
+    "tag": "T0007",
+    "intervalMs": 500,
+    "deadband": 0.2,
+    "heartbeatMs": 5000
+   },
+   {
+    "tag": "T0001",
+    "intervalMs": 500,
+    "deadband": 0,
+    "heartbeatMs": 5000
+   }
+  ]
+ },
+ "generator": "PLC-CORE-MDE E9.3",
+ "note": "configuración de alarmas e historial de ESTE navegador"
+}

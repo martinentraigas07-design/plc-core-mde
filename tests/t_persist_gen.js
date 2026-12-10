@@ -13,5 +13,5 @@ try{vm.runInContext(src+'\n;this.__fn=Object.keys(this).filter(k=>/^add[A-Z]/.te
 const fns=(ctx.__fn||[]);console.error('funciones add*:',fns.join(' '));
 const tpl={};
 fns.forEach(fn=>{added.length=0;try{ctx[fn]();}catch(e){return;} if(added[0])tpl[added[0].name]=added[0];});
-fs.writeFileSync('/tmp/tpl.json',JSON.stringify(tpl));
+fs.writeFileSync(path.join(require('os').tmpdir(),'tpl.json'),JSON.stringify(tpl));
 console.error('plantillas:',Object.keys(tpl).join(' '));

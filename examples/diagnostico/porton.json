@@ -1,0 +1,160 @@
+{
+ "version": 1,
+ "kind": "plc-core-mde.diag.rules",
+ "rules": [
+  {
+   "id": "D0001",
+   "name": "El portón no llega al final de carrera de abierto",
+   "category": "process",
+   "severity": "warning",
+   "kind": "noResponse",
+   "enabled": true,
+   "forMs": 0,
+   "clearForMs": 0,
+   "vars": [],
+   "enable": "",
+   "evidence": [
+    {
+     "label": "Orden abrir",
+     "expr": "ABRIR"
+    },
+    {
+     "label": "FC abierto",
+     "expr": "FC_ABIERTO"
+    },
+    {
+     "label": "FC cerrado",
+     "expr": "FC_CERRADO"
+    },
+    {
+     "label": "Motor",
+     "expr": "MOTOR_ON"
+    }
+   ],
+   "causes": [
+    "Obstáculo o trabamiento mecánico",
+    "Final de carrera desajustado o desconectado",
+    "Motor sin potencia"
+   ],
+   "checks": [
+    "Inspeccionar el recorrido del portón",
+    "Probar el final de carrera manualmente"
+   ],
+   "kb": [
+    "process.limit_switch"
+   ],
+   "when": "ABRIR",
+   "expect": "FC_ABIERTO",
+   "withinMs": 15000,
+   "expected": "Dentro de 15 s de ordenar la apertura se activa el final de carrera de abierto.",
+   "detected": "Se ordenó abrir y el final de carrera de abierto no se activó."
+  },
+  {
+   "id": "D0002",
+   "name": "El portón no llega al final de carrera de cerrado",
+   "category": "process",
+   "severity": "warning",
+   "kind": "noResponse",
+   "enabled": true,
+   "forMs": 0,
+   "clearForMs": 0,
+   "vars": [],
+   "enable": "",
+   "evidence": [
+    {
+     "label": "Orden cerrar",
+     "expr": "CERRAR"
+    },
+    {
+     "label": "FC cerrado",
+     "expr": "FC_CERRADO"
+    }
+   ],
+   "causes": [
+    "Obstáculo o trabamiento mecánico",
+    "Final de carrera desajustado"
+   ],
+   "checks": [
+    "Inspeccionar el recorrido del portón"
+   ],
+   "kb": [
+    "process.limit_switch"
+   ],
+   "when": "CERRAR",
+   "expect": "FC_CERRADO",
+   "withinMs": 15000,
+   "expected": "Dentro de 15 s de ordenar el cierre se activa el final de carrera de cerrado.",
+   "detected": "Se ordenó cerrar y el final de carrera de cerrado no se activó."
+  },
+  {
+   "id": "D0003",
+   "name": "Finales de carrera contradictorios",
+   "category": "process",
+   "severity": "critical",
+   "kind": "cond",
+   "enabled": true,
+   "forMs": 500,
+   "clearForMs": 500,
+   "vars": [],
+   "enable": "",
+   "evidence": [
+    {
+     "label": "FC abierto",
+     "expr": "FC_ABIERTO"
+    },
+    {
+     "label": "FC cerrado",
+     "expr": "FC_CERRADO"
+    }
+   ],
+   "causes": [
+    "Un final de carrera en cortocircuito",
+    "Cableado cruzado"
+   ],
+   "checks": [
+    "Medir cada final de carrera por separado"
+   ],
+   "kb": [
+    "process.sensor_conflict"
+   ],
+   "when": "FC_ABIERTO && FC_CERRADO",
+   "expected": "El portón no puede estar abierto y cerrado a la vez.",
+   "detected": "Los dos finales de carrera están activos."
+  },
+  {
+   "id": "D0004",
+   "name": "Órdenes de abrir y cerrar simultáneas",
+   "category": "process",
+   "severity": "warning",
+   "kind": "cond",
+   "enabled": true,
+   "forMs": 300,
+   "clearForMs": 300,
+   "vars": [],
+   "enable": "",
+   "evidence": [
+    {
+     "label": "Abrir",
+     "expr": "ABRIR"
+    },
+    {
+     "label": "Cerrar",
+     "expr": "CERRAR"
+    }
+   ],
+   "causes": [
+    "Dos pulsadores o dos bloques de salida activan órdenes contrarias"
+   ],
+   "checks": [
+    "Revisar el enclavamiento entre ABRIR y CERRAR en el programa"
+   ],
+   "kb": [
+    "logic.multi_writer"
+   ],
+   "when": "ABRIR && CERRAR",
+   "expected": "Solo una orden de movimiento a la vez.",
+   "detected": "Las dos órdenes están activas."
+  }
+ ],
+ "builtinDisabled": []
+}

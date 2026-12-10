@@ -1,0 +1,111 @@
+{
+ "version": 1,
+ "kind": "plc-core-mde.diag.rules",
+ "rules": [
+  {
+   "id": "D0001",
+   "name": "TAG con calidad dudosa con el enlace sano",
+   "category": "data",
+   "severity": "warning",
+   "kind": "cond",
+   "enabled": true,
+   "forMs": 5000,
+   "clearForMs": 2000,
+   "vars": [],
+   "enable": "",
+   "evidence": [
+    {
+     "label": "Calidad de NIVEL",
+     "expr": "NIVEL.q"
+    },
+    {
+     "label": "Estado del enlace",
+     "expr": "SYS_LINK"
+    }
+   ],
+   "causes": [
+    "Referencia del TAG inválida",
+    "PLC en STOP o scan congelado"
+   ],
+   "checks": [
+    "Revisar la referencia del TAG",
+    "Verificar RUN/STOP"
+   ],
+   "kb": [
+    "data.tag_invalid"
+   ],
+   "when": "SYS_LINK == 'ok' && !NIVEL.ok",
+   "expected": "El TAG NIVEL llega con calidad GOOD si el enlace está sano.",
+   "detected": "El enlace está sano pero NIVEL no tiene calidad GOOD."
+  },
+  {
+   "id": "D0002",
+   "name": "Enlace inestable",
+   "category": "comms",
+   "severity": "warning",
+   "kind": "recurrence",
+   "enabled": true,
+   "forMs": 0,
+   "clearForMs": 0,
+   "vars": [],
+   "enable": "",
+   "evidence": [
+    {
+     "label": "Estado del enlace",
+     "expr": "SYS_LINK"
+    }
+   ],
+   "causes": [
+    "Señal Wi-Fi débil",
+    "Fuente de alimentación del ESP32 inestable"
+   ],
+   "checks": [
+    "Acercar el equipo al punto de acceso",
+    "Probar otra fuente de 5 V"
+   ],
+   "kb": [
+    "comms.link_lost"
+   ],
+   "when": "SYS_LINK == 'lost'",
+   "count": 3,
+   "withinMs": 600000,
+   "expected": "El enlace no se pierde más de 2 veces cada 10 minutos.",
+   "detected": "El enlace se perdió 3 o más veces en 10 minutos."
+  },
+  {
+   "id": "D0003",
+   "name": "Temperatura congelada con el PLC en RUN",
+   "category": "process",
+   "severity": "info",
+   "kind": "noChange",
+   "enabled": true,
+   "forMs": 0,
+   "clearForMs": 0,
+   "vars": [],
+   "enable": "",
+   "evidence": [
+    {
+     "label": "Temperatura",
+     "expr": "TEMPERATURA"
+    }
+   ],
+   "causes": [
+    "Proceso realmente estable",
+    "Sensor desconectado o trabado en un valor"
+   ],
+   "checks": [
+    "Comparar con otra medición independiente"
+   ],
+   "kb": [
+    "process.level_stuck"
+   ],
+   "when": "SYS_RUN == 1",
+   "expect": "TEMPERATURA",
+   "minDelta": 0.01,
+   "withinMs": 600000,
+   "expected": "La temperatura muestra al menos pequeñas variaciones.",
+   "detected": "La temperatura no cambió en 10 minutos con el PLC en RUN."
+  }
+ ],
+ "builtinDisabled": []
+}

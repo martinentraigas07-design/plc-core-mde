@@ -1,0 +1,10 @@
+node_modules/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+__pycache__/
+tests/browser/__pycache__/
+/tmp/
+# Los ZIP de entrega y las capturas de trabajo no van al repositorio
+*.zip

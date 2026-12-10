@@ -3,7 +3,7 @@
 // el interceptor del simulador sobre un localStorage en memoria. Sirve para t_ui, t_e4_compat y t_e4_protect.
 const path=require('path');
 const R=process.env.REPO||path.resolve(__dirname,'..');
-const {JSDOM,VirtualConsole}=require(process.env.JSDOM_PATH||(require('fs').existsSync(__dirname+'/node_modules/jsdom')?__dirname+'/node_modules/jsdom':'/tmp/jsd/node_modules/jsdom'));
+const {JSDOM,VirtualConsole}=require('./lib/jsdom');
 function mkStore(init,log){ const m=Object.assign({},init||{}); return {getItem:k=>(k in m?m[k]:null),setItem:(k,v)=>{m[k]=String(v);log&&log.push(k);},removeItem:k=>{delete m[k];},clear:()=>{},key:()=>null,get length(){return Object.keys(m).length;},_m:m}; }
 // opts: {ls:{plc_program:'...'}, ss:{ld_pro_v2:'...'}}  (valores ya serializados)
 function boot(opts){

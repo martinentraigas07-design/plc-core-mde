@@ -1,0 +1,369 @@
+{
+ "throttle": 12.0,
+ "ejemplos": {
+  "tanque": {
+   "velocidades": {
+    "1": {
+     "efectiva": 0.97,
+     "ciclo_medio_ms": 0.354,
+     "peor_tick_ms": 18.3,
+     "descartados": 0
+    },
+    "10": {
+     "efectiva": 10,
+     "ciclo_medio_ms": 0.305,
+     "peor_tick_ms": 38.4,
+     "descartados": 0
+    },
+    "100": {
+     "efectiva": 35.64,
+     "ciclo_medio_ms": 0.387,
+     "peor_tick_ms": 69,
+     "descartados": 25871
+    }
+   },
+   "modelo_1000_pasos_afterScan_ms": 11.3,
+   "diag": {
+    "evals": 530,
+    "skipped": 2120,
+    "activations": 1,
+    "lastEvalCostMs": 0,
+    "maxEvalCostMs": 0,
+    "rules": 5,
+    "active": 1,
+    "history": 0,
+    "findings": 0,
+    "evalEveryMs": 500
+   },
+   "hist": {
+    "persist": "persistent",
+    "persistError": "",
+    "role": "writer",
+    "series": 2,
+    "samplesInMemory": 582,
+    "estimatedBytes": 27936,
+    "sampledThisSession": 582,
+    "written": 443,
+    "pendingWrite": 47,
+    "flushes": 16,
+    "droppedMemory": 0,
+    "pruned": 0,
+    "gaps": 0,
+    "clockJumps": 0,
+    "clockSkewMs": 0,
+    "quotaFull": false,
+    "lastError": "",
+    "sessionStart": 1796864465643,
+    "cfg": {
+     "intervalMs": 1000,
+     "deadband": 0,
+     "heartbeatMs": 30000,
+     "maxAgeMs": 86400000,
+     "maxPerSeries": 20000,
+     "maxTotal": 150000,
+     "maxEvents": 5000,
+     "flushMs": 5000,
+     "flushN": 400
+    },
+    "acquisition": "navegador (solo con la página abierta)"
+   },
+   "heap_MB": 9.9,
+   "clic_ms": 19.3
+  },
+  "porton": {
+   "velocidades": {
+    "1": {
+     "efectiva": 1,
+     "ciclo_medio_ms": 0.79,
+     "peor_tick_ms": 69,
+     "descartados": 0
+    },
+    "10": {
+     "efectiva": 10,
+     "ciclo_medio_ms": 0.231,
+     "peor_tick_ms": 69,
+     "descartados": 0
+    },
+    "100": {
+     "efectiva": 51.09,
+     "ciclo_medio_ms": 0.175,
+     "peor_tick_ms": 81.4,
+     "descartados": 24068
+    }
+   },
+   "modelo_1000_pasos_afterScan_ms": 24.7,
+   "diag": {
+    "evals": 1123,
+    "skipped": 4492,
+    "activations": 1,
+    "lastEvalCostMs": 0,
+    "maxEvalCostMs": 0,
+    "rules": 4,
+    "active": 0,
+    "history": 1,
+    "findings": 0,
+    "evalEveryMs": 500
+   },
+   "hist": {
+    "persist": "persistent",
+    "persistError": "",
+    "role": "writer",
+    "series": 3,
+    "samplesInMemory": 709,
+    "estimatedBytes": 34032,
+    "sampledThisSession": 762,
+    "written": 729,
+    "pendingWrite": 33,
+    "flushes": 32,
+    "droppedMemory": 0,
+    "pruned": 0,
+    "gaps": 0,
+    "clockJumps": 0,
+    "clockSkewMs": 0,
+    "quotaFull": false,
+    "lastError": "",
+    "sessionStart": 1796864465643,
+    "cfg": {
+     "intervalMs": 1000,
+     "deadband": 0,
+     "heartbeatMs": 30000,
+     "maxAgeMs": 86400000,
+     "maxPerSeries": 20000,
+     "maxTotal": 150000,
+     "maxEvents": 5000,
+     "flushMs": 5000,
+     "flushN": 400
+    },
+    "acquisition": "navegador (solo con la página abierta)"
+   },
+   "heap_MB": 10.8,
+   "clic_ms": 18.8
+  },
+  "cinta": {
+   "velocidades": {
+    "1": {
+     "efectiva": 0.93,
+     "ciclo_medio_ms": 0.524,
+     "peor_tick_ms": 81.4,
+     "descartados": 0
+    },
+    "10": {
+     "efectiva": 9.86,
+     "ciclo_medio_ms": 0.278,
+     "peor_tick_ms": 81.4,
+     "descartados": 4
+    },
+    "100": {
+     "efectiva": 39.88,
+     "ciclo_medio_ms": 0.179,
+     "peor_tick_ms": 81.4,
+     "descartados": 24411
+    }
+   },
+   "modelo_1000_pasos_afterScan_ms": 2.6,
+   "diag": {
+    "evals": 1692,
+    "skipped": 6772,
+    "activations": 1,
+    "lastEvalCostMs": 0,
+    "maxEvalCostMs": 0,
+    "rules": 3,
+    "active": 0,
+    "history": 1,
+    "findings": 0,
+    "evalEveryMs": 500
+   },
+   "hist": {
+    "persist": "persistent",
+    "persistError": "",
+    "role": "writer",
+    "series": 2,
+    "samplesInMemory": 187,
+    "estimatedBytes": 8976,
+    "sampledThisSession": 889,
+    "written": 872,
+    "pendingWrite": 17,
+    "flushes": 49,
+    "droppedMemory": 0,
+    "pruned": 0,
+    "gaps": 0,
+    "clockJumps": 0,
+    "clockSkewMs": 0,
+    "quotaFull": false,
+    "lastError": "",
+    "sessionStart": 1796864465643,
+    "cfg": {
+     "intervalMs": 1000,
+     "deadband": 0,
+     "heartbeatMs": 30000,
+     "maxAgeMs": 86400000,
+     "maxPerSeries": 20000,
+     "maxTotal": 150000,
+     "maxEvents": 5000,
+     "flushMs": 5000,
+     "flushN": 400
+    },
+    "acquisition": "navegador (solo con la página abierta)"
+   },
+   "heap_MB": 8.7,
+   "clic_ms": 29.7
+  },
+  "semaforo": {
+   "velocidades": {
+    "1": {
+     "efectiva": 1,
+     "ciclo_medio_ms": 0.561,
+     "peor_tick_ms": 81.4,
+     "descartados": 0
+    },
+    "10": {
+     "efectiva": 9.86,
+     "ciclo_medio_ms": 0.227,
+     "peor_tick_ms": 81.4,
+     "descartados": 0
+    },
+    "100": {
+     "efectiva": 70.38,
+     "ciclo_medio_ms": 0.156,
+     "peor_tick_ms": 81.4,
+     "descartados": 22333
+    }
+   },
+   "modelo_1000_pasos_afterScan_ms": 11.1,
+   "diag": {
+    "evals": 2324,
+    "skipped": 9303,
+    "activations": 1,
+    "lastEvalCostMs": 0,
+    "maxEvalCostMs": 0,
+    "rules": 3,
+    "active": 0,
+    "history": 1,
+    "findings": 0,
+    "evalEveryMs": 500
+   },
+   "hist": {
+    "persist": "persistent",
+    "persistError": "",
+    "role": "writer",
+    "series": 2,
+    "samplesInMemory": 735,
+    "estimatedBytes": 35280,
+    "sampledThisSession": 1507,
+    "written": 1381,
+    "pendingWrite": 21,
+    "flushes": 65,
+    "droppedMemory": 0,
+    "pruned": 0,
+    "gaps": 0,
+    "clockJumps": 0,
+    "clockSkewMs": 0,
+    "quotaFull": false,
+    "lastError": "",
+    "sessionStart": 1796864465643,
+    "cfg": {
+     "intervalMs": 1000,
+     "deadband": 0,
+     "heartbeatMs": 30000,
+     "maxAgeMs": 86400000,
+     "maxPerSeries": 20000,
+     "maxTotal": 150000,
+     "maxEvents": 5000,
+     "flushMs": 5000,
+     "flushN": 400
+    },
+    "acquisition": "navegador (solo con la página abierta)"
+   },
+   "heap_MB": 11.6,
+   "clic_ms": 13.2
+  },
+  "maquina": {
+   "velocidades": {
+    "1": {
+     "efectiva": 1,
+     "ciclo_medio_ms": 0.306,
+     "peor_tick_ms": 81.4,
+     "descartados": 0
+    },
+    "10": {
+     "efectiva": 10,
+     "ciclo_medio_ms": 0.214,
+     "peor_tick_ms": 81.4,
+     "descartados": 3
+    },
+    "100": {
+     "efectiva": 41.38,
+     "ciclo_medio_ms": 0.159,
+     "peor_tick_ms": 81.4,
+     "descartados": 22711
+    }
+   },
+   "modelo_1000_pasos_afterScan_ms": 21.2,
+   "diag": {
+    "evals": 2950,
+    "skipped": 11809,
+    "activations": 1,
+    "lastEvalCostMs": 0,
+    "maxEvalCostMs": 0,
+    "rules": 3,
+    "active": 0,
+    "history": 1,
+    "findings": 0,
+    "evalEveryMs": 500
+   },
+   "hist": {
+    "persist": "persistent",
+    "persistError": "",
+    "role": "writer",
+    "series": 2,
+    "samplesInMemory": 683,
+    "estimatedBytes": 32784,
+    "sampledThisSession": 2190,
+    "written": 2074,
+    "pendingWrite": 3,
+    "flushes": 82,
+    "droppedMemory": 0,
+    "pruned": 0,
+    "gaps": 0,
+    "clockJumps": 0,
+    "clockSkewMs": 0,
+    "quotaFull": false,
+    "lastError": "",
+    "sessionStart": 1796864465643,
+    "cfg": {
+     "intervalMs": 1000,
+     "deadband": 0,
+     "heartbeatMs": 30000,
+     "maxAgeMs": 86400000,
+     "maxPerSeries": 20000,
+     "maxTotal": 150000,
+     "maxEvents": 5000,
+     "flushMs": 5000,
+     "flushN": 400
+    },
+    "acquisition": "navegador (solo con la página abierta)"
+   },
+   "heap_MB": 14.3,
+   "clic_ms": 13.9
+  }
+ },
+ "navegador": "153.0.8010.12",
+ "equipo": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "nucleos": 2,
+  "ram_MB": 8023,
+  "so": "Linux-6.18.44-fc-v1478-x86_64-with-glibc2.39"
+ },
+ "sesion_larga": {
+  "virtual_min": 60.9,
+  "real_s": 78.0,
+  "heap_inicio_MB": 14.8,
+  "heap_fin_MB": 15.9,
+  "efectiva": 62.83,
+  "errores_numericos": 0
+ },
+ "indexeddb": {
+  "escribir_200_ms": 131.1,
+  "leer_200_ms": 14.2
+ }
+}

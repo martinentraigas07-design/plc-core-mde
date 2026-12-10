@@ -203,13 +203,14 @@ function simPanelRefresh() {
   SimState.inputs.forEach((val, i) => {
     const btn = document.getElementById(`sim-in-${i}`);
     const led = document.getElementById(`sim-led-in${i}`);
-    if (btn) btn.className = 'sim-input-btn ' + (val ? 'on' : 'off');
+    if (btn) { btn.className = 'sim-input-btn ' + (val ? 'on' : 'off'); const own = _simOwned('X' + (i + 1)); btn.title = own ? 'Controlada por el modelo de proceso (origen: MODELO). Detenga el modelo para usarla a mano.' : ''; btn.setAttribute('data-origin', own ? 'modelo' : 'manual'); btn.setAttribute('aria-disabled', own ? 'true' : 'false'); }
     if (led) led.className = 'sim-led ' + (val ? 'on' : '');
   });
 
   // ── Analógico ────────────────────────────────────────────────
   const aiVal = document.getElementById('sim-ai-val');
-  if (aiVal) aiVal.textContent = SimState.analog[0] ?? 0;
+  if (aiVal) { aiVal.textContent = SimState.analog[0] ?? 0; aiVal.setAttribute('data-origin', _simOwned('AI0') ? 'modelo' : 'manual'); aiVal.title = _simOwned('AI0') ? 'Controlada por el modelo de proceso (origen: MODELO)' : ''; }
+  const aiSl = document.getElementById('sim-ai-0'); if (aiSl) { const o = _simOwned('AI0'); aiSl.disabled = o; if (o) aiSl.value = SimState.analog[0] ?? 0; }
 
   // ── Salidas digitales ────────────────────────────────────────
   SimState.outputs.forEach((val, i) => {
@@ -274,7 +275,7 @@ function _refreshTimers() {
     if (!q) return;
 
     const elapsed = n.timerRunning
-      ? Math.round(performance.now() - n.timerStart)
+      ? Math.round((window.SimSingle ? window.SimSingle.now() : performance.now()) - n.timerStart)
       : 0;
     const pct = n.preset > 0 ? Math.min(100, elapsed / n.preset * 100) : 0;
 
@@ -331,7 +332,9 @@ function _refreshCounters() {
 // =============================================================
 
 // Toggle permanente (click)
+function _simOwned(dst) { return !!(SimState.inputOwner && SimState.inputOwner[dst]); }   // E9.5-C: entrada gobernada por el modelo de proceso
 function simToggleInput(n) {
+  if (_simOwned('X' + (n + 1))) { simPanelRefresh(); return; }
   SimState.inputs[n] = !SimState.inputs[n];
   simPanelRefresh();
 }
@@ -344,6 +347,7 @@ function simPressInput(n, pressed) {
   if (pressed) {
     _pressTimers[n] = setTimeout(() => {
       // Activación momentánea
+      if (_simOwned('X' + (n + 1))) { _pressTimers[n] = null; return; }
       SimState.inputs[n] = true;
       simPanelRefresh();
       _pressTimers[n] = null;
@@ -356,6 +360,7 @@ function simPressInput(n, pressed) {
       // toggle lo maneja onclick, no hacer nada aquí
     } else {
       // Fue un press largo → soltar
+      if (_simOwned('X' + (n + 1))) return;
       SimState.inputs[n] = false;
       simPanelRefresh();
     }
@@ -363,6 +368,7 @@ function simPressInput(n, pressed) {
 }
 
 function simSetAnalog(n, val) {
+  if (_simOwned('AI' + n)) { simPanelRefresh(); return; }
   SimState.analog[n] = val;
   simPanelRefresh();
 }
@@ -400,13 +406,25 @@ function _makeSimPanelDraggable() {
 function _makeSimPanelCollapsible() {
   const btn  = document.getElementById('sim-collapse-btn');
   const body = document.getElementById('sim-panel-body');
-  if (!btn || !body) return;
-  let collapsed = false;
-  btn.addEventListener('click', () => {
-    collapsed = !collapsed;
+  const panel = document.getElementById('sim-panel');
+  if (!btn || !body || !panel) return;
+  /* E9.6: el panel flotante ya no tapa las páginas de trabajo por defecto. Política de arranque (el usuario puede cambiarla; se recuerda en la sesión):
+     expandido solo en Inicio/FBD/Ladder con ventana ancha (≥ 1200 px); plegado en SCADA, Monitor, Manual, Acerca de y en pantallas angostas. */
+  const page = (location.pathname.split('/').pop() || 'index.html');
+  const wide = (window.innerWidth || 0) >= 1200, wanted = /^(index|program|ladder)\.html$/.test(page) && wide;
+  let saved = null; try { saved = sessionStorage.getItem('plc-core-mde.simpanel.collapsed'); } catch (e) { saved = null; }
+  let collapsed = saved === '1' ? true : saved === '0' ? false : !wanted;
+  function apply(persist) {
     body.style.display = collapsed ? 'none' : '';
-    btn.textContent    = collapsed ? '▼' : '▲';
-  });
+    btn.textContent = collapsed ? '▼' : '▲'; btn.title = collapsed ? 'Expandir el panel de E/S' : 'Plegar el panel de E/S';
+    btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true'); btn.setAttribute('aria-label', btn.title);
+    panel.classList.toggle('sim-collapsed', collapsed);
+    if (persist) { try { sessionStorage.setItem('plc-core-mde.simpanel.collapsed', collapsed ? '1' : '0'); } catch (e) { /* sin almacenamiento */ } }
+  }
+  btn.addEventListener('click', () => { collapsed = !collapsed; apply(true); });
+  window.simPanelToggle = function () { collapsed = !collapsed; apply(true); return !collapsed; };
+  window.simPanelIsOpen = function () { return !collapsed; };
+  apply(false);
 }
 
 // =============================================================
@@ -422,6 +440,9 @@ function _injectSimStyles() {
       50%      { opacity:.5; transform:scale(1.4); }
     }
 
+    #sim-panel.sim-collapsed { width: auto; min-width: 150px; }
+    #sim-panel-body { max-height: calc(100vh - 120px); overflow: auto; }
+    @media (max-width: 600px) { #sim-panel { right: 8px; bottom: 8px; } }
     #sim-panel {
       position: fixed;
       bottom: 16px;

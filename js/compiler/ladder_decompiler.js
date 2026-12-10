@@ -59,6 +59,9 @@
   // BLINK, SCALE/PWM, reset de CTU, carga de CTD y Q de bloques reutilizable)
   var NODE_LEVEL = {
     input1: 1, input2: 1,
+    vcmd1: 1, vcmd2: 1, vcmd3: 1, vcmd4: 1, vcmd5: 1, vcmd6: 1, vcmd7: 1, vcmd8: 1,
+    vcmd9: 1, vcmd10: 1, vcmd11: 1, vcmd12: 1, vcmd13: 1, vcmd14: 1, vcmd15: 1, vcmd16: 1,
+    vset1: 1, vset2: 1, vset3: 1, vset4: 1, vset5: 1, vset6: 1, vset7: 1, vset8: 1,
     output1: 1, output2: 1, output3: 1, output4: 1,
     and: 1, or: 1, not: 1,
     r_trig: 1, f_trig: 1,
@@ -114,7 +117,7 @@
       if (nodeReport[nd.id]) { nodeReport[nd.id].level = 3; nodeReport[nd.id].reason = msg; }
     }
     function src(k) { return (k !== null && k !== undefined && k >= 0 && k < nodes.length) ? nodes[k] : null; }
-    function isNum(n) { return n && (n.type === 'analog1' || n.type === 'scale'); }
+    function isNum(n) { return n && (n.type === 'analog1' || n.type === 'scale' || /^vset[1-8]$/.test(n.type)); }
 
     nodes.forEach(function (nd) {
       var lvl = NODE_LEVEL[nd.type];
@@ -141,12 +144,12 @@
       if ((nd.type === 'or' || nd.type === 'xor') && !a && !b) bad(nd, nd.type.toUpperCase() + ' without inputs');
       if ((nd.type === 'r_trig' || nd.type === 'f_trig') && !a) bad(nd, 'edge detector without input');
       if (nd.type === 'cmp') {
-        if (!isNum(a)) bad(nd, 'CMP input 1 must come from AI1 or SCALE (a boolean source is not expressible)');
+        if (!isNum(a)) bad(nd, 'CMP input 1 must come from AI1, VSn or SCALE (a boolean source is not expressible)');
         if (nd.in2 !== null && nd.in2 !== undefined && nd.in2 >= 0 && !isNum(b))
-          bad(nd, 'CMP input 2 must come from AI1 or SCALE');
+          bad(nd, 'CMP input 2 must come from AI1, VSn or SCALE');
         if (['>', '<', '>=', '<=', '==', '!='].indexOf(nd.op || '>') < 0) bad(nd, 'CMP operator not valid: ' + nd.op);
       }
-      if (nd.type === 'scale' && !isNum(a)) bad(nd, 'SCALE input must come from AI1 or another SCALE');
+      if (nd.type === 'scale' && !isNum(a)) bad(nd, 'SCALE input must come from AI1, VSn or another SCALE');
       if (nd.type === 'pwm') {
         if (!a) bad(nd, 'PWM without input (fixed duty) has no Ladder element');
         var o = nd.outIdx | 0;
@@ -334,6 +337,7 @@
     if (nd.address) return nd.address.area + nd.address.index;
     if (nd.type === 'input1') return 'X0';
     if (nd.type === 'input2') return 'X1';
+    if (/^vcmd([1-9]|1[0-6])$/.test(nd.type)) return 'V' + (parseInt(nd.type.slice(4), 10) - 1);
     return 'X0';
   }
 
@@ -586,6 +590,7 @@
         case 'output1': return 'Y0'; case 'output2': return 'Y1';
         case 'output3': return 'Y2'; case 'output4': return 'Y3';
       }
+      if (/^vcmd([1-9]|1[0-6])$/.test(nd.type)) return 'V' + (parseInt(nd.type.slice(4), 10) - 1);
       return null;
     }
 
@@ -593,6 +598,7 @@
     var numName = {}, scaleCount = 0;
     nodes.forEach(function (nd, i) {
       if (nd.type === 'analog1') numName[i] = 'AI1';
+      else if (/^vset[1-8]$/.test(nd.type)) numName[i] = 'VS' + (parseInt(nd.type.slice(4), 10) - 1);
       else if (nd.type === 'scale') numName[i] = 'S' + (scaleCount++);
     });
 
@@ -728,7 +734,7 @@
 
       if (t === 'pwm') {
         var o = nd.outIdx | 0;
-        if (isIdx(nd.in1) && (nodes[nd.in1].type === 'analog1' || nodes[nd.in1].type === 'scale')) {
+        if (isIdx(nd.in1) && (nodes[nd.in1].type === 'analog1' || nodes[nd.in1].type === 'scale' || /^vset[1-8]$/.test(nodes[nd.in1].type))) {
           rungs.push({ id: 'dc_' + (rungCount++), kind: 'NUM', comment: 'PWM' + (o + 1), paths: [], outputs: [],
                        chain: [{ fn: 'PWM', out: o, src: numName[nd.in1] }] });
         } else if (isIdx(nd.in1)) {

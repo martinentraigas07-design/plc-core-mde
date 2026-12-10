@@ -3,13 +3,13 @@
 // ESP32 simulado a nivel HTTP (esp_mock.js, con las respuestas del firmware) y ejecución del programa guardado en el firmware real compilado en el host.
 // NO prueba el ESP32 físico (SPIFFS, WiFi, WebServer reales): ver docs/Checklist_servidor_embebido.md.
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
-const R = path.resolve(__dirname, '..'), D = path.join(R, 'firmware', 'data');
-const { JSDOM, VirtualConsole } = require(process.env.JSDOM_PATH || (fs.existsSync(__dirname + '/node_modules/jsdom') ? __dirname + '/node_modules/jsdom' : '/tmp/jsd/node_modules/jsdom'));
+const R = path.resolve(__dirname, '..'), WD = require('../tools/webdist'), RD = WD.REAL, D = WD.mirror();   // RD = firmware/data real (NAME.gz); D = copia lógica descomprimida
+const { JSDOM, VirtualConsole } = require('./lib/jsdom');
 const H = require('./harness'); const { check, program, runFirmware } = H;
 const { mkEsp } = require('./esp_mock');
 const tick = ms => new Promise(r => setTimeout(r, ms || 50));
 const rd = f => fs.readFileSync(path.join(D, f), 'utf8');
-const files = fs.readdirSync(D);
+const files = WD.listLogical(), stored = WD.storedNames();   // nombres lógicos / nombres almacenados en SPIFFS
 
 // ───────── A. Estático ─────────
 const b = spawnSync('node', [path.join(R, 'tools/build_web.js'), '--check'], { encoding: 'utf8' });
@@ -18,9 +18,9 @@ const PAGES = ['index.html', 'program.html', 'ladder.html', 'monitor.html', 'man
 const NEED = [...PAGES, 'style.css', 'drawflow.min.js', 'drawflow.min.css', 'editor.js', 'plc_api.js', 'plc_api_esp.js', 'compiler.js', 'symbol_table.js',
   'ladder_ast.js', 'ladder_program.js', 'ladder_decompiler.js', 'ir_check.js', 'memory_panel.js', 'LICENSE.txt'];
 check('A2 están todos los recursos necesarios para FBD, Ladder, monitor, manual', NEED.every(f => files.includes(f)), NEED.filter(f => !files.includes(f)).join(','));
-const long = files.filter(f => ('/' + f).length > 31);
+const long = stored.filter(f => ('/' + f).length > 31);
 check('A3 todos los nombres entran en SPIFFS (≤ 31 caracteres con "/")', long.length === 0, long.join(','));
-check('A4 sin subdirectorios (SPIFFS es plano)', files.every(f => fs.statSync(path.join(D, f)).isFile()));
+check('A4 sin subdirectorios (SPIFFS es plano)', stored.every(f => fs.statSync(path.join(RD, f)).isFile()));
 const localRef = u => u && !/^(https?:|mailto:|data:|javascript:|#|\/\/|\/)/.test(u);
 let broken = [], sim = [], ext = [];
 for (const f of files.filter(x => /\.(html|css|js)$/.test(x))) {
@@ -56,11 +56,15 @@ const memUsers = [...(used.get('/api/memory') || [])];
 check('A9 /api/memory solo aparece en plc_api.js (y el adaptador lo sustituye)', memUsers.every(f => f === 'plc_api.js') && rd('plc_api_esp.js').includes('Api.getMemory'), memUsers.join(','));
 check('A10 el firmware sirve cualquier archivo de SPIFFS (handleNotFound→handleFile) e index por defecto', /handleNotFound[\s\S]{0,200}handleFile\(server\.uri\(\)\)/.test(ino) && /path \+= "index\.html"/.test(ino));
 // tamaño
-const sizes = files.map(f => [f, fs.statSync(path.join(D, f)).size]); const total = sizes.reduce((a, [, s]) => a + s, 0);
+// E9.2-B: se distinguen tamaño de FUENTES (descomprimido), tamaño DISTRIBUIDO (lo que va a SPIFFS, con .gz) e imagen SPIFFS ESTIMADA (no medida)
+const sizes = stored.map(f => [f, fs.statSync(path.join(RD, f)).size]); const total = sizes.reduce((a, [, s]) => a + s, 0);
+const srcTotal = files.reduce((a, f) => a + fs.statSync(path.join(D, f)).size, 0); const SB = require('../tools/storage_budget').compute();
 const info = JSON.parse(rd('build_info.json'));
-check('A11 tamaño total ≤ 1 MB y estimación SPIFFS ≤ 70 % de la partición por defecto (1.507.328 B)', total <= 1000000 && info.estimatedSpiffsBytes <= 0.7 * 1507328, `${total} B; estimado SPIFFS ${info.estimatedSpiffsBytes} B`);
-const reserve = 1507328 - info.estimatedSpiffsBytes;
-check('A12 queda espacio para guardar programas (≥ 2 × 80 KB: archivo + .tmp transaccional)', reserve >= 2 * 80 * 1024, `libre estimado ${reserve} B`);
+const biSize = fs.statSync(path.join(D, 'build_info.json')).size;
+check('A11 tamaño DISTRIBUIDO ≤ 1 MB y estimación SPIFFS ≤ 70 % de la partición por defecto (1.441.792 B); fuentes informadas aparte, sin recortar funciones; el manifiesto coincide con lo medido', total - biSize <= 1000000 && info.estimatedSpiffsBytes <= 0.7 * 1441792 && info.distributedBytes === total - biSize && info.sourceBytes === srcTotal - biSize, `fuentes ${srcTotal - biSize} B; distribuido ${total - biSize} B; estimado SPIFFS ${info.estimatedSpiffsBytes} B [E]`);
+const reserve = 1441792 - info.estimatedSpiffsBytes;
+check('A12 queda espacio para guardar programas (≥ 2 × 80 KB: archivo + .tmp transaccional) incluso en la partición por defecto', reserve >= 2 * 80 * 1024, `libre estimado ${reserve} B`);
+check('A12b presupuesto E9: web < 40 % de la SPIFFS de 2240 KiB, ≥ 768 KiB útiles al 75 % y reservas (config, programas, HMI, gráficos, temporales) + margen 25 % caben', SB.webPct < 40 && SB.usefulAt75 >= 768 * 1024 && SB.free >= 0, `web ${SB.webPct.toFixed(1)} %; libre tras reservas ${SB.free} B [E]`);
 check('A13 un solo motor: la interfaz embebida no trae otro runtime ni compilador duplicado', files.filter(f => /^compiler\.js$/.test(f)).length === 1 && !files.some(f => /runtime|plc_sim/.test(f)));
 
 // ───────── B. Adaptador ─────────

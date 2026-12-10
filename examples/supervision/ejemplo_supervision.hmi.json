@@ -1,0 +1,100 @@
+{
+ "format": "plc-core-mde.hmi",
+ "version": 1,
+ "name": "Proyecto HMI",
+ "screens": [
+  {
+   "id": "S1",
+   "name": "Pantalla 1",
+   "w": 1280,
+   "h": 720,
+   "bg": "@bg",
+   "theme": "follow",
+   "grid": {
+    "size": 20,
+    "show": true,
+    "snap": true
+   },
+   "layers": [
+    {
+     "id": "L1",
+     "name": "Capa 1",
+     "visible": true,
+     "locked": false
+    }
+   ],
+   "objects": [
+    {
+     "id": "o1",
+     "type": "text",
+     "name": "",
+     "layer": "L1",
+     "x": 340,
+     "y": 20,
+     "w": 160,
+     "h": 32,
+     "rot": 0,
+     "text": "Supervisión del depósito",
+     "fill": "@text",
+     "fs": 22
+    },
+    {
+     "id": "o2",
+     "type": "alarmbar",
+     "name": "",
+     "layer": "L1",
+     "x": 210,
+     "y": 68,
+     "w": 420,
+     "h": 64,
+     "rot": 0,
+     "fill": "@panel",
+     "stroke": "@border",
+     "fc": "@text",
+     "fs": 16
+    },
+    {
+     "id": "o3",
+     "type": "alarmlist",
+     "name": "",
+     "layer": "L1",
+     "x": 90,
+     "y": 190,
+     "w": 600,
+     "h": 260,
+     "rot": 0,
+     "fill": "@panel",
+     "stroke": "@border",
+     "fc": "@text",
+     "fs": 13,
+     "rows": 8,
+     "show": "active"
+    },
+    {
+     "id": "o4",
+     "type": "trend",
+     "name": "",
+     "layer": "L1",
+     "x": 720,
+     "y": 180,
+     "w": 560,
+     "h": 280,
+     "rot": 0,
+     "tlist": "AI0,DI0",
+     "win": 120,
+     "fill": "@panel",
+     "stroke": "@border",
+     "fc": "@text",
+     "ymode": "norm"
+    }
+   ]
+  }
+ ],
+ "components": [],
+ "settings": {
+  "demoTags": []
+ },
+ "tags": [],
+ "start": "S1",
+ "seq": 4
+}

@@ -39,12 +39,14 @@
 // =============================================================
 
 #include "plc_runtime.h"
+#include "scada_cmd.h"
 #include "plc_io.h"
 #include "plc_state.h"
 #include <ArduinoJson.h>
 #include <stdint.h>
 #include <string.h>
 #include <stdlib.h>
+#include "plc_mode.h"
 
 PlcNode nodes[MAX_NODES];
 int nodeCount = 0;
@@ -80,7 +82,7 @@ static int getNodeIndexById(int id)
 
 static bool isNumericSource(int type)
 {
-    return type == NT_ANALOG || type == NT_SCALE;
+    return type == NT_ANALOG || type == NT_SCALE || type == NT_VSET;
 }
 
 // Valor numérico efectivo de un nodo (para CMP): AI1 y SCALE -> intValue,
@@ -104,6 +106,14 @@ static int nodeTypeFromName(const String& name, int* phys)
     if (name == "input1")  { *phys = 0; return NT_INPUT; }
     if (name == "input2")  { *phys = 1; return NT_INPUT; }
     if (name == "analog1") { *phys = 0; return NT_ANALOG; }
+    if ((name.length() == 5 || name.length() == 6) && strncmp(name.c_str(), "vcmd", 4) == 0)
+    {   // vcmd1..vcmd16 (sin ceros a la izquierda)
+        const char* d = name.c_str() + 4; int v = 0;
+        for (const char* q = d; *q; q++) { if (*q < '0' || *q > '9') { v = -1; break; } v = v * 10 + (*q - '0'); }
+        if (v >= 1 && v <= SCADA_VCMD_COUNT && d[0] != '0') { *phys = v - 1; return NT_VCMD; }
+    }
+    if (name.length() == 5 && strncmp(name.c_str(), "vset", 4) == 0 && name[4] >= '1' && name[4] < '1' + SCADA_VSET_COUNT)
+    { *phys = name[4] - '1'; return NT_VSET; }
     if (name == "output1") { *phys = 0; return NT_OUTPUT; }
     if (name == "output2") { *phys = 1; return NT_OUTPUT; }
     if (name == "output3") { *phys = 2; return NT_OUTPUT; }
@@ -583,13 +593,17 @@ void parseProgram(String json)
 // -------------------------------------------------------------
 // plcScan — ciclo PLC (corre en Core 1 cada 10ms)
 // -------------------------------------------------------------
+volatile unsigned long plcScanCount = 0;
+
 void plcScan()
 {
-    if (plcMode != PLC_RUN) return;
+    if (plcModeGet() != PLC_RUN) return;   // E9.1-C: acceso volátil (lo escribe el task de loop)
     if (plcMutex == NULL)   return;
     if (xSemaphoreTake(plcMutex, 0) != pdTRUE) return;
 
     const unsigned long now = millis();
+    plcScanCount++;
+    scadaCmdTick(now);   // E9.1: vence TTL de comandos momentáneos y la concesión SCADA
 
     // =========================================================
     // FASE 1: Leer entradas físicas (instantánea del scan)
@@ -598,6 +612,13 @@ void plcScan()
     {
         if (nodes[i].type == NT_INPUT)
             nodes[i].state = plcReadInput(nodes[i].phys);
+        else if (nodes[i].type == NT_VCMD)
+            nodes[i].state = scadaCmdRead(nodes[i].phys);
+        else if (nodes[i].type == NT_VSET)
+        {
+            nodes[i].intValue = (int)scadaVsetRead(nodes[i].phys);
+            nodes[i].state    = (nodes[i].intValue != 0);
+        }
         else if (nodes[i].type == NT_ANALOG)
         {
             nodes[i].intValue = plcReadAnalog(nodes[i].phys);
@@ -837,6 +858,10 @@ void plcScan()
     // =========================================================
     // FASE 4: Escribir salidas físicas y PWM
     // =========================================================
+    // E9.1-C: si un STOP llegó mientras este scan estaba en curso, NO se escriben salidas (el STOP ya las apagó; si este scan
+    // las re-energizara quedarían encendidas indefinidamente: en STOP el scan no vuelve a tocarlas).
+    // (lectura con acceso volátil: plc_state.h/.cpp son archivos protegidos de la línea base E8 y no se modifican)
+    if (plcModeGet() == PLC_RUN)
     for (int i = 0; i < nodeCount; i++)
     {
         if (nodes[i].type == NT_OUTPUT)
