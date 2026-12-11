@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PLC-CORE-MDE — Acceso</title>
+<script src="simulator/sim_public_entry.js"></script>
 <script src="js/ui/theme.js"></script>
 <script src="js/ui/version.js"></script>
 <link rel="stylesheet" href="style.css">
@@ -44,7 +45,8 @@ footer { padding:8px 18px 14px; font-size:12px; color:var(--text-mid); line-heig
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   function set(id, cls, txt) { var e = $(id); e.className = 'v ' + cls; e.textContent = txt; }
-  function j(u) { return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  var shell = null; try { shell = window.parent !== window && window.parent.__PLC_SHELL; } catch (e) {}
+  function j(u) { return (shell ? shell.fetch : window.fetch.bind(window))(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
   var miss = 0, lastIp = '';
   function poll() {
     Promise.all([j('/api/v1/snapshot'), j('/api/v1/info').catch(function () { return null; }), j('/api/v1/proj/info').catch(function () { return null; }), j('/api/wifi/status').catch(function () { return null; })]).then(function (r) {
@@ -57,7 +59,7 @@ footer { padding:8px 18px 14px; font-size:12px; color:var(--text-mid); line-heig
   }
   poll(); setInterval(poll, 2000);
   var sim = false; try { sim = !!(window.parent !== window && window.parent.__PLC_SHELL); } catch (e) { sim = false; }
-  if (sim) { document.querySelectorAll('a.big').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); window.parent.__PLC_SHELL.go(a.getAttribute('data-go') === 'hmi' ? 'hmi.html' : 'index.html'); }; }); }
+  if (sim) { $('go-cfg').querySelector('h2').textContent = 'Configuración / Ingeniería'; $('c-ip').textContent = 'Simulador web'; document.querySelector('footer').textContent = 'Simulador educativo · Ingeniería sin contraseña · No está conectado a un PLC físico.'; $('go-cfg').querySelector('p').textContent = 'Programa FBD/Ladder, SCADA, TAGs, proyectos y ejemplos. Acceso libre en el simulador.'; document.querySelectorAll('a.big').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); window.parent.__PLC_SHELL.go(a.getAttribute('data-go') === 'hmi' ? 'hmi.html' : 'index.html'); }; }); }
 }());
 </script>
 </body>

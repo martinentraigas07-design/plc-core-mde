@@ -90,7 +90,7 @@ fi
 
 # ── 8. Navegador real (Chromium + Playwright): runtime único (E9.1) + editor HMI (E9.2: mecánica, enlaces/runtime, visual/táctil) ──
 BROWSER=0
-BROWSER_TESTS="t_e9_runtime_unico t_e9_2_editor t_e9_2_runtime t_e9_2_visual t_e9_2b_editor t_e9_2b_ejemplos_visual t_e9_3_sup t_e9_3_visual t_e9_4_coord t_e9_4_visual t_e9_5_fence t_e9_5_proj_ui t_e9_5_integral_ui t_e9_5_process_ui t_e9_6_manager_ui t_e9_6_model_editor_ui t_e9_6_ui_audit t_e9_6_examples_ui t_e10_console t_e10_wizard t_e10_s2_fw t_e10_s2_sim_hmi"
+BROWSER_TESTS="t_e9_runtime_unico t_e9_2_editor t_e9_2_runtime t_e9_2_visual t_e9_2b_editor t_e9_2b_ejemplos_visual t_e9_3_sup t_e9_3_visual t_e9_4_coord t_e9_4_visual t_e9_5_fence t_e9_5_proj_ui t_e9_5_integral_ui t_e9_5_process_ui t_e9_6_manager_ui t_e9_6_model_editor_ui t_e9_6_ui_audit t_e9_6_examples_ui t_e10_console t_e10_wizard t_e10_s2_fw t_e10_s2_sim_hmi t_e10_public_entry"
 if [ "$SKIP_BROWSER" = "1" ]; then echo "navegador real  OMITIDO (SKIP_BROWSER=1): NO se verificaron runtime único ni editor HMI en un navegador real"; BROWSER=skip
 elif command -v python3 >/dev/null 2>&1; then
   # E10-S2: t_e10_s2_fw prueba Chromium REAL contra el FIRMWARE REAL compilado en host (fwserver). Se compila aquí; si no se puede, la batería falla (no se omite).

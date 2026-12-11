@@ -1,6 +1,9 @@
 # CHANGELOG — PLC-CORE-MDE
 
-Versión propuesta: **6.10.0-rc.2 — E10** (candidata; auditoría independiente y cierre técnico). Anterior: 6.10.0-rc.1 — E10 (E10_FINAL); E9.6: 6.9.0-rc.1. **DESARROLLO COMPLETADO; PRUEBAS EN HOST Y NAVEGADOR REALIZADAS; COMPILACIÓN PARA ESP32 Y VALIDACIÓN FÍSICA PENDIENTES.** No se creó ningún tag ni release; no se publicó nada en GitHub.
+Versión propuesta: **6.10.0-rc.2 — E10** (candidata; auditoría independiente y cierre técnico). Anterior: 6.10.0-rc.1 — E10 (E10_FINAL); E9.6: 6.9.0-rc.1. **DESARROLLO COMPLETADO; PRUEBAS EN HOST Y NAVEGADOR REALIZADAS; COMPILACIÓN PARA ESP32 Y VALIDACIÓN FÍSICA PENDIENTES.** Publicado en GitHub Pages como candidato; sin tag ni release.
+
+## [E10 RC2 · Corrección de navegación web]
+- GitHub Pages abre el portal HMI/Configuración dentro del simulador único, incluso desde enlaces directos. La barra global incluye Ejemplos; HMI vuelve al portal; Ingeniería simulada no solicita contraseña. La autenticación del PLC físico permanece intacta. Inicio de Ingeniería: seis tarjetas y controles RUN/STOP separados. Regresión: `tests/browser/t_e10_public_entry.py`.
 
 ## [E10 · Auditoría independiente y cierre — 6.10.0-rc.2 — E10]
 - **Defecto crítico 1 (STOP vs. escritura PWM/digital)**: la comprobación de inhibición y la escritura física (`ledcWrite`/`digitalWrite`) ahora son una sección crítica única bajo un mutex corto `outLock` (`plc_io.cpp`); cada escritor re-comprueba tras escribir y pone a cero lo suyo; `plcStop()` toma el mismo mutex (≤ 20 ms) y confirma explícitamente. Estado tri-valente `os` en el snapshot (0 RUN · 1 STOP confirmado · 2 STOP pendiente); si no se puede confirmar se reintenta desde `loop()` y **no** se declara desenergizado. `DO`/`ef` del SCADA reflejan lo **efectivamente aplicado**. Reproducido primero sobre RC1 (46 fallas) y corregido (84 comprobaciones; ThreadSanitizer limpio con STOP/RUN/recarga concurrentes). Sin cambios de pines, 5 kHz ni 12 bits.

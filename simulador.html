@@ -52,7 +52,9 @@ body { display:flex; flex-direction:column; background:var(--bg); color:var(--te
 <script>
 (function () {
   'use strict';
+  var isPublic = new URLSearchParams(location.search).has('public') || /\.github\.io$/i.test(location.hostname);
   var PAGES = [['index.html', 'Inicio'], ['program.html', 'FBD'], ['ladder.html', 'Ladder'], ['monitor.html', 'Monitor'], ['scada.html', 'SCADA'], ['hmi.html', 'HMI'], ['procesos.html', 'Procesos'], ['manual.html', 'Manual'], ['about.html', 'Acerca de']];
+  if (isPublic) { PAGES[0][1] = 'Configuración'; PAGES.unshift(['portal.html', 'Inicio']); }
   var $ = function (id) { return document.getElementById(id); };
   var frame = $('frame'), msg = $('msg'), nav = $('nav'), started = false;
 
@@ -61,7 +63,7 @@ body { display:flex; flex-direction:column; background:var(--bg); color:var(--te
      El PLC físico no recibe esta excepción (ScadaSim no existe en el firmware). Abrir un proyecto sigue sin ejecutar RUN. */
   ScadaSim.CFG.AUTO_ARM = true; ScadaSim.CFG.COMMANDS_ENABLED = true;
   window.__PLC_SHELL = { version: 1, SimState: SimState, PLC_MODE: PLC_MODE,
-    ScadaSim: ScadaSim, now: function () { return window.SimVClock ? window.SimVClock.base() : performance.now(); }, clock: window.SimVClock || null,
+    publicMode: isPublic, ScadaSim: ScadaSim, now: function () { return window.SimVClock ? window.SimVClock.base() : performance.now(); }, clock: window.SimVClock || null,
     /* E9.6-A: acciones SEPARADAS y explícitas sobre el PLC simulado. loadProgram NO ejecuta; plcRun/plcStop son el RUN/STOP del simulador. */
     loadProgram: function (env) { try { return simLoadNoRun(JSON.stringify(env)); } catch (e) { return false; } },
     irToDrawflow: function (ir) { try { return PlcCompiler.irToDrawflow(ir.program.nodes).drawflow; } catch (e) { return null; } },
@@ -76,6 +78,7 @@ body { display:flex; flex-direction:column; background:var(--bg); color:var(--te
     b.onclick = function () { go(p[0]); };
     nav.appendChild(b);
   });
+  if (isPublic) { var ex = document.createElement('button'); ex.type = 'button'; ex.textContent = 'Ejemplos'; ex.id = 'nav-examples'; ex.onclick = function () { go('scada.html', 'proj'); }; nav.appendChild(ex); }
 
   function valid(name) { return PAGES.some(function (p) { return p[0] === name; }); }
   function go(name, hash) { if (valid(name)) { var cur = current(); if (cur === name && hash) { frame.src = name + '#' + hash; frame.contentWindow.location.reload(); } else frame.src = name + (hash ? '#' + hash : ''); } }     // navegación interna: el runtime NO se toca
@@ -90,7 +93,15 @@ body { display:flex; flex-direction:column; background:var(--bg); color:var(--te
   function paintPanelBtn() { var b = $('sh-panel'); b.hidden = false; b.setAttribute('aria-pressed', (typeof simPanelVisible === 'function' && simPanelVisible()) ? 'true' : 'false'); }
   $('sh-panel').onclick = function () { if (typeof simPanelVisible !== 'function') return; if (simPanelVisible()) simPanelHide(); else simPanelShow(); paintPanelBtn(); };
   window.addEventListener('simpanelchange', paintPanelBtn);
-  frame.addEventListener('load', function () { paintNav(); paintPanelBtn(); });
+  var wasPortal = false;
+  frame.addEventListener('load', function () {
+    if (isPublic && typeof simPanelHide === 'function') {
+      var onPortal = current() === 'portal.html';
+      if (onPortal) simPanelHide(); else if (wasPortal) simPanelShow();
+      wasPortal = onPortal;
+    }
+    paintNav(); paintPanelBtn();
+  });
 
   function paint() {
     var rt = $('rt'), role = window.SimSingle.role;
@@ -106,7 +117,8 @@ body { display:flex; flex-direction:column; background:var(--bg); color:var(--te
     if (started) return; started = true;
     var q = new URLSearchParams(location.search).get('p');
     frame.hidden = false; msg.hidden = true;
-    frame.src = valid(q) ? q : 'index.html';
+    var section = new URLSearchParams(location.search).get('section');
+    frame.src = (valid(q) ? q : (isPublic ? 'portal.html' : 'index.html')) + (section ? '#' + encodeURIComponent(section) : '');
   }
   function stopFrame() { started = false; frame.hidden = true; frame.removeAttribute('src'); }
 

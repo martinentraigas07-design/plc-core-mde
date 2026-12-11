@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PLC-CORE-MDE</title>
+<script src="simulator/sim_public_entry.js"></script>
 <script src="js/ui/theme.js"></script>
 <script src="js/ui/version.js"></script>
 <script src="js/api/plc_auth.js"></script>
@@ -29,6 +30,7 @@
 
   * { margin:0; padding:0; box-sizing:border-box; }
 
+  @media(max-width:480px){.menu-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;}.btn-label{letter-spacing:1px !important;}}
   body {
     background: var(--bg);
     font-family: var(--font-ui);
@@ -37,7 +39,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: safe center;
     overflow-x: hidden;
     overflow-y: auto;
     position: relative;
@@ -103,7 +105,7 @@
     from { filter: drop-shadow(0 0 20px rgba(var(--accent-rgb),0.3)); }
     to   { filter: drop-shadow(0 0 50px rgba(var(--accent-rgb),0.6)) drop-shadow(0 0 80px rgba(var(--accent2-rgb),0.2)); }
   }
-  .logo-wrap img { width:clamp(140px,35vw,210px); height:auto; display:block; }
+  .logo-wrap img { width:clamp(100px,24vw,145px); height:auto; display:block; }
 
   .sys-title {
     font-family: var(--font-head);
@@ -120,13 +122,13 @@
     font-size:11px;
     color: var(--accent2);
     letter-spacing:3px;
-    margin-bottom:clamp(20px,5vw,48px);
+    margin-bottom:16px;
     opacity:0.7;
   }
 
   .menu-grid {
     display:grid;
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap:12px;
     width:min(540px,96vw);
     margin-bottom:28px;
@@ -141,7 +143,7 @@
     flex-direction:column;
     align-items:center;
     gap:10px;
-    padding:22px 16px;
+    padding:14px 10px;
     background: var(--panel);
     border:1px solid var(--border);
     border-top: 2px solid var(--accent2);
@@ -269,16 +271,11 @@
       <div class="btn-label">Manual</div>
       <div class="btn-desc">Ejemplos y bloques</div>
     </a>
-    <a href="#" class="menu-btn" onclick="fetch('/plc/run',{method:'POST',headers:{'X-PLC-Action':'1'}}).then(()=>updateMode()); return false;">
-      <div class="btn-icon">▶</div>
-      <div class="btn-label">RUN</div>
-      <div class="btn-desc">Iniciar ejecución</div>
-    </a>
-    <a href="#" class="menu-btn" onclick="fetch('/plc/stop',{method:'POST',headers:{'X-PLC-Action':'1'}}).then(()=>updateMode()); return false;">
-      <div class="btn-icon">■</div>
-      <div class="btn-label">STOP</div>
-      <div class="btn-desc">Detener PLC</div>
-    </a>
+    <a href="scada.html" class="menu-btn"><div class="btn-icon">▤</div><div class="btn-label">SCADA</div><div class="btn-desc">Diseño y proyectos</div></a>
+  </div>
+  <div style="display:flex;gap:12px;justify-content:center;margin:0 auto 12px">
+    <button class="ctrl-btn" style="padding:8px 24px" onclick="fetch('/plc/run',{method:'POST',headers:{'X-PLC-Action':'1'}}).then(()=>updateMode())">▶ RUN</button>
+    <button class="ctrl-btn" style="padding:8px 24px" onclick="fetch('/plc/stop',{method:'POST',headers:{'X-PLC-Action':'1'}}).then(()=>updateMode())">■ STOP</button>
   </div>
 
   <div class="status-bar">

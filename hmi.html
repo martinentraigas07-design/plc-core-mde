@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="mobile-web-app-capable" content="yes">
 <title>PLC-CORE-MDE — HMI de operación</title>
+<script src="simulator/sim_public_entry.js"></script>
 <script src="js/ui/theme.js"></script>
 <link rel="stylesheet" href="style.css">
 <!-- ══ SIMULADOR PLC-CORE-MDE ══ -->
@@ -230,7 +231,7 @@ body.kiosk [data-save] { display:none; }
     catch (e) { log('no se pudo iniciar la HMI: ' + e.message); $('hmi').textContent = 'No se pudo iniciar la HMI: ' + e.message; }
   }
   $('k-fs').onclick = function () { var d = document, el = d.documentElement; try { if (d.fullscreenElement) d.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen(); } catch (e) { log('pantalla completa no disponible'); } };
-  if (shell) { $('k-cfg').onclick = function (e) { e.preventDefault(); shell.go('index.html'); }; $('k-home').onclick = function (e) { e.preventDefault(); shell.go('index.html'); }; $('k-cfg').textContent = 'Ingeniería'; }
+  if (shell) { $('k-cfg').onclick = function (e) { e.preventDefault(); shell.go('index.html'); }; $('k-home').onclick = function (e) { e.preventDefault(); shell.go(shell.publicMode ? 'portal.html' : 'index.html'); }; $('k-cfg').textContent = 'Ingeniería'; }
   api.info().then(function (info) { paintEnable(info); buildTags(info); mountHmi(); window.__hmi.applyMode('operate'); if (shell) { var pj = window.__hmi.ed.S.project; $('kproj').textContent = 'Proyecto del espacio de trabajo: ' + (pj && pj.name || ''); } else loadProject(); link.start(); log('PLC detectado (API v' + info.api + ')');
                     sup.start().then(function () { if (VC) startVirtualObserver(); else sup.begin();
                       supUi = ScadaSupUi.mount({ root: $('pg-sup'), sup: sup, registry: registry, log: log }); window.__sup = sup; window.__supUi = supUi;
