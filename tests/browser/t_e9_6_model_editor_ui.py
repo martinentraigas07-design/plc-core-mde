@@ -94,4 +94,4 @@ with sync_playwright() as p:
     top("localStorage.setItem('plc-core-mde.theme','dark'); document.documentElement.dataset.theme='dark'; 0"); fr.evaluate("document.documentElement.dataset.theme='dark'; document.documentElement.setAttribute('data-theme','dark')"); pg.wait_for_timeout(300); pg.screenshot(path=os.path.join(CAP, 'editor_modelo_oscuro.png'))
     C('E28 ninguna petición externa ni escritura: todo el editor funciona sin red', not [r for r in reqs if r[0] != 'GET' or not ('127.0.0.1' in r[1] or 'localhost' in r[1] or 'fonts.g' in r[1])], [r for r in reqs if r[0] != 'GET'][:3])
     b.close()
-t.done()
+sys.exit(t.done())

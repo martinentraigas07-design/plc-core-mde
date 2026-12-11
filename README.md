@@ -4,11 +4,11 @@
 
 ---
 
-> ## Versión 6.9.0-rc.1 (candidata a versión final, etapa E9.6)
+> ## Versión 6.10.0-rc.2 — E10 (candidata, etapa E10: HMI/Ingeniería separadas, STOP con PWM, autenticación y WiFi)
 > **El firmware continúa PENDIENTE DE COMPILACIÓN Y VALIDACIÓN EN ESP32 FÍSICO.** Lo verificado se probó en computadora (Node.js, Chromium real y pruebas de host con las fuentes de Arduino-ESP32 2.0.17).
 > PLC-CORE-MDE es **educativo y experimental**: **no es un PLC de seguridad** y no acredita cumplimiento de normas. La red del PLC se considera de confianza (sin HTTPS; PIN y CRC no son autenticación).
 > - Manual integral (28 temas): `docs/manual_integral/Manual_integral_E9_6.html` y `.pdf`.
-> - Primer uso: abrir `simulador.html` → «Primeros pasos» (9 pasos) y galería de 5 ejemplos. No requiere Node.js.
+> - Primer uso: abrir `simulador.html` → «Primeros pasos» (9 pasos) y galería de 6 ejemplos integrales. No requiere Node.js.
 > - Programar un ESP32: `docs/Guia_instalacion_Arduino_IDE_1_8_19.md` (Arduino IDE 1.8.19, esp32 2.0.17, ArduinoJson 6.x).
 > - Cambios: `CHANGELOG.md` · Terceros: `THIRD_PARTY_NOTICES.md` · Seguridad: `SECURITY.md`.
 

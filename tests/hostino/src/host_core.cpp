@@ -19,6 +19,11 @@ static LedcCh g_ledc[16];
 PinState& pin(int p) { std::lock_guard<std::mutex> l(g_pm); return g_pins[p]; }
 void pinsReset() { std::lock_guard<std::mutex> l(g_pm); g_pins.clear(); for (auto& c : g_ledc) c = LedcCh(); }
 LedcCh& ledc(int ch) { return g_ledc[ch & 15]; }
+// lecturas SERIALIZADAS para pruebas con hilos reales (E10-RC2)
+int pinLevelSafe(int p) { std::lock_guard<std::mutex> l(g_pm); return g_pins[p].level; }
+uint32_t pinWritesSafe(int p) { std::lock_guard<std::mutex> l(g_pm); return g_pins[p].writes; }
+uint32_t ledcDutySafe(int ch) { std::lock_guard<std::mutex> l(g_pm); return g_ledc[ch & 15].duty; }
+uint64_t ledcWritesSafe(int ch) { std::lock_guard<std::mutex> l(g_pm); return g_ledc[ch & 15].writes; }
 static uint32_t g_rs = 1;
 void randSeed(uint32_t s) { g_rs = s ? s : 1; }
 static std::string g_serial_out;
@@ -34,16 +39,17 @@ extern "C" void delayMicroseconds(uint32_t us) { g_us_extra += us; }
 extern "C" void yield(void) { clockAdvance(1); }
 extern "C" void pinMode(uint8_t p, uint8_t mode) { PinState& s = pin(p); s.mode = mode; s.modeSet = true; if (mode == INPUT_PULLUP) s.level = 1; }
 extern "C" void digitalWrite(uint8_t p, uint8_t v) {
-    PinState& s = pin(p);
+    if (schedHook) schedHook("digitalWrite");     // E10-RC2: punto de interceptación ANTES de la escritura física (inyección de fallos)
+    std::lock_guard<std::mutex> l(g_pm); PinState& s = g_pins[p];     // E10-RC2: el acceso a los campos del pin simulado se serializa (así TSan solo informa carreras del firmware, no del shim)
     if (s.modeSet && (s.mode & 0x02) == 0) { /* escribir en pin no configurado como salida: en el ESP32 solo cambia el pull; se registra */ }
     s.level = v ? 1 : 0; s.writes++;
 }
-extern "C" int digitalRead(uint8_t p) { return pin(p).level; }
-extern "C" uint16_t analogRead(uint8_t p) { return pin(p).adc & 0x0FFF; }          // ADC de 12 bits (0..4095)
+extern "C" int digitalRead(uint8_t p) { std::lock_guard<std::mutex> l(g_pm); return g_pins[p].level; }
+extern "C" uint16_t analogRead(uint8_t p) { std::lock_guard<std::mutex> l(g_pm); return g_pins[p].adc & 0x0FFF; }          // ADC de 12 bits (0..4095)
 extern "C" uint32_t analogReadMilliVolts(uint8_t p) { return (uint32_t)pin(p).adc * 3300u / 4095u; }
 extern "C" void analogReadResolution(uint8_t) {}
 extern "C" uint32_t ledcSetup(uint8_t ch, uint32_t freq, uint8_t bits) { if (ch > 15 || bits < 1 || bits > 16) return 0; LedcCh& c = ledc(ch); c.setup = true; c.freq = freq; c.bits = bits; return freq; }
-extern "C" void ledcWrite(uint8_t ch, uint32_t duty) { if (ch > 15) return; LedcCh& c = ledc(ch); if (c.setup && c.attachedPin >= 0) c.duty = duty; }
+extern "C" void ledcWrite(uint8_t ch, uint32_t duty) { if (schedHook) schedHook("ledcWrite"); if (ch > 15) return; std::lock_guard<std::mutex> l(g_pm); LedcCh& c = g_ledc[ch & 15]; if (c.setup && c.attachedPin >= 0) { c.duty = duty; c.writes++; } }
 extern "C" void ledcAttachPin(uint8_t p, uint8_t ch) { if (ch > 15) return; ledc(ch).attachedPin = p; }
 extern "C" void ledcDetachPin(uint8_t p) { for (auto& c : g_ledc) if (c.attachedPin == (int)p) { c.attachedPin = -1; c.duty = 0; } }
 extern "C" uint32_t esp_random(void) { g_rs ^= g_rs << 13; g_rs ^= g_rs >> 17; g_rs ^= g_rs << 5; return g_rs; }

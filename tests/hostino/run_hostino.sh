@@ -7,9 +7,13 @@
 HERE=$(cd "$(dirname "$0")" && pwd); FW=${FW_DIR:-$HERE/../../firmware}; [ -n "$ARDUINOJSON" ] && [ -d "$ARDUINOJSON" ] || { echo "ENTORNO: falta ARDUINOJSON"; exit 2; }
 command -v g++ >/dev/null && command -v python3 >/dev/null || { echo "ENTORNO: faltan g++/python3"; exit 2; }
 export ARDUINOJSON FW_DIR=$FW; B=${PLC_TEST_TMP:-/tmp}/hostino_run.$$; export BUILD_DIR=$B; mkdir -p "$B"; trap 'rm -rf "$B"' EXIT
+# Los arneses llaman a setup() varias veces por proceso (cada llamada crea un mutex que nunca se libera: no existe en el firmware real, que llama setup() una vez).
+# LeakSanitizer lo marcaría como fuga del ARNÉS; las fugas del firmware se miden con los contadores de t_oom/t_proj. UBSan y el resto de ASan siguen activos.
+export ASAN_OPTIONS=${ASAN_OPTIONS:-detect_leaks=0}
 FUZZ_SEEDS=${FUZZ_SEEDS:-"1 2"}; FUZZ_SCANS=${FUZZ_SCANS:-110000}; WRAP_SEEDS=${WRAP_SEEDS:-"11"}; bad=0; n=0
 verdict() { # nombre estado salida
-  n=$((n+1)); if [ "$2" = 0 ]; then echo "$1 $(echo "$3" | grep -E 'PASS=|divergencias=' | tail -1 | sed 's/PASS=\([0-9]*\) FAIL=\([0-9]*\)/PASS \1 FAIL \2/') VERDICT OK"; else echo "$1 VERDICT FALLA"; echo "$3" | tail -15; bad=$((bad+1)); fi; }
+  n=$((n+1)); if [ "$2" = 0 ] && echo "$3" | grep -qE "FALLA:|FAIL=[1-9]|FAIL [1-9]"; then echo "$1 VERDICT FALLA (el proceso salió con 0 pero imprimió fallas)"; echo "$3" | grep -E "FALLA:|FAIL" | head -5; bad=$((bad+1)); return; fi
+  if [ "$2" = 0 ]; then echo "$1 $(echo "$3" | grep -E 'PASS=|divergencias=' | tail -1 | sed 's/PASS=\([0-9]*\) FAIL=\([0-9]*\)/PASS \1 FAIL \2/') VERDICT OK"; else echo "$1 VERDICT FALLA"; echo "$3" | tail -15; bad=$((bad+1)); fi; }
 bld() { # variante test extra...   (un directorio de objetos POR valor de SCADA_EN: los .o dependen de -DSCADA_COMMANDS_ENABLED)
   v=$1; t=$2; shift; shift; BUILD_DIR="$B/en${SCADA_EN:-1}"; export BUILD_DIR; SCADA_EN=${SCADA_EN:-1} "$HERE/build.sh" "$v" "$HERE/$t.cpp" -I"$HERE/src" "$@" >"$B/$t.$v.build" 2>&1 && return 0; echo "$t: NO COMPILA"; grep -E " error|undefined" "$B/$t.$v.build" | head -5; return 1; }
 out=$(python3 "$HERE/check_shim_signatures.py" 2>&1); verdict "hostino_firmas_shim" $? "$out"
@@ -29,12 +33,21 @@ SCADA_EN=0; export SCADA_EN; if CXX='g++ -DSCADA_PROJ_PIN="4321"' BUILD_DIR="$B/
 SCADA_EN=1; export SCADA_EN; if bld asan t_conc; then out=$(timeout 300 "$B/en${SCADA_EN:-1}/asan$(basename "$FW")/t_conc" 2>&1); verdict "hostino_concurrencia" $? "$out"; else verdict "hostino_concurrencia" 1 "no compila"; fi
 SCADA_EN=0; export SCADA_EN; if bld asan t_oom -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc; then out=$(timeout 300 "$B/en${SCADA_EN:-1}/asan$(basename "$FW")/t_oom" 2>&1); verdict "hostino_memoria_oom" $? "$out"; echo "$out" | grep -E "peor caso|pico" | sed 's/^/   /'; else verdict "hostino_memoria_oom" 1 "no compila"; fi
 SCADA_EN=1; export SCADA_EN; if bld asan t_stop_race; then out=$(timeout 300 "$B/en1/asan$(basename "$FW")/t_stop_race" 2>&1); verdict "hostino_stop_con_scan_en_curso" $? "$out"; else verdict "hostino_stop_con_scan_en_curso" 1 "no compila"; fi
+# E10-S2 (A.1) — STOP apaga las 4 salidas locales (digitales y PWM) con GPIO/LEDC simulados
+SCADA_EN=1; export SCADA_EN; if bld asan t_stop_pwm; then out=$(timeout 300 "$B/en1/asan$(basename "$FW")/t_stop_pwm" 2>&1); verdict "hostino_stop_pwm_E10" $? "$out"; else verdict "hostino_stop_pwm_E10" 1 "no compila"; fi
+# E10-S2 (D) — autenticación de Ingeniería: vectores SHA/HMAC/PBKDF2, login/logout/caducidad/bloqueo/cambio de clave y matriz de acceso directo a cada endpoint
+SCADA_EN=1; export SCADA_EN; if bld asan t_auth; then out=$(timeout 300 "$B/en1/asan$(basename "$FW")/t_auth" 2>&1); verdict "hostino_auth_E10" $? "$out"; else verdict "hostino_auth_E10" 1 "no compila"; fi
+# E10-S2 (G) — WiFi AP / STA / AP+STA: configuración protegida, persistencia, conexión, credenciales erróneas, red perdida, retorno al AP, reintentos acotados
+SCADA_EN=1; export SCADA_EN; if bld asan t_stop_atomic; then out=$(timeout 600 "$B/en1/asan$(basename "$FW")/t_stop_atomic" 2>&1); verdict "hostino_stop_atomico_inyeccion_RC2" $? "$out"; else verdict "hostino_stop_atomico_inyeccion_RC2" 1 "no compila"; fi
+SCADA_EN=1; export SCADA_EN; if bld asan t_wifi; then out=$(timeout 600 "$B/en1/asan$(basename "$FW")/t_wifi" 2>&1); verdict "hostino_wifi_E10" $? "$out"; else verdict "hostino_wifi_E10" 1 "no compila"; fi
+SCADA_EN=1; export SCADA_EN; if bld asan t_auth_persist; then out=$(timeout 600 "$B/en1/asan$(basename "$FW")/t_auth_persist" 2>&1); verdict "hostino_persistencia_recuperable_auth_wifi_RC2" $? "$out"; else verdict "hostino_persistencia_recuperable_auth_wifi_RC2" 1 "no compila"; fi
 # ThreadSanitizer con HILOS REALES de host (detecta carreras de datos; no reproduce el planificador de FreeRTOS)
 if bld tsan t_threads; then T="$B/en1/tsan$(basename "$FW")/t_threads"
   out=$(timeout 300 "$T" A 600 2>&1); verdict "hostino_tsan_hilos_A_handlers_vs_scan" $? "$out"
   outB=$(timeout 300 "$T" B 600 2>&1); nB=$(echo "$outB" | grep -c 'WARNING: ThreadSanitizer')   # E9.1-D R3: plcMode ahora es atómico (plc_mode.h): TSan debe informar 0 carreras en todo el escenario
   verdict "hostino_tsan_hilos_B_stop_run_sin_mutex" $([ "$nB" = 0 ] && echo 0 || echo 1) "carreras TSan: $nB (esperado 0; incluye plcMode)"; echo "   (carreras TSan en escenario B: $nB)"
   outD=$(timeout 300 "$T" D 600 2>&1); verdict "hostino_tsan_hilos_D_ap_centralizado" $? "$outD"; echo "   $(echo "$outD" | grep -E 'escenario D' | tail -1)"
+  outE=$(timeout 300 "$T" E 800 2>&1); nE=$(echo "$outE" | grep -c 'WARNING: ThreadSanitizer'); verdict "hostino_tsan_hilos_E_stop_pwm_concurrente_RC2" $([ "$nE" = 0 ] && echo 0 || echo 1) "$outE"; echo "   $(echo "$outE" | grep -E 'escenario E' | tail -1)"
 else verdict "hostino_tsan_hilos" 1 "no compila"; fi
 if bld asan t_threads; then out=$(timeout 300 "$B/en1/asan$(basename "$FW")/t_threads" C 600 2>&1); verdict "hostino_hilos_C_stop_deja_salidas_apagadas" $? "$out"; echo "   $(echo "$out" | tail -1)"; else verdict "hostino_hilos_C" 1 "no compila"; fi
 # el .ino SIN prototipos generados también debe compilar (diagnóstico de orden de declaraciones)

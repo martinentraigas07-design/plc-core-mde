@@ -4,17 +4,18 @@
 // (rename no es atómico garantizado en SPIFFS, ni la recolección de basura con alta ocupación): PENDIENTE en ESP32 físico.
 #include "hostino.h"
 #include "PLC_CORE_MDE.ino.cpp"
+#include "auth_helper.h"
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
 #include <map>
 #include <string>
 static int pass = 0, fail = 0;
-static void detail() {}
-static void detail(const std::string& d) { printf(" [%s]", d.c_str()); }
-static void detail(long d) { printf(" [%ld]", d); }
-static void detail(int d) { printf(" [%d]", d); }
-#define CHECK(n, c, ...) do { if (c) pass++; else { fail++; printf("  FALLA: %s (línea %d)", n, __LINE__); detail(__VA_ARGS__); printf("\n"); } } while (0)
+static void fdetail() {}
+static void fdetail(const std::string& d) { printf(" [%s]", d.c_str()); }
+static void fdetail(long d) { printf(" [%ld]", d); }
+static void fdetail(int d) { printf(" [%d]", d); }
+#define CHECK(n, c, ...) do { if (c) pass++; else { fail++; printf("  FALLA: %s (línea %d)", n, __LINE__); fdetail(__VA_ARGS__); printf("\n"); } } while (0)
 // ── seguimiento de asignaciones (solo mientras g_track): pico simultáneo y mayor petición ──
 extern "C" { void* __real_malloc(size_t); void* __real_calloc(size_t, size_t); void* __real_realloc(void*, size_t); void __real_free(void*); }
 static bool g_track = false, g_in = false; static size_t g_live = 0, g_peak = 0, g_maxReq = 0; static std::map<void*, size_t>* g_map = nullptr;
@@ -31,7 +32,7 @@ static void scans(int n) { for (int i = 0; i < n; i++) { hostino::clockAdvance(1
 static HttpResp rq(const std::string& method, const std::string& path, const std::string& body = "", const std::string& extra = "") {
     std::string r = method + " " + path + " HTTP/1.1\r\nHost: plc\r\n" + extra;
     if (method == "POST" || !body.empty()) r += "Content-Type: application/octet-stream\r\nContent-Length: " + std::to_string(body.size()) + "\r\n";
-    r += "\r\n" + body; hostino::netPush(r);
+    r += "\r\n" + body; hostino::netPush(authInj(r));
     for (int i = 0; i < 60; i++) { hostino::clockAdvance(1); server.handleClient(); projTick(hostino::clockGet()); }
     return hostino::netLast();
 }

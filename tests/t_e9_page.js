@@ -9,7 +9,7 @@ const check = (n, ok, d) => { if (ok) { pass++; console.log('PASS ' + n); } else
   const rows = () => [...d.querySelectorAll('#tags tr')];
   const byName = n => rows().find(r => r.children[0].textContent === n);
   check('sin errores de script al cargar', S.errs.filter(e => !/Not implemented|navigation/i.test(e)).length === 0, S.errs.join(' | '));
-  check('TAGs generados desde /api/v1/info: 2 DI + 4 DO + 1 AI + 16 V + 8 VS = 31', rows().length === 31, rows().length);
+  check('TAGs generados desde /api/v1/info: 2 DI + 4 DO + 1 AI + 16 V + 8 VS + 4 PW + 4 DL (E10) = 39', rows().length === 39, rows().length);
   check('enlace OK', /ENLACE OK/.test(d.getElementById('lk').textContent), d.getElementById('lk').textContent);
   const q = n => byName(n).children[3].textContent;
   const SIM = w.eval('ScadaSim'), SST = w.eval('SimState'), PM = w.eval('PLC_MODE');

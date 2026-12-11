@@ -22,6 +22,7 @@
 #include <SPIFFS.h>
 #include <WiFi.h>
 #include <WebServer.h>
+#include <ArduinoJson.h>
 
 #include "plc_runtime.h"
 #include "plc_io.h"
@@ -36,6 +37,9 @@
 #include "plc_modbus.h"
 #include "plc_tags.h"
 #include "plc_mode.h"
+#include "plc_auth.h"        // E10-S2: contraseña de Ingeniería, sesiones, bloqueo
+#include "plc_auth_http.h"
+#include "plc_wifi.h"             // E10-S2: AP / STA / AP+STA con retorno a AP
 
 // -----------------------------------------------------------
 // Configuración red
@@ -136,9 +140,19 @@ static bool etagOf(File& f, char* out, size_t cap)                           // 
     return true;
 }
 
+// E10-S2: archivos de DATOS del PLC (credenciales, red WiFi, programa, tags, proyecto SCADA y sus temporales). Nunca se sirven como estáticos:
+// llegan solo por sus endpoints (con la autenticación que corresponda). Antes cualquier SPIFFS.open() podía descargarse por GET /<archivo>.
+static bool privateFile(const String& p)
+{
+    static const char* const pre[] = { "/auth.", "/wifi.json", "/wifi.bak", "/wifi.tmp", "/program.json", "/program.tmp", "/tags.", "/proj." };
+    for (size_t i = 0; i < sizeof pre / sizeof *pre; i++) if (p.startsWith(pre[i])) return true;
+    return false;
+}
+
 static bool handleFile(String path)
 {
     if (path.endsWith("/")) path += "index.html";
+    if (privateFile(path)) return false;
     // SPIFFS es plano: una sola barra inicial; sin ".." y sin pedir directamente un .gz (no se expone el almacenamiento comprimido)
     if (path.length() < 2 || path.charAt(0) != '/' || path.lastIndexOf('/') > 0 || path.indexOf("..") >= 0 || path.endsWith(".gz")) return false;
     String gzPath = path + ".gz";
@@ -172,8 +186,11 @@ static bool handleFile(String path)
 
 static void handleNotFound()
 {
-    if (!handleFile(server.uri()))
-        server.send(404, "text/plain", "Not found");
+    // E10-S2: rutas limpias. «/» = portal (selector HMI / Ingeniería); «/hmi» = HMI de operación; «/config» = Ingeniería (la página pide sesión).
+    // /index.html sigue siendo el «Inicio» de Ingeniería (se muestra dentro de /config).
+    const String& u = server.uri(); String alias = u == "/" ? "/portal.html" : (u == "/hmi" ? "/hmi.html" : (u == "/config" ? "/config.html" : String()));
+    if (alias.length() ? handleFile(alias) : handleFile(u)) return;
+    server.send(404, "text/plain", "Not found");
 }
 
 // -----------------------------------------------------------
@@ -310,25 +327,22 @@ static void plcTask(void*)
 // -----------------------------------------------------------
 // apStart / apStop — levantar o bajar el Access Point WiFi
 // -----------------------------------------------------------
-static void apStart()
+// E10-S2: el ciclo de vida del WiFi lo gobierna plc_wifi (AP por defecto; STA y AP+STA configurables desde Ingeniería; AP de
+// respaldo mientras la STA no esté conectada). Sigue valiendo la regla E9.1-D R2: SOLO loopTask toca WiFi.* y server.begin()/stop().
+// El gestor avisa por este gancho cuando la radio (y con ella el servidor web) se enciende o se apaga.
+static void radioHook(bool up)
 {
-    if (apIsUp()) return;
-    WiFi.mode(WIFI_AP);
-    WiFi.softAP(AP_SSID, AP_PASS);
-    { static const char* hk[] = { "X-PLC-Action", "Accept-Encoding", "If-None-Match" }; server.collectHeaders(hk, 3); }   // E9.1-B: lo exigen /plc/run|stop|reload
-    server.begin();
-    __atomic_store_n(&apRunning, true, __ATOMIC_RELEASE);
-    Serial.println("[WIFI] AP encendido");
-}
-
-static void apStop()
-{
-    if (!apIsUp()) return;
-    server.stop();
-    WiFi.softAPdisconnect(true);
-    WiFi.mode(WIFI_OFF);
-    __atomic_store_n(&apRunning, false, __ATOMIC_RELEASE);
-    Serial.println("[WIFI] AP apagado — PLC sigue en RUN");
+    if (up) {
+        static const char* hk[] = { "X-PLC-Action", "Accept-Encoding", "If-None-Match", "Cookie", "X-PLC-Session" };   // E9.1-B + E10-S2 (sesión de Ingeniería)
+        server.collectHeaders(hk, 5);
+        server.begin();
+        __atomic_store_n(&apRunning, true, __ATOMIC_RELEASE);
+        Serial.println("[WIFI] radio encendida");
+    } else {
+        server.stop();
+        __atomic_store_n(&apRunning, false, __ATOMIC_RELEASE);
+        Serial.println("[WIFI] radio apagada — PLC sigue en RUN");
+    }
 }
 
 // Concilia el AP con la intención (botón físico u /wifi/toggle). Se llama SOLO desde loop() (loopTask), la misma tarea que
@@ -336,9 +350,7 @@ static void apStop()
 // ni con otra tarea. Ver docs/Revision_focalizada_E9_1D.md (R2).
 static void wifiSync()
 {
-    bool want = wifiWanted();
-    if (want && !apIsUp()) apStart();
-    else if (!want && apIsUp()) apStop();
+    wifiMgrTick(millis(), wifiWanted());     // no bloquea: máquina de estados con tiempos (sin delay ni esperas de conexión)
 }
 
 // -----------------------------------------------------------
@@ -362,6 +374,8 @@ static void ledTask(void*)
     bool lastBtnRaw      = HIGH;   // HIGH = no presionado (pull-up)
     bool btnStable       = HIGH;
     unsigned long btnLastChange = 0;
+    unsigned long btnLowSince   = 0;   // E10-RC2: inicio de la pulsación sostenida (recuperación local de credenciales dañadas)
+    bool recoverySent = false;
 
     while (true)
     {
@@ -387,6 +401,9 @@ static void ledTask(void*)
             }
             btnStable = btnRaw;
         }
+        // E10-RC2: SW1 sostenido ≥ 10 s ⇒ SOLO marca la petición; loopTask la atiende y únicamente actúa si la configuración de autenticación está dañada.
+        if (btnStable == LOW) { if (btnLowSince == 0) btnLowSince = now ? now : 1; else if (!recoverySent && (now - btnLowSince) >= 10000UL) { authRecoveryRequest(); recoverySent = true; wifiToggle(); /* el flanco de pulsación ya conmutó la WiFi: se deja como estaba */ } }
+        else { btnLowSince = 0; recoverySent = false; }
 
         // E9.1-D R2: ledTask YA NO llama apStart()/apStop(). Solo registra la intención (wifiEnabled);
         // loopTask (wifiSync) es la única tarea que toca WebServer y WiFi.
@@ -447,7 +464,9 @@ void setup()
 
     // WiFi AP — siempre activo al arrancar
     // El botón SW1 (GPIO18) puede apagarlo después del boot
-    apStart();
+    authInit();                                   // E10-S2: verificador de la contraseña de Ingeniería (/auth.json) o la de desarrollo
+    wifiMgrInit(AP_SSID, AP_PASS, radioHook);     // lee /wifi.json (modo y red STA)
+    wifiMgrTick(millis(), true);                  // levanta el AP (y el servidor) como antes
     Serial.printf("[WIFI] AP: %s  IP: %s\n", AP_SSID,
                   WiFi.softAPIP().toString().c_str());
 
@@ -458,7 +477,23 @@ void setup()
         String j = String("{\"wifi\":") + (wifiWanted() ? "true" : "false") + "}";
         server.send(200, "application/json", j);
     });
-    server.on("/wifi/toggle", HTTP_GET, []() {
+    authHttpRegister(server);                                      // E10-S2: /api/auth/*
+    server.on("/api/wifi/status", HTTP_GET, []() {                 // E10-S2: modo, estado AP/STA, IP, RSSI. NUNCA devuelve contraseñas
+        char b[480]; size_t n = wifiStatusJson(b, sizeof b, millis());
+        server.sendHeader("Cache-Control", "no-store");
+        server.send(n ? 200 : 500, "application/json", n ? b : "{\"ok\":0}");
+    });
+    server.on("/api/wifi/config", HTTP_ANY, []() {                 // E10-S2: configurar WiFi = Ingeniería autenticada + X-PLC-Action. Se aplica en loop() ya enviada la respuesta
+        if (!authRequire(server, true)) return;
+        StaticJsonDocument<320> d; const String& body = server.arg("plain");
+        if (body.length() == 0 || body.length() > 300 || deserializeJson(d, body.c_str()) != DeserializationError::Ok) { server.send(400, "application/json", "{\"ok\":0,\"res\":\"bad_args\"}"); return; }
+        int r = wifiCfgSet(d["mode"] | "", d["ssid"] | "", d["pass"] | "", d["keep_pass"] | false);
+        static const char* nm[] = { "ok", "bad_mode", "bad_ssid", "bad_pass", "io" };
+        char o[64]; snprintf(o, sizeof o, "{\"ok\":%d,\"res\":\"%s\"}", r == WCFG_OK ? 1 : 0, nm[r]);
+        server.send(r == WCFG_OK ? 200 : (r == WCFG_IO ? 500 : 400), "application/json", o);
+    });
+    server.on("/wifi/toggle", HTTP_ANY, []() {
+        if (!authRequire(server, true)) return;                    // E10-S2: apagar el WiFi exige sesión de Ingeniería
         // Nota: apStop() no se puede llamar aquí porque cortaría
         // la conexión antes de enviar la respuesta.
         // wifiSync() (loopTask) detecta el cambio en la iteración siguiente de loop(), ya enviada la respuesta.
@@ -476,9 +511,10 @@ void setup()
     server.on("/api/v1/set",      HTTP_POST, handleApiSet);
 
     projHttpRegister(server);                                      // E9.5-A: /api/v1/proj/*
-    server.on("/save", HTTP_POST, handleSave);
+    server.on("/save", HTTP_POST, []() { if (!authRequire(server, true)) return; handleSave(); });
 
     server.on("/load", HTTP_GET, []() {
+        if (!authRequire(server, false)) return;
         File f = SPIFFS.open("/program.json", "r");
         if (!f) { server.send(200, "application/json", "{}"); return; }
         // streamFile no copia el programa a RAM (un envelope grande llega a ~77 KB)
@@ -492,7 +528,8 @@ void setup()
         server.send(200, "application/json", buf);
     });
 
-    server.on("/modbus/discover", HTTP_GET, []() {
+    server.on("/modbus/discover", HTTP_ANY, []() {
+        if (!authRequire(server, true)) return;
         modbusStartDiscovery();
         server.send(200, "application/json", "{\"status\":\"discovery_started\"}");
     });
@@ -508,6 +545,7 @@ void setup()
     // red WiFi del PLC y sepa la URL sigue pudiendo parar el PLC (ver docs/Seguridad_comandos_E9_1.md §Endpoints heredados).
     // No pasa por el canal /api/v1 (lease/PIN): es el canal del ingeniero, y la API SCADA nunca lo usa.
     auto legacyOk = []() -> bool {
+        if (!authRequire(server, false)) return false;            // E10-S2: sesión de Ingeniería real (antes de comprobar el método)
         if (server.method() != HTTP_POST || server.header("X-PLC-Action") != "1") {
             server.sendHeader("Allow", "POST");
             server.send(405, "text/plain", "usar POST con cabecera X-PLC-Action: 1");
@@ -521,6 +559,7 @@ void setup()
 
     // Tags endpoints
     server.on("/tags/get", HTTP_GET, []() {
+        if (!authRequire(server, false)) return;
         // E9.1-B: respuesta en trozos (sin buffer de 4 KB); el JSON siempre está escapado y es válido.
         server.setContentLength(CONTENT_LENGTH_UNKNOWN);
         server.send(200, "application/json", "");
@@ -529,6 +568,7 @@ void setup()
         if (!ok) Serial.println("[Tags] Error serializando /tags/get");
     });
     server.on("/tags/save", HTTP_POST, []() {
+        if (!authRequire(server, true)) return;
         const String& body = server.arg("plain");
         char msg[96];
         TagsErr e = tagsFromJSONEx(body.c_str(), msg, sizeof msg, true);
@@ -545,6 +585,7 @@ void setup()
     // IO map: devuelve mapa completo de IO (local + remota) con tags
     // El editor llama esto para construir los botones dinámicamente
     server.on("/io/map", HTTP_GET, []() {
+        if (!authRequire(server, false)) return;
         String json = "{";
         json += "\"local\":{\"DI\":2,\"DO\":4,\"AI\":1},";
         json += "\"remote\":[";
@@ -564,7 +605,7 @@ void setup()
         server.send(200, "application/json", json);
     });
 
-    // server.begin() ya se llama dentro de apStart()
+    // server.begin() lo llama radioHook() cuando el gestor WiFi enciende la radio
     Serial.println("[WEB] Servidor OK");
 
     // Task PLC: Core 1, prio 2
@@ -579,6 +620,8 @@ void setup()
 // -----------------------------------------------------------
 void loop()
 {
+    authRecoveryService();         // E10-RC2: recuperación LOCAL de credenciales (solo si la configuración está dañada y SW1 se mantuvo ≥ 10 s)
+    plcOutputsServicePending();   // E10-RC2: si un STOP quedó PENDIENTE (escritura física en vuelo) lo cierra aquí, sin bloquear
     wifiSync();            // E9.1-D R2: único punto que levanta/baja el AP y el WebServer
     server.handleClient();
     projTick(millis());

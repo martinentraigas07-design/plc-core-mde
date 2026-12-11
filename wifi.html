@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PLC-CORE-MDE — WiFi y seguridad</title>
+<script src="js/ui/theme.js"></script>
+<script src="js/api/plc_auth.js"></script>
+<link rel="stylesheet" href="style.css">
+<style>
+body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,Segoe UI,Roboto,sans-serif; }
+main { max-width:860px; margin:0 auto; padding:16px; box-sizing:border-box; }
+.card { background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:12px 14px; margin-bottom:14px; }
+.card h2 { font-size:13px; margin:0 0 8px; color:var(--text-mid); text-transform:uppercase; letter-spacing:.06em; }
+label { display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--text-mid); min-width:200px; flex:1 1 200px; }
+input, select { background:var(--bg2); color:var(--text); border:1px solid var(--border2); border-radius:6px; padding:8px; font-size:14px; }
+.row { display:flex; flex-wrap:wrap; gap:10px; align-items:end; margin-top:8px; }
+button { background:var(--panel2); color:var(--text); border:1px solid var(--border2); border-radius:6px; padding:8px 14px; cursor:pointer; font-size:14px; min-height:38px; }
+button:hover:not(:disabled) { border-color:var(--accent2); } button:disabled { opacity:.5; cursor:not-allowed; }
+.note { font-size:12px; color:var(--text-mid); line-height:1.5; margin-top:6px; }
+.kv { display:grid; grid-template-columns:max-content 1fr; gap:3px 14px; font-size:13px; } .kv b { color:var(--text-mid); font-weight:600; }
+.ok { color:var(--green); } .warn { color:var(--accent); } .bad { color:var(--red); }
+#msg, #pmsg { min-height:1.2em; font-size:13px; margin-top:8px; }
+</style>
+</head>
+<body>
+<main>
+<h1 style="font-size:20px">WiFi y seguridad</h1>
+<section class="card" id="st"><h2>Estado de la red</h2><div class="kv" id="kv"><b>Estado</b><span>cargando…</span></div>
+  <div class="note">El PLC siempre puede quedar accesible por su propio punto de acceso (AP) mientras no esté conectado a una red. Funciona sin Internet.</div></section>
+<section class="card"><h2>Configuración WiFi</h2>
+  <div class="row">
+    <label>Modo <select id="mode"><option value="ap">Solo punto de acceso (AP) — por defecto</option><option value="apsta">AP + conectarse a una red (recomendado)</option><option value="sta">Conectarse a una red (el AP queda de respaldo)</option></select></label>
+    <label>Red (SSID) <input id="ssid" maxlength="32" autocomplete="off"></label>
+    <label>Contraseña de la red <input id="wpass" type="password" maxlength="63" autocomplete="new-password" placeholder="(sin cambios si se deja vacía)"></label>
+  </div>
+  <div class="row"><button id="wshow" type="button">Mostrar contraseña</button><button id="wapply" type="button">Aplicar y guardar</button></div>
+  <div id="msg" role="status" aria-live="polite"></div>
+  <div class="note">Al aplicar, el PLC intenta conectarse hasta 20 s y reintenta con esperas crecientes (30 s → 5 min). Si la red no está o la contraseña es incorrecta, <b>el AP sigue disponible</b>: nada queda inaccesible. El programa del PLC sigue corriendo durante todo el proceso. La contraseña de la red se guarda en el PLC (en claro, lo necesita para asociarse) y no se muestra ni se exporta.</div></section>
+<section class="card"><h2>Contraseña de Ingeniería</h2>
+  <div class="row">
+    <label>Contraseña actual <input id="cur" type="password" autocomplete="current-password" maxlength="64"></label>
+    <label>Contraseña nueva (6 a 64 caracteres) <input id="neu" type="password" autocomplete="new-password" maxlength="64"></label>
+    <label>Repetir la nueva <input id="neu2" type="password" autocomplete="new-password" maxlength="64"></label>
+  </div>
+  <div class="row"><button id="pchg" type="button">Cambiar contraseña</button></div>
+  <div id="pmsg" role="status" aria-live="polite"></div>
+  <div class="note">Cambiar la contraseña cierra TODAS las demás sesiones de Ingeniería. La contraseña de fábrica de desarrollo (<b>123456</b>) <b>no es adecuada para una instalación definitiva</b>. Esta contraseña es distinta del PIN de comandos del SCADA, que autoriza órdenes de operación. El PLC usa HTTP sin cifrado: la contraseña y la sesión viajan sin protección criptográfica por la red WiFi; use una red local controlada, no expuesta a Internet. Si olvida la contraseña, se restablece borrando el archivo de credenciales con una actualización de SPIFFS (ver el Manual).</div></section>
+</main>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  function J(r) { return r.json().catch(function () { return {}; }); }
+  function kv(rows) { var d = $('kv'); d.textContent = ''; rows.forEach(function (r) { var b = document.createElement('b'), s = document.createElement('span'); b.textContent = r[0]; s.textContent = r[1]; if (r[2]) s.className = r[2]; d.appendChild(b); d.appendChild(s); }); }
+  var ST = { connected: 'CONECTADA', connecting: 'conectando…', retry: 'sin conexión · reintentando', idle: 'sin usar', off: 'WiFi apagada' };
+  function load(fill) {
+    fetch('/api/wifi/status', { cache: 'no-store' }).then(J).then(function (w) {
+      var rows = [['Modo', { ap: 'Solo AP', sta: 'Red + AP de respaldo', apsta: 'AP + red' }[w.mode] || w.mode], ['Punto de acceso', w.ap.up ? 'ACTIVO · ' + w.ap.ssid + ' · ' + w.ap.ip : 'apagado (la red está conectada)', w.ap.up ? 'ok' : '']];
+      if (w.sta.configured) { rows.push(['Red (STA)', w.sta.ssid + ' · ' + (ST[w.sta.state] || w.sta.state) + (w.sta.state === 'retry' && w.sta.retry_s ? ' (próximo intento en ' + w.sta.retry_s + ' s)' : ''), w.sta.state === 'connected' ? 'ok' : 'warn']); if (w.sta.ip) rows.push(['IP en la red', w.sta.ip + ' · señal ' + w.sta.rssi + ' dBm']); rows.push(['Intentos', String(w.sta.attempts)]); }
+      kv(rows); if (fill) { $('mode').value = w.mode; $('ssid').value = w.sta.ssid || ''; }
+    }, function () { kv([['Estado', 'sin respuesta del PLC', 'bad']]); });
+  }
+  load(true); setInterval(function () { load(false); }, 3000);
+  $('wshow').onclick = function () { var p = $('wpass'); p.type = p.type === 'password' ? 'text' : 'password'; this.textContent = p.type === 'password' ? 'Mostrar contraseña' : 'Ocultar contraseña'; };
+  var RES = { bad_mode: 'Modo inválido.', bad_ssid: 'El nombre de red debe tener 1 a 32 caracteres.', bad_pass: 'La contraseña de la red debe tener 8 a 63 caracteres (o quedar vacía para una red abierta).', io: 'No se pudo guardar en el PLC (SPIFFS).', bad_args: 'Datos inválidos.' };
+  $('wapply').onclick = function () {
+    var mode = $('mode').value, ssid = $('ssid').value, pass = $('wpass').value, msg = $('msg'); msg.className = ''; msg.textContent = 'Aplicando…';
+    if (mode !== 'ap' && !ssid) { msg.className = 'bad'; msg.textContent = 'Escriba el nombre de la red.'; return; }
+    if (mode !== 'ap' && !confirm('Se aplicará la configuración. Si la red no está disponible o la clave es incorrecta, el PLC seguirá accesible por su punto de acceso (AP). ¿Continuar?')) { msg.textContent = ''; return; }
+    fetch('/api/wifi/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: mode, ssid: ssid, pass: pass, keep_pass: true }) }).then(function (r) { return J(r).then(function (j) { return { s: r.status, j: j }; }); })
+      .then(function (r) { if (r.s === 200 && r.j.ok) { msg.className = 'ok'; msg.textContent = 'Guardado. Conectando… (el estado se actualiza arriba).'; $('wpass').value = ''; setTimeout(function () { load(false); }, 1500); } else { msg.className = 'bad'; msg.textContent = RES[r.j.res] || ('No se pudo aplicar (' + r.s + ').'); } },
+            function () { msg.className = 'warn'; msg.textContent = 'La respuesta no llegó: si cambió de red, reconéctese al PLC por su AP o por la IP nueva.'; });
+  };
+  $('pchg').onclick = function () {
+    var m = $('pmsg'), cur = $('cur').value, n1 = $('neu').value, n2 = $('neu2').value; m.className = 'bad';
+    if (n1.length < 6 || n1.length > 64) { m.textContent = 'La contraseña nueva debe tener entre 6 y 64 caracteres.'; return; }
+    if (n1 !== n2) { m.textContent = 'La contraseña nueva y su repetición no coinciden.'; return; }
+    if (n1 === '123456') { m.textContent = 'Elija una contraseña distinta de la de fábrica.'; return; }
+    fetch('/api/auth/passwd', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-PLC-Action': '1' }, body: JSON.stringify({ cur: cur, 'new': n1 }) }).then(function (r) { return J(r).then(function (j) { return { s: r.status, j: j }; }); })
+      .then(function (r) { if (r.s === 200 && r.j.ok) { m.className = 'ok'; m.textContent = 'Contraseña cambiada. Las demás sesiones se cerraron.'; $('cur').value = $('neu').value = $('neu2').value = ''; PlcAuth.status(); }
+        else m.textContent = r.j.res === 'bad_password' ? 'La contraseña actual es incorrecta.' : r.j.res === 'locked' ? 'Demasiados intentos: espere ' + Math.ceil((r.j.retry_ms || 0) / 1000) + ' s.' : r.j.res === 'auth_required' ? 'La sesión venció: ingrese de nuevo.' : 'No se pudo cambiar (' + r.s + ').'; },
+            function () { m.textContent = 'Sin respuesta del PLC.'; });
+  };
+}());
+</script>
+</body>
+</html>

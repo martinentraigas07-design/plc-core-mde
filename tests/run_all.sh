@@ -70,7 +70,7 @@ node t_persist_gen.js >/dev/null 2>&1 || die_env "t_persist_gen.js falló"
 node t_persist_sizes.js >/dev/null 2>&1 || die_env "t_persist_sizes.js falló"
 
 # ── 7. Baterías (orden fijo) ──
-BATTERIES="t_diag1 t_diag2 t_stage1 t_order t_ladder t_ladder2 t_ladder3 t_rt t_persist t_e1 t_irchk t_e2 t_ui t_e4_conv t_e4_route t_e4_compat t_e4_protect t_e4b_feedback t_e4c_feedback t_e4b_sr t_e4b_pwm t_e5_manual t_e6_audit t_e7_web manual/ch01_03 manual/ch04 manual/ch05 manual/ch06 manual/ch07 manual/ch08 manual/ch10 manual/ch11_5box t_e7_portable t_e8_theme t_e9_vcmd t_e9_vset t_e9_fw t_e9_core t_e9_page t_e9_part t_e9_tags t_e9_security t_e9_1c_equiv t_e9_meta t_e9_2_expr t_e9_2_model t_e9_2_bind t_e9_2b_gzip t_e9_2b_examples t_e9_3_build t_e9_3_alarm t_e9_3_hist t_e9_3_stress t_e9_3_model t_e9_4_prev t_e9_4_diag t_e9_4_kb t_e9_4_hmi t_e9_5_fence t_e9_5_proj t_e9_5_integral t_e9_5_process t_e9_5_examples t_e9_5_stress t_e9_6_clock t_e9_6_tags t_e9_6_manager t_e9_6_model_editor"
+BATTERIES="t_diag1 t_diag2 t_stage1 t_order t_ladder t_ladder2 t_ladder3 t_rt t_persist t_e1 t_irchk t_e2 t_ui t_e4_conv t_e4_route t_e4_compat t_e4_protect t_e4b_feedback t_e4c_feedback t_e4b_sr t_e4b_pwm t_e5_manual t_e6_audit t_e7_web manual/ch01_03 manual/ch04 manual/ch05 manual/ch06 manual/ch07 manual/ch08 manual/ch10 manual/ch11_5box t_e7_portable t_e8_theme t_e9_vcmd t_e9_vset t_e9_fw t_e9_core t_e9_page t_e9_part t_e9_tags t_e9_security t_e9_1c_equiv t_e9_meta t_e9_2_expr t_e9_2_model t_e9_2_bind t_e9_2b_gzip t_e9_2b_examples t_e9_3_build t_e9_3_alarm t_e9_3_hist t_e9_3_stress t_e9_3_model t_e9_4_prev t_e9_4_diag t_e9_4_kb t_e9_4_hmi t_e9_5_fence t_e9_5_proj t_e9_5_integral t_e9_5_process t_e9_5_examples t_e9_5_stress t_e9_6_clock t_e9_6_tags t_e9_6_manager t_e9_6_model_editor t_e10_pwm t_e10_meta t_e10_s2_version t_e10_rc2_motor"
 FAIL=0; ENVERR=0; N=0; TP=0
 for t in $BATTERIES; do
   node lib/run_battery.js "$t"; rc=$?
@@ -90,17 +90,23 @@ fi
 
 # ── 8. Navegador real (Chromium + Playwright): runtime único (E9.1) + editor HMI (E9.2: mecánica, enlaces/runtime, visual/táctil) ──
 BROWSER=0
-BROWSER_TESTS="t_e9_runtime_unico t_e9_2_editor t_e9_2_runtime t_e9_2_visual t_e9_2b_editor t_e9_2b_ejemplos_visual t_e9_3_sup t_e9_3_visual t_e9_4_coord t_e9_4_visual t_e9_5_fence t_e9_5_proj_ui t_e9_5_integral_ui t_e9_5_process_ui t_e9_6_manager_ui t_e9_6_model_editor_ui t_e9_6_ui_audit t_e9_6_examples_ui"
+BROWSER_TESTS="t_e9_runtime_unico t_e9_2_editor t_e9_2_runtime t_e9_2_visual t_e9_2b_editor t_e9_2b_ejemplos_visual t_e9_3_sup t_e9_3_visual t_e9_4_coord t_e9_4_visual t_e9_5_fence t_e9_5_proj_ui t_e9_5_integral_ui t_e9_5_process_ui t_e9_6_manager_ui t_e9_6_model_editor_ui t_e9_6_ui_audit t_e9_6_examples_ui t_e10_console t_e10_wizard t_e10_s2_fw t_e10_s2_sim_hmi"
 if [ "$SKIP_BROWSER" = "1" ]; then echo "navegador real  OMITIDO (SKIP_BROWSER=1): NO se verificaron runtime único ni editor HMI en un navegador real"; BROWSER=skip
 elif command -v python3 >/dev/null 2>&1; then
+  # E10-S2: t_e10_s2_fw prueba Chromium REAL contra el FIRMWARE REAL compilado en host (fwserver). Se compila aquí; si no se puede, la batería falla (no se omite).
+  FWB="$PLC_TEST_TMP/fwsrv"; mkdir -p "$FWB"
+  ( cd hostino && BUILD_DIR="$FWB" SCADA_EN=1 LDEXTRA=-lz ARDUINOJSON="$AJ" ./build.sh plain fwserver.cpp -I./src ) >"$FWB/build.log" 2>&1
+  FWSERVER_BIN=$(find "$FWB" -name fwserver -type f | head -1); export FWSERVER_BIN
+  [ -n "$FWSERVER_BIN" ] || { echo "fwserver NO compiló (ver $FWB/build.log)"; tail -5 "$FWB/build.log"; FAIL=1; }
   for bt in $BROWSER_TESTS; do
-    # las capturas de las baterías de E9.2 van a un directorio temporal (las capturas entregadas están en docs/capturas_E9_2)
-    case $bt in t_e9_2*|t_e9_3*|t_e9_4*) python3 browser/$bt.py "$PLC_TEST_TMP/caps_$bt" >"$PLC_TEST_TMP/browser_$bt.log" 2>&1; rc=$?;; *) python3 browser/$bt.py >"$PLC_TEST_TMP/browser_$bt.log" 2>&1; rc=$?;; esac
-    echo "$bt: $(tail -1 "$PLC_TEST_TMP/browser_$bt.log")"
+    # E10-S2: las baterías de navegador se clasifican con el MISMO ejecutor que las de Node (lib/run_battery.js): cuenta PASS/FAIL del texto,
+    # exige resumen, rechaza 0 pruebas, tiempo máximo (bloqueo = FAIL) y NO confía solo en el código de salida del script.
+    case $bt in t_e9_2*|t_e9_3*|t_e9_4*) line=$(node lib/run_battery.js "browser/$bt.py" "$PLC_TEST_TMP/caps_$bt"); rc=$?;; *) line=$(node lib/run_battery.js "browser/$bt.py"); rc=$?;; esac
+    echo "$line"; N=$((N+1))
     case $rc in
       0) ;;
-      2) BROWSER=missing; echo "$bt  NO EJECUTADA: $(head -1 "$PLC_TEST_TMP/browser_$bt.log")";;
-      *) FAIL=1; grep '^FAIL' "$PLC_TEST_TMP/browser_$bt.log" | head -8;;
+      2) BROWSER=missing; echo "$bt  NO EJECUTADA (entorno): $line";;
+      *) FAIL=1;;
     esac
   done
 else BROWSER=missing; echo "navegador real  NO EJECUTADO: falta python3"; fi

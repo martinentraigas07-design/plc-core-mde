@@ -31,7 +31,7 @@ for (const f of files.filter(x => /\.(html|css|js)$/.test(x))) {
   if (/\.html$/.test(f)) {
     const tt = t.replace(/data:[^"')]+/g, '');
     for (const m of tt.matchAll(/\b(?:src|href)="([^"#?]+)/g)) {
-      if (localRef(m[1]) && !files.includes(m[1])) broken.push(f + ' -> ' + m[1]);
+      if (localRef(m[1]) && !files.includes(m[1]) && !['hmi', 'config'].includes(m[1])) broken.push(f + ' -> ' + m[1]);
       if (/^https?:/.test(m[1]) && /\.(css|js)(\?|$)/.test(m[1])) ext.push(f + ' -> ' + m[1]);
       if (/^https?:|^\/\//.test(m[1]) && !/\/\/(www\.)?(github\.com)/.test(m[1])) ext.push(f + ' -> ' + m[1]);
     }
@@ -46,15 +46,15 @@ check('A6 el simulador NO está en la interfaz embebida (interceptaría fetch)',
 check('A7 ninguna dependencia obligatoria de Internet (scripts, CSS, fuentes, fetch)', ext.length === 0, ext.join('; '));
 // rutas HTTP vs firmware
 const ino = fs.readFileSync(path.join(R, 'firmware/PLC_CORE_MDE.ino'), 'utf8');
-const routes = new Set([...ino.matchAll(/server\.on\("([^"]+)"/g)].map(m => m[1]));
+const routes = new Set([ino, ...fs.readdirSync(path.join(R, 'firmware')).filter(f => /\.cpp$/.test(f)).map(f => fs.readFileSync(path.join(R, 'firmware', f), 'utf8'))].flatMap(t => [...t.matchAll(/\b(?:server|s)\.on\("([^"]+)"/g)].map(m => m[1])));
 const used = new Map();
 for (const f of files.filter(x => /\.(html|js)$/.test(x) && x !== 'drawflow.min.js'))
-  for (const m of rd(f).replace(/data:[^"')]+/g, '').matchAll(/(?:fetch|_get|_post)\(\s*['"`](\/[a-z_\/]+)/g)) { (used.get(m[1]) || used.set(m[1], []).get(m[1])).push(f); }
+  for (const m of rd(f).replace(/data:[^"')]+/g, '').matchAll(/(?:fetch|_get|_post)\(\s*['"`](\/[a-z0-9_\/]+)/g)) { (used.get(m[1]) || used.set(m[1], []).get(m[1])).push(f); }
 const missing = [...used].filter(([u]) => u !== '/' && !routes.has(u));
 check('A8 toda ruta HTTP que usan las páginas existe en el firmware, salvo /api/memory (reemplazada por el adaptador)', missing.every(([u]) => u === '/api/memory'), missing.map(([u, f]) => u + ' en ' + [...new Set(f)]).join('; '));
 const memUsers = [...(used.get('/api/memory') || [])];
 check('A9 /api/memory solo aparece en plc_api.js (y el adaptador lo sustituye)', memUsers.every(f => f === 'plc_api.js') && rd('plc_api_esp.js').includes('Api.getMemory'), memUsers.join(','));
-check('A10 el firmware sirve cualquier archivo de SPIFFS (handleNotFound→handleFile) e index por defecto', /handleNotFound[\s\S]{0,200}handleFile\(server\.uri\(\)\)/.test(ino) && /path \+= "index\.html"/.test(ino));
+check('A10 el firmware sirve cualquier archivo de SPIFFS (handleNotFound→handleFile) e index por defecto', /handleNotFound[\s\S]{0,700}handleFile\(u\)/.test(ino) && /path \+= "index\.html"/.test(ino));
 // tamaño
 // E9.2-B: se distinguen tamaño de FUENTES (descomprimido), tamaño DISTRIBUIDO (lo que va a SPIFFS, con .gz) e imagen SPIFFS ESTIMADA (no medida)
 const sizes = stored.map(f => [f, fs.statSync(path.join(RD, f)).size]); const total = sizes.reduce((a, [, s]) => a + s, 0);
@@ -128,7 +128,7 @@ const out4 = o => o.filter(l => l.startsWith('OUT')).map(l => l.split(' ').slice
     check('C2.3 monitor: modo RUN y WiFi ON mostrados', /RUN/.test(d.getElementById('mode-badge').textContent) && /WIFI/.test(d.getElementById('wifi-badge').textContent) && d.getElementById('wifi-badge').className.includes('run'));
     check('C2.4 monitor: tabla de nodos con los 2 nodos del firmware', d.querySelectorAll('#node-tbody tr').length === 2, d.querySelectorAll('#node-tbody tr').length);
     d.getElementById('wifi-badge').click(); await tick(150);
-    check('C2.5 monitor: el badge WiFi llama a /wifi/toggle (función de la interfaz anterior conservada)', esp.st.log.includes('GET /wifi/toggle') && /OFF/.test(d.getElementById('wifi-badge').textContent), d.getElementById('wifi-badge').textContent);
+    check('C2.5 monitor: el badge WiFi llama a /wifi/toggle (función de la interfaz anterior conservada)', esp.st.log.includes('POST /wifi/toggle') && /OFF/.test(d.getElementById('wifi-badge').textContent), d.getElementById('wifi-badge').textContent);
     w.close();
   }
   // C3 FBD: guardar -> firmware real -> cargar

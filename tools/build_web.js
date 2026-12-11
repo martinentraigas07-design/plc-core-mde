@@ -23,7 +23,8 @@
  */
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), zlib = require('zlib');
 const ROOT = path.resolve(__dirname, '..');
-const PAGES = ['index.html', 'program.html', 'ladder.html', 'monitor.html', 'scada.html', 'manual.html', 'about.html'];
+const PAGES = ['index.html', 'program.html', 'ladder.html', 'monitor.html', 'scada.html', 'manual.html', 'about.html', 'portal.html', 'hmi.html', 'config.html', 'wifi.html'];   // E10-S2: portal (/), HMI de operación (/hmi), Ingeniería (/config), WiFi y seguridad
+const ROUTES = ['hmi', 'config'];                    // E10-S2: rutas que el firmware resuelve a hmi.html / config.html (no son archivos)
 const EXTRA = ['LICENSE.txt'];                       // referenciado desde manual.html ("Ver licencia completa")
 const INJECT_AFTER = { 'js/api/plc_api.js': 'js/api/plc_api_esp.js' };
 const MAX_NAME = 31;                                  // SPIFFS (arduino-esp32): CONFIG_SPIFFS_OBJ_NAME_LEN = 32 incluyendo el '\0'
@@ -74,7 +75,7 @@ function transformPage(page) {
   // 3/5. recursos referenciados -> planos
   h = h.replace(/\b(src|href)="([^"#?]+)((?:[?#][^"]*)?)"/g, (m, attr, u, rest) => {
     if (!localRef(u)) return m;
-    if (PAGES.includes(u)) return m;                     // enlaces entre páginas (ya planas)
+    if (PAGES.includes(u) || ROUTES.includes(u)) return m;   // enlaces entre páginas (ya planas) y rutas limpias del firmware (/hmi, /config)
     return `${attr}="${addAsset(u, page)}${rest}"`;
   });
   // inline <style>: url() locales
@@ -90,7 +91,7 @@ for (const n of sortedSrc) {
   const t = files.get(n).buf.toString('utf8');
   if (/\.html$/.test(n)) {
     for (const m of t.replace(/data:[^"')]+/g, '').matchAll(/\b(?:src|href)="([^"#?]+)/g)) {
-      if (localRef(m[1]) && !files.has(m[1])) errors.push(`${n}: referencia rota tras aplanar: ${m[1]}`);
+      if (localRef(m[1]) && !ROUTES.includes(m[1]) && !files.has(m[1])) errors.push(`${n}: referencia rota tras aplanar: ${m[1]}`);
       if (/^simulator\//.test(m[1])) errors.push(`${n}: todavía referencia el simulador`);
     }
   }
@@ -125,7 +126,7 @@ function spiffsFootprint(n) {                         // estimación: páginas d
   const pages = Math.ceil(n / 251) + 2; return pages * 256;
 }
 let srcTotal = 0, total = 0, foot = 0, nGz = 0;
-const info = { generator: 'tools/build_web.js', format: 2, zlib: process.versions.zlib, gzip: NO_GZIP ? null : { level: 9, memLevel: 9, minBytes: GZ_MIN, maxRatio: GZ_MAX_RATIO, header: 'mtime 0, XFL 2, OS 3' }, maxNameWithSlash: MAX_NAME, files: [] };
+const info = { generator: 'tools/build_web.js', version: fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim(), format: 2, zlib: process.versions.zlib, gzip: NO_GZIP ? null : { level: 9, memLevel: 9, minBytes: GZ_MIN, maxRatio: GZ_MAX_RATIO, header: 'mtime 0, XFL 2, OS 3' }, maxNameWithSlash: MAX_NAME, files: [] };
 for (const n of [...dist.keys()].sort()) {
   const d = dist.get(n); srcTotal += d.orig.length; total += d.buf.length; foot += spiffsFootprint(d.buf.length); if (d.enc === 'gzip') nGz++;
   info.files.push({ name: n, serve: '/' + d.serve, encoding: d.enc, bytes: d.buf.length, originalBytes: d.orig.length, sha256: sha(d.orig, 16), originalSha256: sha(d.orig), storedSha256: sha(d.buf), crc32: crc32(d.orig).toString(16).padStart(8, '0'), from: d.from });

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PLC-CORE-MDE — Acceso</title>
+<script src="js/ui/theme.js"></script>
+<script src="js/ui/version.js"></script>
+<link rel="stylesheet" href="style.css">
+<style>
+html, body { height:100%; margin:0; }
+body { background:var(--bg); color:var(--text); font-family:system-ui,Segoe UI,Roboto,sans-serif; display:flex; flex-direction:column; min-height:100vh; }
+header { padding:14px 18px 6px; display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 14px; }
+header h1 { margin:0; font-size:22px; letter-spacing:.04em; }
+header .ver { color:var(--text-mid); font-size:13px; }
+#chips { display:flex; flex-wrap:wrap; gap:8px; padding:6px 18px 10px; }
+.chip { border:1px solid var(--border2); background:var(--panel); border-radius:10px; padding:6px 12px; font-size:13px; display:flex; flex-direction:column; min-width:120px; }
+.chip .k { font-size:10px; text-transform:uppercase; letter-spacing:.08em; color:var(--text-mid); }
+.chip .v { font-weight:700; font-size:15px; word-break:break-all; }
+.ok { color:var(--green); } .warn { color:var(--accent); } .bad { color:var(--red); } .off { color:var(--text-mid); }
+main { flex:1 1 auto; display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; padding:12px 18px 18px; align-content:start; }
+a.big { display:flex; flex-direction:column; gap:8px; text-decoration:none; color:inherit; background:var(--panel); border:2px solid var(--border2); border-radius:14px; padding:22px 20px; min-height:130px; justify-content:center; }
+a.big:hover, a.big:focus-visible { border-color:var(--accent2); outline:none; }
+a.big h2 { margin:0; font-size:21px; } a.big p { margin:0; font-size:13px; color:var(--text-mid); line-height:1.45; }
+footer { padding:8px 18px 14px; font-size:12px; color:var(--text-mid); line-height:1.5; }
+@media (max-height:540px) { header { padding-top:6px; } a.big { min-height:90px; padding:12px 16px; } footer { display:none; } }
+</style>
+</head>
+<body>
+<header><h1 id="name">PLC-CORE-MDE</h1><span class="ver" id="ver">versión <span data-plc-version>6.10.0-rc.2 — E10</span></span></header>
+<div id="chips" aria-live="polite">
+  <div class="chip"><span class="k">PLC</span><span class="v off" id="c-run">—</span></div>
+  <div class="chip"><span class="k">Comunicación</span><span class="v off" id="c-comm">CONECTANDO…</span></div>
+  <div class="chip"><span class="k">Proyecto SCADA</span><span class="v" id="c-proj">—</span></div>
+  <div class="chip"><span class="k">Dirección IP</span><span class="v" id="c-ip">—</span></div>
+</div>
+<main>
+  <a class="big" id="go-hmi" href="hmi" data-go="hmi"><h2>HMI — Operación</h2><p>Ver el proceso, operar con la concesión de comandos, alarmas y tendencias. No permite programar ni cambiar la configuración.</p></a>
+  <a class="big" id="go-cfg" href="config" data-go="config"><h2>Ingeniería — Programación y configuración</h2><p>Programa FBD/Ladder, TAGs, SCADA, proyectos, WiFi y diagnóstico. Pide la contraseña de Ingeniería.</p></a>
+</main>
+<footer>PLC-CORE-MDE · Interfaz web del propio PLC (no necesita Internet). El PLC usa HTTP sin cifrado: úselo en una red local controlada.</footer>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  function set(id, cls, txt) { var e = $(id); e.className = 'v ' + cls; e.textContent = txt; }
+  function j(u) { return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  var miss = 0, lastIp = '';
+  function poll() {
+    Promise.all([j('/api/v1/snapshot'), j('/api/v1/info').catch(function () { return null; }), j('/api/v1/proj/info').catch(function () { return null; }), j('/api/wifi/status').catch(function () { return null; })]).then(function (r) {
+      miss = 0; var sn = r[0], info = r[1], pi = r[2], w = r[3];
+      set('c-run', sn.run ? 'ok' : 'warn', sn.run ? 'RUN' : 'STOP'); set('c-comm', 'ok', 'ENLACE OK');
+      if (info && info.fw) $('ver').textContent = 'versión ' + info.fw + ' (firmware)';
+      var a = pi && pi.active; set('c-proj', a && !a.corrupt ? '' : 'off', a ? (a.corrupt ? 'DAÑADO' : (a.name || '(sin nombre)') + ' · v' + a.ver) : 'ninguno guardado');
+      if (w) { var ips = []; if (w.ap && w.ap.up && w.ap.ip) ips.push(w.ap.ip + ' (AP)'); if (w.sta && w.sta.ip) ips.push(w.sta.ip + ' (red)'); set('c-ip', '', ips.join(' · ') || '—'); if (w.ap && w.ap.ssid) $('name').textContent = 'PLC-CORE-MDE · ' + w.ap.ssid; }
+    }).catch(function () { miss++; if (miss >= 2) { set('c-comm', 'bad', 'SIN ENLACE'); set('c-run', 'off', '—'); } });
+  }
+  poll(); setInterval(poll, 2000);
+  var sim = false; try { sim = !!(window.parent !== window && window.parent.__PLC_SHELL); } catch (e) { sim = false; }
+  if (sim) { document.querySelectorAll('a.big').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); window.parent.__PLC_SHELL.go(a.getAttribute('data-go') === 'hmi' ? 'hmi.html' : 'index.html'); }; }); }
+}());
+</script>
+</body>
+</html>

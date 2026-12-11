@@ -59,3 +59,23 @@ Lease 10 000 ms · TTL 100–10 000 ms · 5 intentos de PIN / bloqueo 30 000 ms 
 - Nuevo resultado `disabled` y campo `cmd_enabled`; operación remota deshabilitada de fábrica.
 - Nuevo resultado `out_of_range`.
 - `GET /plc/*` → 405.
+
+
+## E10 · Sesión 1 — salidas PWM (compatible con API v1)
+- `GET /api/v1/snapshot` añade **dos campos aditivos** tras `out`: `"pwm":[4 enteros 0–4095]` (salida **efectiva** de cada canal: duty aplicado si el canal está en modo PWM; si no, `4095` cuando el programa está en RUN y el canal digital está activo, `0` en caso contrario) y `"pm":N` (máscara de bits de los canales que están en modo PWM). `out[]` **no cambia** (sigue siendo el estado digital calculado por el programa).
+- `GET /api/v1/info` añade `io.pw` (= 4). Un cliente anterior que ignora campos desconocidos sigue funcionando; un cliente nuevo ante un PLC sin `pwm` informa «no disponible» (nunca un cero inventado).
+- TAGs de sistema nuevos `PW0…PW3` (`ref` `PW:n`, solo lectura, raw 0–4095, ingeniería 0–100 %): **duty PWM efectivo, no velocidad medida**. Los ids de los TAGs existentes (T0001–T0031) no cambian.
+- Diferencia calculado / comandado / efectivo: `out[]` = calculado por la lógica; `pwm[]` = efectivo en el pin.
+- **Hallazgo documentado (sin modificar la política):** al pasar a STOP el firmware pone en bajo las salidas digitales pero **el duty PWM conserva su último valor**; el snapshot lo informa tal cual. Cambiarlo requiere autorización expresa (política de estado seguro).
+- Equivalencia firmware ↔ simulador verificada con `tests/t_e10_pwm.js` (firmware C++ real compilado en host).
+
+## Adenda E10 (6.10.0-rc.1 — E10)
+- `GET /api/v1/snapshot` agrega `"pm"` (modo PWM por canal / duty aplicado) y `"ef"` (estado **efectivo** de las salidas locales: lo que está en el pin; en STOP es 0). `out` sigue siendo el estado lógico del programa. TAGs: `DO` = efectivo, `DL` = lógico (diagnóstico), `PW` = duty aplicado (%). `info.fw` = `6.10.0-rc.1 — E10`.
+- Sin cambio de la versión de API (v1) ni del formato de proyecto.
+- Autenticación de Ingeniería (`/api/auth/*`) es independiente del PIN/concesión de `/api/v1/arm|cmd|set|renew|disarm`. Los GET públicos (`snapshot`, `info`, `proj/info|get|getprev|verify`) no cambian. Ver `docs/Politica_STOP_modulos_Modbus_E10.md`.
+
+## Adenda E10-RC2 (6.10.0-rc.2 — E10)
+- `GET /api/v1/snapshot` agrega `"os"` (estado de las salidas locales): `0` = RUN; `1` = **STOP confirmado** (las 4 salidas físicas y el duty PWM se pusieron a cero y se confirmó bajo el mutex de E/S); `2` = **STOP pendiente** (STOP solicitado, pero el firmware aún no pudo confirmar la puesta a cero, p. ej. mutex ocupado; se reintenta cada vuelta de `loop()`). Con `os = 2` el cliente **no** debe presentar las salidas como desenergizadas.
+- `DO:n`, `pwm[]` y `ef` reflejan lo **efectivamente aplicado** a los pines/LEDC (no lo calculado por el programa). `DL:n` conserva el valor lógico.
+- `GET /api/auth/status` agrega `"damaged"` (`1` = configuración de autenticación dañada: Ingeniería bloqueada, la HMI sigue). `POST /api/auth/login` responde `423 auth_damaged` en ese estado.
+- Los endpoints que modifican el PLC exigen **POST** (además de sesión y `X-PLC-Action: 1`); otros métodos ⇒ `405` sin efecto.

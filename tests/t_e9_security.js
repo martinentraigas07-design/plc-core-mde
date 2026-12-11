@@ -13,7 +13,7 @@ const check = (n, ok, d) => { if (ok) { pass++; console.log('PASS ' + n); } else
 const ino = R('firmware/PLC_CORE_MDE.ino');
 check('S1 .ino: ningún server.on("/plc/…", HTTP_GET …) queda registrado', !/server\.on\("\/plc\/[a-z]+",\s*HTTP_GET/.test(ino));
 check('S2 .ino: los tres /plc/* exigen método POST y cabecera X-PLC-Action: 1 (405 si no)', /legacyOk/.test(ino) && /server\.method\(\) != HTTP_POST/.test(ino) && /X-PLC-Action"\) != "1"/.test(ino) && /send\(405/.test(ino));
-check('S3 .ino: collectHeaders("X-PLC-Action") antes de server.begin() (sin esto header() devuelve vacío y todo se rechaza)', /hk\[\]\s*=\s*\{[^}]*"X-PLC-Action"[^}]*\}\s*;\s*server\.collectHeaders\(hk, 3\)[^\n]*\n\s*server\.begin\(\)/.test(ino));
+check('S3 .ino (E10: radioHook): collectHeaders(X-PLC-Action, Cookie…) antes de server.begin() (sin esto header() devuelve vacío y todo se rechaza)', /hk\[\]\s*=\s*\{[^}]*"X-PLC-Action"[^}]*"Cookie"[^}]*\}\s*;[^\n]*\n\s*server\.collectHeaders\(hk, 5\)[^\n]*\n\s*server\.begin\(\)/.test(ino));
 check('S4 .ino: plcRun/plcStop/plcReload solo se invocan dentro de los manejadores protegidos', (ino.match(/\bplc(Run|Stop|Reload)\(\)/g) || []).length >= 3 && !/server\.on\([^)]*\)\s*,\s*HTTP_GET[^\n]*plc(Run|Stop|Reload)\(/.test(ino));
 const cfg = R('firmware/scada_config.h');
 check('S5 firmware: SCADA_COMMANDS_ENABLED vale 0 por defecto', /#define SCADA_COMMANDS_ENABLED\s+0\b/.test(cfg));

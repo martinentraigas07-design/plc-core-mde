@@ -86,29 +86,30 @@ with sync_playwright() as pw:
     wait(P, 1500)
     t2, c2, s2 = TON(P), CTR(P), SC(P)
     OPEN = "try{ if(typeof simPanelIsOpen==='function' && !simPanelIsOpen()) simPanelToggle(); }catch(e){}; 0"
-    for _c in (P, sd):
+    for _c in (P, sd):      # E10: la consola es UNA y vive en el contenedor; el marco solo delega
         try: _c.evaluate(OPEN)
         except Exception: pass
     wait(P, 400)
-    pt = sd.evaluate("document.querySelector('#sim-panel') ? document.querySelector('#sim-panel').innerText : ''")
+    pt = P.evaluate("document.querySelector('#sim-panel') ? document.querySelector('#sim-panel').innerText : ''")
+    check('6.1a E10: una sola consola (en el contenedor) y ninguna en el marco', P.evaluate("document.querySelectorAll('#sim-panel').length") == 1 and sd.evaluate("document.querySelectorAll('#sim-panel').length") == 0)
     import re as _re
     m = _re.search(r'TON\[0\][\s\S]*?(-?\d+)ms/60000ms', pt)
-    check('6.1b el temporizador del panel (en el marco) usa el reloj del contenedor: valor positivo y coherente', m is not None and 1000 < int(m.group(1)) < 60000, m and m.group(1))
+    check('6.1b el temporizador de la consola (en el contenedor) usa el reloj del contenedor: valor positivo y coherente', m is not None and 1000 < int(m.group(1)) < 60000, m and m.group(1))
     check('6.1c una sola barra de tema en pantalla (el interruptor del contenedor; el del marco no se monta)', P.evaluate("document.querySelectorAll('#theme-toggle').length") == 1 and sd.evaluate("document.querySelectorAll('#theme-toggle').length") == 0)
     check('6.2 contador intacto tras navegar a SCADA', c2 == c1, [c1, c2]); check('6.3 temporizador continuó (mismo instante de arranque, transcurrido creciente)', TST(P) == ts1 and t2 >= t1 + 1000, [t1, t2, ts1, TST(P)])
     check('6.4 scanCount siguió creciendo (no se reinició)', s2 > s1 + 100, [s1, s2])
     check('6.5 el contenedor no se recargó (marcador y SimState idénticos)', P.evaluate('window.__marker') == 'vivo' and P.evaluate('SimState.__sid === window.__sid'))
     check('6.6 SCADA lee el mismo runtime: DI0 ON, enlace OK, calidad GOOD', sd.evaluate("document.getElementById('lk').textContent") == 'ENLACE OK' and sd.evaluate("[...document.querySelectorAll('#tags tr')].find(r=>r.cells[0].textContent==='DI0').textContent").find('ON') >= 0 and 'GOOD' in sd.evaluate("[...document.querySelectorAll('#tags tr')].find(r=>r.cells[0].textContent==='DI0').cells[3].textContent"))
-    check('6.7 tabla de TAGs completa (2 DI + 4 DO + 1 AI + 16 VC + 8 VS = 31)', sd.evaluate("document.querySelectorAll('#tags tr').length") == 31)
+    check('6.7 tabla de TAGs completa (2 DI + 4 DO + 1 AI + 16 VC + 8 VS + 4 PW + 4 DL = 39)', sd.evaluate("document.querySelectorAll('#tags tr').length") == 39)
     # temas
     P.evaluate("PlcTheme.set('dark')"); wait(P, 400); shot(P, 'scada_oscuro'); dk = sd.evaluate("getComputedStyle(document.body).backgroundColor")
     P.evaluate("PlcTheme.set('light')"); wait(P, 400); shot(P, 'scada_claro'); lt = sd.evaluate("getComputedStyle(document.body).backgroundColor")
     check('6.8 temas claro y oscuro distintos en SCADA y data-theme aplicado', dk != lt and sd.evaluate("document.documentElement.dataset.theme") == 'light', [dk, lt])
     # operación remota: deshabilitada por defecto; habilitar explícitamente
-    check('6.9 operación remota deshabilitada por defecto (aviso y botón Armar inhabilitado)', not sd.evaluate("document.getElementById('endis').hidden") and sd.evaluate("document.getElementById('arm').disabled"))
-    sd.evaluate("document.getElementById('enbox').click()"); wait(P, 400)
-    sd.evaluate("(()=>{ const m=document.getElementById('mode'); m.value='operate'; m.dispatchEvent(new Event('change')); document.getElementById('pin').value='0000'; document.getElementById('arm').click(); })()"); wait(P, 800)
-    check('6.10 concesión armada tras habilitar', sd.evaluate("document.getElementById('sess').textContent") == 'ARMADO')
+    # E10: en el SIMULADOR la operación está armada automáticamente (entorno virtual): sin PIN ni habilitación manual; no auto-RUN.
+    check('6.9 E10: simulador sin PIN ni habilitación manual (controles de armado ocultos)', sd.evaluate("(()=>{const e=document.getElementById('endis');const a=document.getElementById('arm');return (!e||e.hidden||e.offsetParent===null)&&(!a||a.offsetParent===null||a.hidden)})()"), sd.evaluate("document.getElementById('sess').textContent"))
+    sd.evaluate("(()=>{ const m=document.getElementById('mode'); m.value='operate'; m.dispatchEvent(new Event('change')); })()"); wait(P, 1500)
+    check('6.10 E10: concesión armada automáticamente con el PLC en RUN', 'ACTIVA' in sd.evaluate("document.getElementById('sess').textContent") or sd.evaluate("document.getElementById('sess').textContent") == 'ARMADO', sd.evaluate("document.getElementById('sess').textContent"))
     sd.evaluate("[...document.querySelectorAll('#tags tr')].find(r=>r.cells[0].textContent==='V3').querySelector('button').click()"); wait(P, 1200)
     check('7.1 comando virtual V3 ON: bit leído de vuelta en el runtime único y CONFIRMED en el log', P.evaluate('ScadaSim.bits()[3]') == 1 and 'CONFIRMED' in sd.evaluate("document.getElementById('log').textContent"))
     sd.evaluate("(()=>{ const r=[...document.querySelectorAll('#tags tr')].find(r=>r.cells[0].textContent==='VS0'); const i=r.querySelector('input'); i.value='123'; r.querySelector('button').click(); })()"); wait(P, 1200)

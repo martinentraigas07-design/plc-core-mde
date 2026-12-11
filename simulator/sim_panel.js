@@ -39,6 +39,7 @@ function simPanelInject() {
         <span style="font-size:9px;letter-spacing:3px;">SIMULATOR</span>
         <span class="sim-mode-tag" id="sim-mode-tag">STOP</span>
         <button class="sim-collapse-btn" id="sim-collapse-btn" title="Colapsar">▲</button>
+        <button class="sim-collapse-btn" id="sim-close-btn" title="Cerrar la consola (se recupera con el botón «Consola E/S» de la barra superior)" aria-label="Cerrar la consola de E/S" hidden>✕</button>
       </div>
 
       <div id="sim-panel-body">
@@ -84,6 +85,22 @@ function simPanelInject() {
           <div class="sim-scale-marks">
             <span>0</span><span>2048</span><span>4095</span>
           </div>
+        </div>
+
+        <!-- E10: RUN/STOP (solo en el contenedor) y comandos virtuales del proyecto -->
+        <div id="sim-runrow" class="sim-runrow" hidden>
+          <button type="button" class="sim-run-btn run" id="sim-run-btn" title="Ejecutar el PLC simulado (RUN)">▶ RUN</button>
+          <button type="button" class="sim-run-btn stop" id="sim-stop-btn" title="Detener el PLC simulado (STOP)">■ STOP</button>
+        </div>
+        <div id="sim-model-wrap" style="display:none;">
+          <div class="sim-sub-title" style="margin-top:8px;">MODELO FÍSICO</div>
+          <div class="sim-runrow"><span id="sim-model-name" class="sim-model-name"></span><button type="button" class="sim-run-btn run" id="sim-model-btn">Iniciar</button></div>
+          <div class="sim-hint" id="sim-model-hint"></div>
+        </div>
+        <div id="sim-cmds-wrap" style="display:none;">
+          <div class="sim-sub-title" style="margin-top:8px;">COMANDOS VIRTUALES (HMI)</div>
+          <div id="sim-cmds-body" class="sim-cmds"></div>
+          <div class="sim-hint" id="sim-cmds-hint">Entran a la lógica del programa. Requieren RUN.</div>
         </div>
 
         <!-- OUTPUTS -->
@@ -223,8 +240,9 @@ function simPanelRefresh() {
     const fill = document.getElementById(`sim-pwm-${i}`);
     const valEl = document.getElementById(`sim-pwm-val-${i}`);
     if (fill)  fill.style.width  = Math.round(val / 4095 * 100) + '%';
-    if (valEl) valEl.textContent = val;
+    if (valEl) { valEl.textContent = Math.round(val / 4095 * 100) + '%'; valEl.title = 'duty comandado ' + val + ' / 4095 (no es velocidad medida)'; }
   });
+  _refreshCmds();
 
   // ── Timers (nodos activos en el programa) ────────────────────
   _refreshTimers();
@@ -374,57 +392,167 @@ function simSetAnalog(n, val) {
 }
 
 // =============================================================
-// Drag & drop del panel
+// E10 — Estado, arrastre y plegado de la consola
+//  · UNA sola consola, en el contenedor (simulador.html). Las páginas embebidas NO inyectan la suya (ver el arranque, al final).
+//  · Posición y estado (cerrada / plegada) persisten entre páginas y durante la sesión.
+//  · Arrastre con eventos de puntero (ratón y táctil) + captura: el arrastre no se pierde al salir del marco. Acotado al área visible.
 // =============================================================
+const _SP_KEY = 'plc-core-mde.simpanel.v2';
+const _spState = { closed: false, collapsed: null, x: null, y: null };
+function _spIsHost() { return !!(document.body && document.body.hasAttribute('data-sim-host')); }
+function _spLoad() {
+  try {
+    const r = JSON.parse(sessionStorage.getItem(_SP_KEY) || 'null');
+    if (r && typeof r === 'object') { _spState.closed = !!r.closed; _spState.collapsed = (r.collapsed === undefined || r.collapsed === null) ? null : !!r.collapsed;
+      _spState.x = Number.isFinite(r.x) ? r.x : null; _spState.y = Number.isFinite(r.y) ? r.y : null; return; }
+    const old = sessionStorage.getItem('plc-core-mde.simpanel.collapsed');      // clave de E9.6
+    if (old === '1' || old === '0') _spState.collapsed = old === '1';
+  } catch (e) { /* sin almacenamiento */ }
+}
+function _spSave() { try { sessionStorage.setItem(_SP_KEY, JSON.stringify(_spState)); } catch (e) { /* sin almacenamiento */ } }
+
+// Mantiene el panel (y su encabezado) dentro del área visible y por debajo de la barra superior del contenedor.
+function _spClamp() {
+  const panel = document.getElementById('sim-panel'); if (!panel || _spState.x === null || _spState.y === null) return;
+  const bar = document.getElementById('bar'), minTop = bar ? Math.ceil(bar.getBoundingClientRect().bottom) : 0;
+  const hh = (document.getElementById('sim-drag-handle') || {}).offsetHeight || 24;
+  const w = panel.offsetWidth, h = panel.offsetHeight, vw = window.innerWidth || 800, vh = window.innerHeight || 600;
+  const x = Math.min(Math.max(0, _spState.x), Math.max(0, vw - w));
+  const maxY = (h <= vh - minTop) ? (vh - h) : (vh - (hh + 24));      // si cabe entera, entera; si es más alta que la ventana, al menos el encabezado
+  const y = Math.min(Math.max(minTop, _spState.y), Math.max(minTop, maxY));
+  _spState.x = x; _spState.y = y;
+  panel.style.left = x + 'px'; panel.style.top = y + 'px'; panel.style.right = 'auto'; panel.style.bottom = 'auto';
+}
+
 function _makeSimPanelDraggable() {
   const panel  = document.getElementById('sim-panel');
   const handle = document.getElementById('sim-drag-handle');
   if (!panel || !handle) return;
-
-  let dragging = false, ox = 0, oy = 0;
-
-  handle.addEventListener('mousedown', e => {
-    if (e.target.id === 'sim-collapse-btn') return;
-    dragging = true;
-    ox = e.clientX - panel.offsetLeft;
-    oy = e.clientY - panel.offsetTop;
-    panel.style.right  = 'auto';
-    panel.style.bottom = 'auto';
+  handle.style.touchAction = 'none';
+  let drag = null;
+  handle.addEventListener('pointerdown', e => {
+    if (e.button !== undefined && e.button !== 0) return;
+    if (e.target.closest && e.target.closest('button')) return;
+    const r = panel.getBoundingClientRect();
+    drag = { id: e.pointerId, ox: e.clientX - r.left, oy: e.clientY - r.top };
+    try { handle.setPointerCapture(e.pointerId); } catch (er) { /* puntero sintético */ }
     e.preventDefault();
   });
-  document.addEventListener('mousemove', e => {
-    if (!dragging) return;
-    panel.style.left = (e.clientX - ox) + 'px';
-    panel.style.top  = (e.clientY - oy) + 'px';
+  handle.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    _spState.x = e.clientX - drag.ox; _spState.y = e.clientY - drag.oy; _spClamp();
   });
-  document.addEventListener('mouseup', () => { dragging = false; });
+  const end = e => {
+    if (!drag || (e && e.pointerId !== undefined && e.pointerId !== drag.id)) return;
+    try { handle.releasePointerCapture(drag.id); } catch (er) { /* ya liberado */ }
+    drag = null; _spSave();
+  };
+  handle.addEventListener('pointerup', end); handle.addEventListener('pointercancel', end); handle.addEventListener('lostpointercapture', end);
+  window.addEventListener('resize', () => { _spClamp(); });
+  // doble clic/doble toque en el encabezado: vuelve a la posición por defecto (recuperación si algo quedó fuera de alcance)
+  handle.addEventListener('dblclick', e => { if (e.target.closest && e.target.closest('button')) return; _spState.x = _spState.y = null; panel.style.left = panel.style.top = ''; panel.style.right = panel.style.bottom = ''; _spSave(); });
 }
 
 // =============================================================
-// Colapsar / expandir
+// Plegar / cerrar / recuperar
 // =============================================================
 function _makeSimPanelCollapsible() {
   const btn  = document.getElementById('sim-collapse-btn');
   const body = document.getElementById('sim-panel-body');
   const panel = document.getElementById('sim-panel');
+  const close = document.getElementById('sim-close-btn');
   if (!btn || !body || !panel) return;
-  /* E9.6: el panel flotante ya no tapa las páginas de trabajo por defecto. Política de arranque (el usuario puede cambiarla; se recuerda en la sesión):
-     expandido solo en Inicio/FBD/Ladder con ventana ancha (≥ 1200 px); plegado en SCADA, Monitor, Manual, Acerca de y en pantallas angostas. */
-  const page = (location.pathname.split('/').pop() || 'index.html');
+  _spLoad();
+  /* Política de arranque (E9.6, sin cambios): expandida solo en Inicio/FBD/Ladder con ventana ancha (≥ 1200 px); plegada en el resto.
+     En el contenedor la página inicial sale del parámetro ?p=; después manda lo que elija el usuario. */
+  const host = _spIsHost();
+  const page = host ? (new URLSearchParams(location.search).get('p') || 'index.html') : (location.pathname.split('/').pop() || 'index.html');
   const wide = (window.innerWidth || 0) >= 1200, wanted = /^(index|program|ladder)\.html$/.test(page) && wide;
-  let saved = null; try { saved = sessionStorage.getItem('plc-core-mde.simpanel.collapsed'); } catch (e) { saved = null; }
-  let collapsed = saved === '1' ? true : saved === '0' ? false : !wanted;
+  if (_spState.collapsed === null) _spState.collapsed = !wanted;
+  if (close) close.hidden = !host;                       // sin barra superior no habría cómo recuperarla
   function apply(persist) {
+    const collapsed = !!_spState.collapsed;
+    panel.hidden = !!_spState.closed;
     body.style.display = collapsed ? 'none' : '';
-    btn.textContent = collapsed ? '▼' : '▲'; btn.title = collapsed ? 'Expandir el panel de E/S' : 'Plegar el panel de E/S';
+    btn.textContent = collapsed ? '▼' : '▲'; btn.title = collapsed ? 'Expandir la consola de E/S' : 'Minimizar la consola de E/S';
     btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true'); btn.setAttribute('aria-label', btn.title);
     panel.classList.toggle('sim-collapsed', collapsed);
-    if (persist) { try { sessionStorage.setItem('plc-core-mde.simpanel.collapsed', collapsed ? '1' : '0'); } catch (e) { /* sin almacenamiento */ } }
+    _spClamp();
+    if (persist) _spSave();
+    try { window.dispatchEvent(new Event('simpanelchange')); } catch (e) { /* */ }
   }
-  btn.addEventListener('click', () => { collapsed = !collapsed; apply(true); });
-  window.simPanelToggle = function () { collapsed = !collapsed; apply(true); return !collapsed; };
-  window.simPanelIsOpen = function () { return !collapsed; };
+  btn.addEventListener('click', () => { _spState.collapsed = !_spState.collapsed; apply(true); });
+  if (close) close.addEventListener('click', () => { _spState.closed = true; apply(true); });
+  window.simPanelToggle  = function () { if (_spState.closed) { _spState.closed = false; _spState.collapsed = false; } else _spState.collapsed = !_spState.collapsed; apply(true); return window.simPanelIsOpen(); };
+  window.simPanelIsOpen  = function () { return !_spState.closed && !_spState.collapsed; };
+  window.simPanelVisible = function () { return !_spState.closed; };
+  window.simPanelShow    = function () { _spState.closed = false; apply(true); return true; };
+  window.simPanelHide    = function () { _spState.closed = true; apply(true); return false; };
+  window.simPanelState   = function () { return { closed: !!_spState.closed, collapsed: !!_spState.collapsed, x: _spState.x, y: _spState.y }; };
   apply(false);
+  if (_spState.x !== null) _spClamp();
+}
+
+// =============================================================
+// E10 — Comandos virtuales del proyecto (bits VC:n → nodos vcmd del programa)
+//  Los comandos ENTRAN A LA LÓGICA del PLC (igual que los botones del SCADA): no escriben salidas. Solo existen con RUN y solo en el entorno virtual
+//  (ScadaSim.simCmd rechaza todo si el contenedor no activó AUTO_ARM).
+// =============================================================
+const _PROJ_KEY = 'plc-core-mde.hmi.project';
+let _cmdSig = '', _cmdHold = {};
+function _projectCmds() {
+  const list = [], seen = {};
+  try {
+    const p = JSON.parse(localStorage.getItem(_PROJ_KEY) || 'null');
+    ((p && p.tags) || []).forEach(t => {
+      const m = t && typeof t.ref === 'string' ? /^VC:(\d{1,2})$/.exec(t.ref) : null;
+      if (m && t.perm === 'RW' && +m[1] < 16 && !seen[+m[1]]) { seen[+m[1]] = 1; list.push({ idx: +m[1], name: String(t.name || ('V' + m[1])).slice(0, 24), mode: (t.cmd && t.cmd.mode === 'momentary') ? 'momentary' : 'latched', desc: String(t.desc || '').slice(0, 96) }); }
+    });
+  } catch (e) { /* proyecto ilegible: solo se listan los comandos del programa */ }
+  if (typeof _getVcmdIndex === 'function') {
+    for (let i = 0; i < (SimState.nodeCount || 0); i++) { const k = _getVcmdIndex(SimState.nodes[i].name); if (k >= 0 && !seen[k]) { seen[k] = 1; list.push({ idx: k, name: 'V' + k, mode: 'latched', desc: 'Comando virtual que usa el programa (' + SimState.nodes[i].name + ')' }); } }
+  }
+  list.sort((a, b) => a.idx - b.idx); return list;
+}
+function _cmdSet(idx, val, ttl) { return (typeof ScadaSim !== 'undefined' && ScadaSim.simCmd) ? ScadaSim.simCmd(idx, val, ttl || 0, ScadaSim.nowMs()) : -8; }
+function _cmdRelease(idx) { if (_cmdHold[idx]) { clearInterval(_cmdHold[idx]); delete _cmdHold[idx]; _cmdSet(idx, 0, 0); } }
+function _refreshModel() {
+  const wrap = document.getElementById('sim-model-wrap'); if (!wrap) return;
+  const eng = window.__simProcessEngine, st = eng && eng.status ? eng.status() : null;
+  if (!st || !st.loaded || !_spIsHost()) { wrap.style.display = 'none'; return; }
+  wrap.style.display = '';
+  const running = st.run === 'running', paused = st.run === 'paused';
+  document.getElementById('sim-model-name').textContent = (st.name || 'Modelo') + ' · ' + (running ? 'en marcha' : paused ? 'en pausa' : 'detenido');
+  const btn = document.getElementById('sim-model-btn'); btn.textContent = running ? 'Detener' : 'Iniciar'; btn.className = 'sim-run-btn ' + (running ? 'stop' : 'run');
+  const hint = document.getElementById('sim-model-hint');
+  if (hint) hint.textContent = running ? 'El modelo gobierna sus sensores (entradas «MODELO»).' : 'Con el modelo detenido, sus sensores quedan a mano en la consola.';
+}
+function _refreshCmds() {
+  _refreshModel();
+  const wrap = document.getElementById('sim-cmds-wrap'), bodyEl = document.getElementById('sim-cmds-body'); if (!wrap || !bodyEl) return;
+  if (typeof ScadaSim === 'undefined' || !ScadaSim.simCmd || !ScadaSim.CFG.AUTO_ARM) { wrap.style.display = 'none'; return; }
+  const list = _projectCmds(), sig = JSON.stringify(list);
+  if (sig !== _cmdSig) {                                   // se reconstruye solo cuando cambia la lista (evita parpadeo y fugas de listeners)
+    _cmdSig = sig; Object.keys(_cmdHold).forEach(k => _cmdRelease(+k)); bodyEl.textContent = '';
+    list.forEach(c => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'sim-cmd-btn off'; b.setAttribute('data-vc', String(c.idx)); b.setAttribute('data-mode', c.mode);
+      const n = document.createElement('span'); n.textContent = c.name; const t = document.createElement('span'); t.className = 'sim-tag'; t.textContent = 'V' + c.idx + (c.mode === 'momentary' ? ' · pulsar' : ' · alternar');
+      b.appendChild(n); b.appendChild(t); b.title = (c.desc ? c.desc + ' — ' : '') + (c.mode === 'momentary' ? 'mantener pulsado' : 'clic para alternar');
+      if (c.mode === 'momentary') {
+        b.style.touchAction = 'none';
+        b.addEventListener('pointerdown', e => { if (e.button !== undefined && e.button !== 0) return; try { b.setPointerCapture(e.pointerId); } catch (er) { /* */ }
+          _cmdRelease(c.idx); _cmdSet(c.idx, 1, 1000); _cmdHold[c.idx] = setInterval(() => { _cmdSet(c.idx, 1, 1000); }, 400); e.preventDefault(); });
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => b.addEventListener(ev, () => _cmdRelease(c.idx)));
+      } else {
+        b.addEventListener('click', () => { _cmdSet(c.idx, ScadaSim.read(c.idx) ? 0 : 1, 0); _refreshCmds(); });
+      }
+      bodyEl.appendChild(b);
+    });
+  }
+  wrap.style.display = list.length ? '' : 'none';
+  const run = SimState.plcMode === PLC_MODE.RUN;
+  const hint = document.getElementById('sim-cmds-hint'); if (hint) hint.textContent = run ? 'Entran a la lógica del programa (no escriben salidas).' : 'PLC en STOP: pulse RUN para que los comandos actúen.';
+  Array.prototype.forEach.call(bodyEl.children, b => { const i = +b.getAttribute('data-vc'); b.className = 'sim-cmd-btn ' + (ScadaSim.read(i) ? 'on' : 'off'); b.disabled = !run; });
 }
 
 // =============================================================
@@ -440,6 +568,23 @@ function _injectSimStyles() {
       50%      { opacity:.5; transform:scale(1.4); }
     }
 
+    #sim-panel[hidden] { display: none; }
+    /* E10: origen visible de cada entrada: MANUAL (la mueve el usuario) o MODELO (la gobierna el modelo físico del proceso) */
+    .sim-input-btn[data-origin="modelo"] { opacity: .75; cursor: not-allowed; outline: 1px dashed var(--accent2, #4aa3ff); }
+    .sim-input-btn[data-origin="modelo"]::after { content: 'MODELO'; font-size: 8px; letter-spacing: 1px; color: var(--accent2, #4aa3ff); margin-left: 4px; }
+    #sim-ai-val[data-origin="modelo"]::after { content: ' · MODELO'; font-size: 8px; color: var(--accent2, #4aa3ff); }
+    #sim-panel { touch-action: manipulation; }
+    .sim-runrow { display: flex; gap: 6px; margin-top: 8px; }
+    .sim-runrow[hidden] { display: none; }
+    .sim-run-btn { flex: 1; padding: 5px 0; border-radius: 4px; border: 1px solid var(--border2, #263445); background: var(--panel2, #1a222c); color: var(--text, #cdd); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .sim-run-btn.run { color: var(--green, #3ddc84); } .sim-run-btn.stop { color: var(--accent, #f5a623); }
+    .sim-model-name { flex: 1; align-self: center; font-size: 10px; color: var(--text-mid, #8aa); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sim-runrow .sim-run-btn { flex: 0 0 auto; padding: 5px 10px; }
+    .sim-input-btn[data-origin="modelo"] .sim-tag { display: none; }
+    .sim-cmds { display: flex; flex-direction: column; gap: 4px; }
+    .sim-cmd-btn { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; border-radius: 4px; border: 1px solid var(--border2, #263445); background: var(--panel2, #1a222c); color: var(--text, #cdd); font: inherit; font-size: 11px; cursor: pointer; text-align: left; }
+    .sim-cmd-btn.on { border-color: var(--green, #3ddc84); color: var(--green, #3ddc84); }
+    .sim-cmd-btn:disabled { opacity: .5; cursor: not-allowed; }
     #sim-panel.sim-collapsed { width: auto; min-width: 150px; }
     #sim-panel-body { max-height: calc(100vh - 120px); overflow: auto; }
     @media (max-width: 600px) { #sim-panel { right: 8px; bottom: 8px; } }
@@ -894,8 +1039,25 @@ function _injectRS485Styles() {
 
 
 // Boot — inyectar panel y arrancar refresh a 10Hz
-// =============================================================
+// E10: dentro del contenedor del simulador (página embebida en un iframe de simulador.html) NO se inyecta ni se refresca nada:
+// la consola es UNA sola y vive en el contenedor, junto al único runtime. Sin contenedor (página abierta suelta) todo sigue como antes.
+const _SP_IN_SHELL_FRAME = (function () { try { return window.parent !== window && !!window.parent.__PLC_SHELL; } catch (e) { return false; } })();
 document.addEventListener('DOMContentLoaded', () => {
+  if (_SP_IN_SHELL_FRAME) {
+    // compatibilidad: las páginas que llamaban a estas funciones controlan la consola del contenedor
+    ['simPanelToggle', 'simPanelIsOpen', 'simPanelVisible', 'simPanelShow', 'simPanelHide', 'simPanelState'].forEach(fn => { window[fn] = function () { try { return window.parent[fn].apply(window.parent, arguments); } catch (e) { return undefined; } }; });
+    return;
+  }
   simPanelInject();
+  _spWireRunButtons();
   setInterval(simPanelRefresh, 100);
 });
+function _spWireRunButtons() {
+  const mb = document.getElementById('sim-model-btn');
+  if (mb) mb.addEventListener('click', () => { const eng = window.__simProcessEngine; if (!eng) return; const st = eng.status(); if (st.run === 'running') eng.stop(); else eng.start(); simPanelRefresh(); });
+  const row = document.getElementById('sim-runrow'); if (!row || !_spIsHost()) return;
+  row.hidden = false;
+  const sh = () => window.__PLC_SHELL;
+  document.getElementById('sim-run-btn').addEventListener('click', () => { try { sh().plcRun(); } catch (e) { /* */ } simPanelRefresh(); });
+  document.getElementById('sim-stop-btn').addEventListener('click', () => { try { sh().plcStop(); } catch (e) { /* */ } simPanelRefresh(); });
+}

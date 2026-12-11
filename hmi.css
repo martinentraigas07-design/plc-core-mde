@@ -188,14 +188,15 @@ input[type=number].hmi-in { -moz-appearance: textfield; }
 @media (min-width: 861px) { .hmi-ws.hide-left .hmi-left { display: none; } .hmi-ws.hide-right .hmi-right { display: none; } }
 .hmi-btn.on[data-cmd="pl"], .hmi-btn.on[data-cmd="pr"] { background: var(--h-sel); }
 /* aviso de edición dentro de un grupo */
-.hmi-gbar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: color-mix(in srgb, var(--accent2) 18%, var(--panel)); border-bottom: 2px solid var(--accent2); color: var(--text); font-size: 12.5px; }
-.hmi-gbar[hidden] { display: none; } .hmi-gbar-t { flex: 1 1 auto; min-width: 0; }
+.hmi-gbar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; box-sizing: border-box; min-height: 48px; line-height: 18px; /* E10-S2: altura ENTERA para no desplazar el lienzo a un offset de subpíxel (regresión de zoom 11.1) */ background: color-mix(in srgb, var(--accent2) 18%, var(--panel)); border-bottom: 2px solid var(--accent2); color: var(--text); font-size: 12.5px; }
+.hmi-gbar[hidden] { display: none; }
+.hmi-dbar { background: color-mix(in srgb, var(--info, var(--accent2)) 14%, var(--panel)); border-bottom-color: var(--info, var(--accent2)); } .hmi-gbar-t { flex: 1 1 auto; min-width: 0; }
 /* resumen de calidad de datos / etiquetas */
 .hmi-st-q { font-weight: 600; } .hmi-st-q.bad { color: var(--bad, #ef5350); } .hmi-st-q.warn { color: var(--warn, #f5a524); } .hmi-st-q.ok { color: var(--ok, #2fbf71); }
 /* pantalla completa (Vista previa / Operación) */
 .hmi-fs-exit { display: none; }
 .hmi-ws.hmi-full { position: fixed; inset: 0; z-index: 2000; min-height: 0; height: 100vh; width: 100vw; }
-.hmi-ws.hmi-full .hmi-tb, .hmi-ws.hmi-full .hmi-left, .hmi-ws.hmi-full .hmi-right, .hmi-ws.hmi-full .hmi-gbar { display: none !important; }
+.hmi-ws.hmi-full .hmi-tb, .hmi-ws.hmi-full .hmi-left, .hmi-ws.hmi-full .hmi-right, .hmi-ws.hmi-full .hmi-gbar, .hmi-ws.hmi-full .hmi-dbar { display: none !important; }
 .hmi-ws.hmi-full .hmi-fs-exit { display: inline-flex; align-items: center; gap: 6px; position: absolute; top: 8px; right: 8px; z-index: 2100; height: 34px; padding: 0 12px; background: color-mix(in srgb, var(--panel) 92%, transparent); color: var(--text); border: 1px solid var(--border2); border-radius: 8px; cursor: pointer; opacity: .78; }
 .hmi-ws.hmi-full .hmi-fs-exit:hover, .hmi-ws.hmi-full .hmi-fs-exit:focus-visible { opacity: 1; }
 html.hmi-full-doc, html.hmi-full-doc body { overflow: hidden; }

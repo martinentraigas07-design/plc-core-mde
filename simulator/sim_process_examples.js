@@ -340,5 +340,58 @@ window.SimProcessExamples = {
     "value": 300
    }
   ]
+ },
+ "motor": {
+  "kind": "plc-core-mde.sim.model",
+  "version": 1,
+  "name": "Motor con velocidad proporcional (PWM)",
+  "description": "Modelo DIDÁCTICO de un motor de CC con etapa de potencia externa: PWM1 (Y1) fija la velocidad y Y2 habilita el puente. AI0 = velocidad medida (tacómetro, 0…100 % → 0…4095). El PLC NO maneja el motor directamente.",
+  "params": {
+   "vmax": 100
+  },
+  "inputs": {
+   "pwm": "PWM1",
+   "hab": "Y2"
+  },
+  "states": [
+   {
+    "id": "vel",
+    "init": 0,
+    "min": 0,
+    "max": 100,
+    "unit": "%"
+   }
+  ],
+  "elements": [
+   {
+    "type": "lag",
+    "state": "vel",
+    "target": "hab * pwm * vmax",
+    "tau": 1.5
+   }
+  ],
+  "sensors": [
+   {
+    "id": "velAdc",
+    "to": "AI0",
+    "expr": "vel * 40.95"
+   }
+  ],
+  "faults": [
+   {
+    "id": "topeMecanico",
+    "label": "Carga excesiva: la velocidad máxima baja al 50 %",
+    "kind": "param",
+    "param": "vmax",
+    "value": 50
+   },
+   {
+    "id": "tacoTrabado",
+    "label": "Tacómetro trabado en 0 (el PLC no ve girar el motor)",
+    "kind": "stuck",
+    "target": "velAdc",
+    "value": 0
+   }
+  ]
  }
 };

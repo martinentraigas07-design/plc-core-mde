@@ -1,7 +1,43 @@
 # CHANGELOG — PLC-CORE-MDE
 
-Versión propuesta: **6.9.0-rc.1** (candidata a versión final, E9.6; consolidación sin funciones de ESP32 nuevas). Anterior: 6.8.0-e9.5 (E9.5; el firmware ahora guarda/entrega proyectos HMI/SCADA — `scada_proj.*`, `scada_proj_http.cpp`; el motor de procesos es solo del simulador web; **PENDIENTE DE COMPILACIÓN Y VALIDACIÓN EN ESP32 FÍSICO**). No se creó ningún tag ni release.
+Versión propuesta: **6.10.0-rc.2 — E10** (candidata; auditoría independiente y cierre técnico). Anterior: 6.10.0-rc.1 — E10 (E10_FINAL); E9.6: 6.9.0-rc.1. **DESARROLLO COMPLETADO; PRUEBAS EN HOST Y NAVEGADOR REALIZADAS; COMPILACIÓN PARA ESP32 Y VALIDACIÓN FÍSICA PENDIENTES.** No se creó ningún tag ni release; no se publicó nada en GitHub.
+
+## [E10 · Auditoría independiente y cierre — 6.10.0-rc.2 — E10]
+- **Defecto crítico 1 (STOP vs. escritura PWM/digital)**: la comprobación de inhibición y la escritura física (`ledcWrite`/`digitalWrite`) ahora son una sección crítica única bajo un mutex corto `outLock` (`plc_io.cpp`); cada escritor re-comprueba tras escribir y pone a cero lo suyo; `plcStop()` toma el mismo mutex (≤ 20 ms) y confirma explícitamente. Estado tri-valente `os` en el snapshot (0 RUN · 1 STOP confirmado · 2 STOP pendiente); si no se puede confirmar se reintenta desde `loop()` y **no** se declara desenergizado. `DO`/`ef` del SCADA reflejan lo **efectivamente aplicado**. Reproducido primero sobre RC1 (46 fallas) y corregido (84 comprobaciones; ThreadSanitizer limpio con STOP/RUN/recarga concurrentes). Sin cambios de pines, 5 kHz ni 12 bits.
+- **Defecto alto 2 (persistencia de la contraseña)**: nuevo `plc_store` (registros activo/respaldo/temporal con longitud + CRC32; nunca se borra la última configuración válida antes de confirmar la nueva; relectura de verificación; recuperación del respaldo). Estados PLC nuevo / configurado / **dañado**: un archivo ausente o corrupto en un PLC ya configurado **no** vuelve a habilitar `123456`. Recuperación local con SW1 ≥ 10 s (solo si está dañado; sin vía remota). Cambio exitoso invalida sesiones; fallido conserva la anterior. La configuración WiFi usa el mismo almacén (AP de recuperación si todo falla).
+- **Método HTTP**: las operaciones que modifican el PLC exigen sesión + `X-PLC-Action: 1` + **POST** (GET/PUT/DELETE ⇒ 405 sin efecto); `/wifi/toggle` pasó a POST en el Monitor.
+- **Sexto ejemplo integral** «Motor con velocidad proporcional (PWM)» (didáctico; solo bloques/compiladores existentes). Los cinco originales no cambiaron (SHA-256 verificados). El simulador satura el PWM a 0…4095 igual que el firmware.
+- **Documentación**: Raspberry Pi/kiosco ampliada, recuperación local de credenciales, STOP no es parada de emergencia certificada.
+- Pendiente: compilación ESP32 y validación física (ver informe).
+
+## [E10 · Sesión 2 y cierre — 6.10.0-rc.1 — E10]
+- **A (correcciones de la auditoría)**: STOP deja en cero las 4 salidas locales (digitales y duty PWM) y bloquea la re-energización por un scan en curso; estado efectivo (`DO`, `ef`) separado del lógico (`DL`); infraestructura de pruebas sin falsos aprobados (veredictos endurecidos, `sys.exit(t.done())`); regresión de zoom/altura corregida por su causa (`.hmi-gbar`); identificador de versión único (`js/ui/version.js`, `VERSION`, `build_info.json`, firmware, simulador, Inicio, Acerca de, Manual, README); `.nojekyll` incluido.
+- **C**: `/` es un selector con dos accesos: **HMI — Operación** (`/hmi`, pantalla de kiosco sin herramientas de ingeniería) e **Ingeniería** (`/config`, con navegación propia). `/index.html` sigue siendo el Inicio de Ingeniería.
+- **D (autenticación real en el firmware)**: verificador PBKDF2-HMAC-SHA256 con sal en `/auth.json` (escritura transaccional); sesiones por cookie `plc_sid` (HttpOnly, SameSite=Strict) o cabecera `X-PLC-Session`; vencimiento por inactividad (15 min) y absoluto (8 h); bloqueo progresivo tras 5 fallos; cambio de contraseña invalida las demás sesiones; los endpoints que modifican exigen sesión y `X-PLC-Action: 1`; los archivos privados (`/auth.json`, `/wifi.json`, programa y proyectos) no se sirven estáticamente. Contraseña inicial de desarrollo `123456` (configurable; no apta para instalaciones definitivas). El PIN/concesión de comandos del SCADA no cambia y es independiente. **HTTP sin TLS**: credenciales y sesión no están protegidas criptográficamente en tránsito.
+- **E**: el proyecto SCADA guardado en el PLC es la fuente de verdad; `/hmi` lo carga al iniciar, cuando cambia la versión y al recuperar el enlace; asistente de vinculación con nombres claros.
+- **G (WiFi AP/STA/AP+STA)**: máquina de estados no bloqueante (`plc_wifi.*`), tiempo de conexión 20 s, reintentos 30 s→300 s, el AP vuelve de inmediato si se pierde la red, la clave nunca se devuelve ni se exporta; solo `loopTask` toca WiFi/WebServer.
+- **H**: HMI para 800×480, 1024×600, 1280×720 y escritorio, táctil, indicación permanente de pérdida de enlace.
+- **I/J**: el simulador mantiene un único runtime; acceso a la HMI desde Inicio y barra; Manual ampliado (HMI vs Ingeniería, seguridad, WiFi, PWM/STOP, SCADA, Raspberry/kiosco, limitaciones).
+- **Política de salidas Modbus remotas**: el programa actual no escribe `rdo[]`/`rao[]` (se envían en 0 por la tabla propia de `plc_modbus.cpp`); STOP no afirma nada sobre módulos externos (verificado por prueba estática).
+- **Pruebas nuevas**: `t_auth` (104), `t_wifi` (50), `t_stop_pwm`, `t_e10_pwm`, `t_e10_meta`, `t_e10_s2_version`, `t_e10_s2_fw` (Chromium real contra el firmware real, 41).
+- **Archivos protegidos modificados** (E8): ver `docs/Informe_tecnico_E10_FINAL.md`, sección de hashes.
+
 Base de comparación: la versión original recibida al iniciar la auditoría (firmware `.ino` "v5").
+
+## [E10 · Sesión 1 — intermedia, sobre 6.9.0-rc.1] — Programar una vez, simular y operar como un único sistema (ver `docs/Informe_tecnico_E10_S1.md`)
+### Agregado
+- **PWM en el contrato**: `pwm[4]`, `pm`, `info.io.pw` y TAGs `PW0–PW3` (aditivo, API v1 compatible); firmware y simulador idénticos (87 comprobaciones).
+- **Consola de E/S única** en `simulador.html` (RUN/STOP, MODELO FÍSICO, comandos virtuales HMI, PWM en %, distintivo MODELO en entradas gobernadas por el modelo), arrastre con límites (ratón y táctil, captura de puntero), posición persistente, cerrar/recuperar desde la barra superior.
+- **Operación simulada sin PIN** en SCADA (solo entorno virtual; el PLC físico conserva PIN y habilitación). No hay auto-RUN ni se quitan confirmaciones de carga.
+- **Banner de Diseño** con «Ver en vivo» y **asistente «Vincular con el PLC…»** (objeto, etiqueta, recurso del registro, representación digital/proporcional, ver en vivo) sobre el mismo registro de TAGs.
+- Instrucciones de uso y resultado esperado en cada uno de los cinco ejemplos integrales; botones/interruptores de los ejemplos enlazados a TAGs del proyecto.
+- «Primeros pasos» pasa al Manual; Inicio conserva un acceso visible de una línea.
+- Pruebas: `t_e10_pwm` (Node), `t_e10_console`, `t_e10_wizard` (Chromium).
+### Corregido
+- La consola se duplicaba por página embebida; ahora hay una sola en el contenedor.
+- Armar/renovar la sesión de SCADA borraba los comandos enclavados de la consola (solo STOP los borra en el simulador).
+### Limitaciones
+- **El firmware continúa PENDIENTE DE COMPILACIÓN Y VALIDACIÓN EN ESP32 FÍSICO.** Sesión 2 (WiFi STA/AP, autenticación de Ingeniería) no iniciada.
 
 ## [6.9.0-rc.1] — Etapa E9.6: consolidación integral y versión candidata final (ver `docs/Informe_tecnico_E9_6.md`)
 ### Agregado

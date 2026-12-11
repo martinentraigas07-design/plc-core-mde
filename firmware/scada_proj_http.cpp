@@ -9,6 +9,7 @@
 #include <SPIFFS.h>
 #include "scada_proj_http.h"
 #include "scada_proj.h"
+#include "plc_auth_http.h"      // E10-S2: toda escritura del proyecto SCADA exige sesión de Ingeniería (además del lease/PIN de edición)
 #include <stdlib.h>
 #include <string.h>
 
@@ -79,7 +80,8 @@ public:
             memset(&R, 0, sizeof R); R.p = parse(uri, HTTP_POST); R.chunkRes = PJ_OK;
             if (R.p.op == OP_CHUNK && R.p.ok) {
                 uint32_t len = R.p.n[4]; unsigned long padded = ((unsigned long)len + PJ_RAW - 1) / PJ_RAW * PJ_RAW; int cl = s.clientContentLength();
-                if (len == 0 || len > PROJ_CHUNK_MAX) R.chunkRes = PJ_TOO_BIG;
+                if (!authSessionOk(s, millis())) R.chunkRes = PJ_AUTH;                                   // sin sesión no se toca el archivo temporal
+                else if (len == 0 || len > PROJ_CHUNK_MAX) R.chunkRes = PJ_TOO_BIG;
                 else if (cl < 0 || (unsigned long)cl != padded) R.chunkRes = PJ_BAD_ARGS;           // Content-Length debe ser la longitud útil redondeada a 1436 B
                 else if (!actionHeader(s)) R.chunkRes = PJ_BAD_ARGS;
                 else R.chunkRes = projChunkStart(R.p.n[0], R.p.n[1], R.p.n[2], R.p.n[3], len, millis());
@@ -107,6 +109,7 @@ public:
             sendJson(s, 200, b); return true;
         }
         if (m != HTTP_POST || R.p.op != p.op) { sendRes(s, PJ_BAD_ARGS, ""); return true; }
+        if (!authSessionOk(s, now)) { sendRes(s, PJ_AUTH, ""); return true; }                // E10-S2: 401 auth_required
         if (!actionHeader(s)) { sendJson(s, 405, "{\"ok\":0,\"res\":\"use POST con X-PLC-Action: 1\"}"); return true; }
         if (p.op == OP_CHUNK) {
             char ex[48]; snprintf(ex, sizeof ex, "\"next\":%lu", (unsigned long)R.nextSeq); sendRes(s, R.chunkRes, R.chunkRes == PJ_OK ? ex : ""); return true;

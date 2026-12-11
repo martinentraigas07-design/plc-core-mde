@@ -34,6 +34,8 @@ const LAMP = (x, y, tag, label, on) => O('lamp', x, y, 64, 64, { tag, label, onC
 const DISP = (x, y, tag, label, unit, dec) => O('display', x, y, 280, 76, { tag, label, dec: dec === undefined ? 1 : dec, fill: '@panel', stroke: '@border', fc: '@text', unit: unit || '' });
 const GAUGE = (x, y, tag, label, min, max, unit, bands) => O('gauge', x, y, 300, 250, { bands, tag, min, max, unit, label, fill: '@panel', stroke: '@border', lvlColor: '@accent', fc: '@text' });
 const BTN = (x, y, label, tag, fill) => O('button', x, y, 150, 52, { label, fill: fill || '@info', act: [{ ev: 'press', do: 'vcmd', tag, op: 'hold' }, { ev: 'release', do: 'vcmd', tag, op: 'hold' }], stroke: '@border', fc: '#ffffff' });
+/* E10: instrucciones breves y resultado esperado, dentro de la propia pantalla del ejemplo (texto atenuado, una línea por renglón) */
+const G = (y, lines) => lines.map((t, i) => O('text', 40, y + i * 26, 1200, 26, { text: t, fs: 14, fw: i === 0 ? 'bold' : 'normal', ta: 'start', fill: i === 0 ? '@text' : '@muted' }));
 const SW = (x, y, tag, label) => O('switch', x, y, 180, 48, { tag, label, onColor: '@ok', offColor: '@muted', fc: '@muted' });
 const BAR = (x, y, tag, label, min, max, unit) => O('bar', x, y, 90, 300, { tag, min, max, unit, label, fill: '@panel', stroke: '@border', lvlColor: '@info', fc: '@text' });
 function hmi(name, screenName, objs, tags) {
@@ -108,6 +110,17 @@ M.maquina = {
     { id: 'sondaDesvio', label: 'Sonda con desvío de +300 cuentas', kind: 'offset', target: 'sondaAdc', value: 300 }]
 };
 
+M.motor = {
+  kind: SP.KIND, version: 1, name: 'Motor con velocidad proporcional (PWM)',
+  description: 'Modelo DIDÁCTICO de un motor de CC con etapa de potencia externa: PWM1 (Y1) fija la velocidad y Y2 habilita el puente. AI0 = velocidad medida (tacómetro, 0…100 % → 0…4095). El PLC NO maneja el motor directamente.',
+  params: { vmax: 100 }, inputs: { pwm: 'PWM1', hab: 'Y2' },
+  states: [{ id: 'vel', init: 0, min: 0, max: 100, unit: '%' }],
+  elements: [{ type: 'lag', state: 'vel', target: 'hab * pwm * vmax', tau: 1.5 }],
+  sensors: [{ id: 'velAdc', to: 'AI0', expr: 'vel * 40.95' }],
+  faults: [{ id: 'topeMecanico', label: 'Carga excesiva: la velocidad máxima baja al 50 %', kind: 'param', param: 'vmax', value: 50 },
+    { id: 'tacoTrabado', label: 'Tacómetro trabado en 0 (el PLC no ve girar el motor)', kind: 'stuck', target: 'velAdc', value: 0 }]
+};
+
 /* ══════════════ Definición de cada proyecto ══════════════ */
 async function build() {
   const out = {};
@@ -119,7 +132,11 @@ async function build() {
     out.tanque = { name: 'Tanque con bomba', description: 'Control de nivel: la bomba arranca con nivel bajo y para con nivel alto. Modelo físico de llenado y consumo.', plc,
       hmi: hmi('Tanque', 'Control de nivel', () => [T(40, 24, 'Tanque con bomba de llenado', 30), T(40, 68, 'Nivel desde el analógico AI0; bomba = salida Y1', 16, 1000),
         GAUGE(60, 130, 'NIVEL', 'Nivel', 0, 100, '%', AB), BAR(440, 120, 'NIVEL', 'Nivel', 0, 100, '%'), LAMP(600, 150, 'BOMBA_ON', 'Bomba'), LAMP(700, 150, 'NIVEL_BAJO', 'Nivel bajo', '@warn'),
-        LAMP(800, 150, 'NIVEL_ALTO', 'Nivel alto', '@info'), DISP(600, 260, 'NIVEL', 'Nivel (%)', '%')], tags),
+        LAMP(800, 150, 'NIVEL_ALTO', 'Nivel alto', '@info'), DISP(600, 260, 'NIVEL', 'Nivel (%)', '%')].concat(G(470, [
+          'Cómo probarlo: 1) En la consola de E/S pulse RUN y luego «Iniciar» en MODELO FÍSICO. 2) Observe el nivel: el modelo físico lo hace subir y bajar.',
+          'Entradas: X1 (nivel bajo) y X2 (nivel alto) las gobierna el modelo; en la consola figuran como MODELO.',
+          'Resultado esperado: con nivel bajo arranca la bomba (Y1) y el nivel sube; al llegar a nivel alto la bomba se detiene.',
+          'Para provocar una falla use Procesos → «Fuga»: el diagnóstico avisa que la bomba marcha sin que suba el nivel.'])), tags),
       alarms: alarms([alarm(1, idOf(tags, 'NIVEL'), 'HH', 90, 1, 'Desborde inminente', 'Nivel muy alto'), alarm(2, idOf(tags, 'NIVEL'), 'L', 10, 2, 'Nivel muy bajo', 'Nivel muy bajo')]),
       trends: trends(tags, ['NIVEL', 'BOMBA_ON']), diag: pick('examples/diagnostico/tanque_bomba.json', ['D0001', 'D0002', 'D0004', 'D0005', 'D0006']), sim: M.tanque }; }
 
@@ -135,7 +152,11 @@ async function build() {
     out.porton = { name: 'Portón corredizo', description: 'Portón con finales de carrera y diagnóstico de «no llega al final de carrera».', plc,
       hmi: hmi('Portón', 'Portón corredizo', () => [T(40, 24, 'Portón corredizo automático', 30), T(40, 68, 'Mantenga pulsado Abrir o Cerrar; el PLC se detiene en el final de carrera', 16, 1100),
         LAMP(60, 150, 'FC_CERRADO', 'Cerrado', '@info'), LAMP(170, 150, 'FC_ABIERTO', 'Abierto', '@ok'), LAMP(280, 150, 'EN_MOVIMIENTO', 'En movimiento', '@warn'), LAMP(390, 150, 'MOTOR_ON', 'Motor abre'), LAMP(500, 150, 'MOTOR_CERRAR', 'Motor cierra'),
-        BTN(60, 280, 'Abrir', 'V0'), BTN(230, 280, 'Cerrar', 'V1')], tags),
+        BTN(60, 280, 'Abrir', 'ABRIR'), BTN(230, 280, 'Cerrar', 'CERRAR')].concat(G(400, [
+          'Cómo probarlo: 1) En la consola de E/S pulse RUN y luego «Iniciar» en MODELO FÍSICO. 2) Mantenga pulsado «Abrir» (o el comando ABRIR de la consola).',
+          'Resultado esperado: se encienden «Motor abre» y «En movimiento»; al llegar al final de carrera abierto (X1) el motor para y se enciende «Abierto».',
+          '«Cerrar» hace lo inverso hasta el final de carrera cerrado (X2). Si se pulsan las dos órdenes a la vez, el programa no mueve la hoja (enclavamiento).',
+          'Los finales de carrera los gobierna el modelo. Para provocar una falla use Procesos → «Atasco» antes de ordenar abrir.'])), tags),
       alarms: alarms([alarm(1, idOf(tags, 'FC_ABIERTO'), 'ON', null, 3, 'Portón completamente abierto', 'Portón abierto', { ackRequired: false }), alarm(2, idOf(tags, 'EN_MOVIMIENTO'), 'ON', null, 2, 'Hoja en movimiento', 'En movimiento', { ackRequired: false, onDelayMs: 20000 })]),
       trends: trends(tags, ['FC_ABIERTO', 'FC_CERRADO', 'MOTOR_ON']), diag: J('examples/diagnostico/porton.json'), sim: M.porton }; }
 
@@ -147,8 +168,12 @@ async function build() {
       B('MOTOR_ON', 'DO:0', 'BOOL', 'Contactor del motor (Y1)'), B('VEL_OK', 'DO:1', 'BOOL', 'Velocidad normal (Y2)'), B('VELOCIDAD', 'AI:0', 'REAL', 'Velocidad de la cinta', { unit: '%', dec: 1, raw: { min: 0, max: 4095 }, eng: { min: 0, max: 100 } })];
     out.cinta = { name: 'Cinta transportadora', description: 'Cinta con paro de emergencia, térmico y verificación de velocidad.', plc,
       hmi: hmi('Cinta', 'Cinta transportadora', () => [T(40, 24, 'Cinta transportadora', 30), T(40, 68, 'Marcha con enclavamiento de paro de emergencia (X1) y térmico (X2)', 16, 1100),
-        SW(60, 150, 'V0', 'Marcha'), LAMP(280, 140, 'MOTOR_ON', 'Motor'), LAMP(390, 140, 'VEL_OK', 'Velocidad OK'), LAMP(500, 140, 'TERMICO', 'Térmico', '@bad'), LAMP(610, 140, 'PARO_EMERG', 'Paro', '@bad'),
-        GAUGE(60, 240, 'VELOCIDAD', 'Velocidad', 0, 100, '%', AB), DISP(400, 270, 'VELOCIDAD', 'Velocidad (%)', '%')], tags),
+        SW(60, 150, 'MOTOR_CMD', 'Marcha'), LAMP(280, 140, 'MOTOR_ON', 'Motor'), LAMP(390, 140, 'VEL_OK', 'Velocidad OK'), LAMP(500, 140, 'TERMICO', 'Térmico', '@bad'), LAMP(610, 140, 'PARO_EMERG', 'Paro', '@bad'),
+        GAUGE(60, 240, 'VELOCIDAD', 'Velocidad', 0, 100, '%', AB), DISP(400, 270, 'VELOCIDAD', 'Velocidad (%)', '%')].concat(G(520, [
+          'Cómo probarlo: 1) En la consola de E/S pulse RUN y luego «Iniciar» en MODELO FÍSICO. 2) Active el interruptor «Marcha» (o el comando MOTOR_CMD de la consola).',
+          'Resultado esperado: se enciende el motor (Y1) y la velocidad sube; al superar aproximadamente el 59 % se enciende «Velocidad OK» (Y2).',
+          'Paro de emergencia: ponga DI0 (X1) en ON en la consola; el motor se apaga aunque «Marcha» siga activa.',
+          'Para provocar una falla use Procesos → «Sobrecarga»: se dispara el térmico (X2) y el diagnóstico lo detecta.'])), tags),
       alarms: alarms([alarm(1, idOf(tags, 'TERMICO'), 'ON', null, 1, 'El relé térmico actuó', 'Térmico disparado'), alarm(2, idOf(tags, 'PARO_EMERG'), 'ON', null, 1, 'Paro de emergencia pulsado', 'Paro de emergencia')]),
       trends: trends(tags, ['VELOCIDAD', 'TERMICO']), diag: J('examples/diagnostico/cinta.json'), sim: M.cinta }; }
 
@@ -162,8 +187,11 @@ async function build() {
       B('VEHICULO', 'DI:0', 'BOOL', 'Detector de presencia (X1)'), B('PEATON', 'DI:1', 'BOOL', 'Pulsador de peatón (X2)'), B('COLA', 'AI:0', 'REAL', 'Vehículos en espera', { unit: 'veh', dec: 1, raw: { min: 0, max: 4095 }, eng: { min: 0, max: 30 } })];
     out.semaforo = { name: 'Semáforo de cruce', description: 'Ciclo verde-amarillo-rojo con fallo seguro (amarillo intermitente) y cola de vehículos simulada.', plc,
       hmi: hmi('Semáforo', 'Cruce con semáforo', () => [T(40, 24, 'Semáforo de cruce', 30), T(40, 68, 'Ciclo de 12 s: verde 3 s, amarillo 3 s, rojo 6 s', 16, 1100),
-        LAMP(60, 140, 'LUZ_ROJA', 'Rojo', '@bad'), LAMP(160, 140, 'LUZ_AMARILLA', 'Amarillo', '@warn'), LAMP(260, 140, 'LUZ_VERDE', 'Verde', '@ok'), SW(60, 260, 'V0', 'Habilitar'),
-        LAMP(400, 140, 'VEHICULO', 'Vehículo', '@info'), GAUGE(60, 330, 'COLA', 'Cola', 0, 30, 'veh', AB), DISP(400, 330, 'COLA', 'Vehículos en espera', 'veh')], tags),
+        LAMP(60, 140, 'LUZ_ROJA', 'Rojo', '@bad'), LAMP(160, 140, 'LUZ_AMARILLA', 'Amarillo', '@warn'), LAMP(260, 140, 'LUZ_VERDE', 'Verde', '@ok'), SW(60, 260, 'HABILITAR', 'Habilitar'),
+        LAMP(400, 140, 'VEHICULO', 'Vehículo', '@info'), GAUGE(60, 330, 'COLA', 'Cola', 0, 30, 'veh', AB), DISP(400, 330, 'COLA', 'Vehículos en espera', 'veh')].concat(G(596, [
+          'Cómo probarlo: 1) En la consola pulse RUN e «Iniciar» el modelo. Sin habilitar, el amarillo parpadea (modo seguro). 2) Active «Habilitar» (o HABILITAR en la consola).',
+          'Resultado esperado: se suceden verde, amarillo y rojo en un ciclo de 12 s; deshabilitado, vuelve el amarillo intermitente.',
+          'La cola de vehículos la simula el modelo físico; con cola larga salta la alarma «Cola larga».'])), tags),
       alarms: alarms([alarm(1, idOf(tags, 'COLA'), 'H', 20, 2, 'Cola larga en el cruce', 'Cola larga', { deadband: 2 })]),
       trends: trends(tags, ['COLA', 'LUZ_VERDE']), diag: J('examples/diagnostico/semaforo.json'), sim: M.semaforo }; }
 
@@ -186,9 +214,42 @@ async function build() {
     out.maquina = { name: 'Horno con termostato', description: 'Máquina personalizada: regulación por histéresis y diagnóstico por señales observadas (la verdad del modelo no se publica).', plc,
       hmi: hmi('Horno', 'Horno con termostato', () => [T(40, 24, 'Horno con termostato', 30), T(40, 68, 'Regulación entre 110 y 128 °C; sobretemperatura a 195 °C', 16, 1100),
         SW(60, 140, 'MARCHA', 'Marcha'), LAMP(280, 130, 'CALEFACTOR_ON', 'Calefactor', '@warn'), LAMP(390, 130, 'SOBRETEMP', 'Sobretemp.', '@bad'), LAMP(500, 130, 'HORNO_MARCHA', 'En marcha'),
-        GAUGE(60, 230, 'TEMP', 'Temperatura', 0, 250, '°C', [{ a: 0, b: 150, c: '@ok' }, { a: 150, b: 195, c: '@warn' }, { a: 195, b: 250, c: '@bad' }]), DISP(400, 260, 'TEMP', 'Temperatura (°C)', '°C')], tags),
+        GAUGE(60, 230, 'TEMP', 'Temperatura', 0, 250, '°C', [{ a: 0, b: 150, c: '@ok' }, { a: 150, b: 195, c: '@warn' }, { a: 195, b: 250, c: '@bad' }]), DISP(400, 260, 'TEMP', 'Temperatura (°C)', '°C')].concat(G(500, [
+          'Cómo probarlo: 1) En la consola de E/S pulse RUN y luego «Iniciar» en MODELO FÍSICO. 2) Active el interruptor «Marcha» (o el comando MARCHA de la consola).',
+          'Resultado esperado: el calefactor (Y1) enciende con temperatura menor a 110 °C y apaga al superar 128 °C; la temperatura oscila en ese rango.',
+          'Si la temperatura supera 195 °C se enciende «Sobretemp.» (Y2) y salta la alarma. Para provocarlo use Procesos → «Resistencia débil» o «Sonda con desvío».'])), tags),
       alarms: alarms([alarm(1, idOf(tags, 'TEMP'), 'HH', 195, 1, 'Sobretemperatura del horno', 'Sobretemperatura', { deadband: 5 }), alarm(2, idOf(tags, 'SOBRETEMP'), 'ON', null, 1, 'Indicador de sobretemperatura', 'Indicador de sobretemperatura')]),
       trends: trends(tags, ['TEMP', 'CALEFACTOR_ON']), diag, sim: M.maquina }; }
+
+  // ── Motor (E10-RC2): consigna VS0 (entrada analógica virtual, 0…100 %) → PWM1 (Y1); Y2 = habilitación del puente de potencia (RS: ARRANCAR/PARAR, PARAR domina).
+  //    Solo bloques y compiladores existentes: vset1 → pwm, vcmd → rs → output2. DIDÁCTICO: el PLC no se conecta directo a un motor (requiere etapa de potencia).
+  { const plc = await fbd('Motor con velocidad proporcional', 'Consigna virtual VS0 (0–100 %) → PWM1 (Y1, 5 kHz, 12 bits); Y2 habilita el puente de potencia con ARRANCAR/PARAR (PARAR domina). Ejemplo didáctico.', {
+      nodes: [['sp', 'addVset', 1], ['pw', 'addPWM'], ['arr', 'addVcmd', 1], ['par', 'addVcmd', 2], ['rs', 'addRS'], ['o2', 'addOutput2']],
+      links: [['sp', 'pw'], ['arr', 'rs', 1], ['par', 'rs', 2], ['rs', 'o2']], data: [['pw', { out: '0' }]] });
+    const tags = [B('ARRANCAR', 'VC:0', 'BOOL', 'Orden de arrancar (habilita el puente)', { perm: 'RW', cmd: { mode: 'momentary', ttl: 1000 } }), B('PARAR', 'VC:1', 'BOOL', 'Orden de parar (domina sobre arrancar)', { perm: 'RW', cmd: { mode: 'momentary', ttl: 1000 } }),
+      B('VEL_SET', 'VS:0', 'REAL', 'Consigna de velocidad (VS0, entrada analógica virtual)', { perm: 'RW', unit: '%', dec: 0, raw: { min: 0, max: 4095 }, eng: { min: 0, max: 100 } }),
+      B('HAB_PUENTE', 'DO:1', 'BOOL', 'Puente de potencia habilitado (Y2)'), B('PWM_Y1', 'PW:0', 'REAL', 'Ciclo útil PWM efectivo (Y1)', { unit: '%', dec: 1, raw: { min: 0, max: 4095 }, eng: { min: 0, max: 100 } }),
+      B('VELOCIDAD', 'AI:0', 'REAL', 'Velocidad medida del motor (tacómetro)', { unit: '%', dec: 1, raw: { min: 0, max: 4095 }, eng: { min: 0, max: 100 } })];
+    const spinBind = { prop: 'spin', src: 'VELOCIDAD', mode: 'linear', i0: 0, i1: 100, o0: 0, o1: 720 };
+    out.motor = { name: 'Motor con velocidad proporcional (PWM)', description: 'Ejemplo DIDÁCTICO de control proporcional de velocidad: consigna virtual → PWM, habilitación y paro, indicador en porcentaje y motor gráfico. No es una conexión eléctrica directa a un motor (requiere etapa de potencia).', plc,
+      hmi: hmi('Motor PWM', 'Control de velocidad', () => [T(40, 24, 'Motor con velocidad proporcional (PWM)', 30), T(40, 68, 'Ejemplo didáctico: la salida PWM va a una ETAPA DE POTENCIA, nunca directo al motor', 16, 1100),
+        O('slider', 60, 130, 300, 56, { tag: 'VEL_SET', min: 0, max: 100, orient: 'h', dec: 0, unit: '%', label: 'Consigna de velocidad', fill: '@panel', stroke: '@border', lvlColor: '@accent', fc: '@text' }),
+        BTN(60, 220, 'Arrancar', 'ARRANCAR', '@ok'), BTN(230, 220, 'Parar', 'PARAR', '@bad'), LAMP(420, 200, 'HAB_PUENTE', 'Puente habilitado', '@ok'),
+        GAUGE(60, 310, 'VELOCIDAD', 'Velocidad', 0, 100, '%', AB), Object.assign(BAR(400, 300, 'PWM_Y1', 'PWM Y1', 0, 100, '%'), { h: 240 }), DISP(520, 310, 'VELOCIDAD', 'Velocidad (%)', '%'), DISP(520, 410, 'PWM_Y1', 'Ciclo útil PWM Y1 (%)', '%'),
+        O('ellipse', 800, 310, 160, 160, { fill: '@panel2', stroke: '@accent', sw: 6 }), O('rect', 872, 316, 16, 70, { fill: '@accent', stroke: 'none', rot: 0 }),
+        T(820, 480, 'Motor (rotor)', 16, 200)].map((o, i, a) => { if (o.type === 'rect' && o.w === 16) { o.bind = [spinBind]; } return o; }).concat(G(570, [
+          'Cómo probarlo: 1) En la consola de E/S pulse RUN y luego «Iniciar» en MODELO FÍSICO. 2) Mueva la consigna (por ejemplo al 60 %). 3) Pulse «Arrancar».',
+          'Resultado esperado: se habilita el puente (Y2) y la velocidad medida sube hasta la consigna (≈ 60 %); el PWM de Y1 refleja la consigna y el rotor gira más rápido cuanto mayor es la velocidad.',
+          '«Parar» deshabilita el puente y la velocidad cae a 0 aunque la consigna siga alta (Parar domina). Con STOP del PLC el PWM se pone a 0 y el puente se deshabilita.',
+          'IMPORTANTE: es una demostración didáctica. Un motor real exige etapa de potencia (puente H/driver) y protecciones; STOP no es una parada de emergencia certificada.'])), tags),
+      alarms: alarms([alarm(1, idOf(tags, 'VELOCIDAD'), 'H', 90, 2, 'Velocidad alta del motor', 'Velocidad alta', { deadband: 3 })]),
+      trends: trends(tags, ['VELOCIDAD', 'PWM_Y1']),
+      diag: { version: 1, kind: J('examples/diagnostico/porton.json').kind, builtinDisabled: [], rules: [
+        Object.assign({ id: 'D0001', name: 'Puente habilitado con PWM pero el motor no gira', category: 'process', severity: 'warning', kind: 'cond', enabled: true, forMs: 8000, clearForMs: 1000, vars: [], enable: '', kb: ['process.level_stuck'],
+          when: 'HAB_PUENTE && PWM_Y1 > 20 && VELOCIDAD < 2', evidence: [{ label: 'Puente', expr: 'HAB_PUENTE' }, { label: 'PWM (%)', expr: 'PWM_Y1' }, { label: 'Velocidad (%)', expr: 'VELOCIDAD' }],
+          causes: ['Tacómetro trabado o desconectado', 'Etapa de potencia o motor sin alimentación', 'Rotor bloqueado'], checks: ['Verificar la alimentación de potencia', 'Comparar el tacómetro con una medición independiente'],
+          expected: 'Con el puente habilitado y PWM aplicado, la velocidad medida sube.', detected: 'El puente lleva 8 s habilitado con PWM mayor al 20 % y la velocidad medida sigue en 0.' })] },
+      sim: M.motor }; }
   return out;
 }
 

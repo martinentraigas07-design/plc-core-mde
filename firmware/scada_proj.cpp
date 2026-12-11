@@ -33,7 +33,7 @@ const char* projResName(int r)
         case PJ_BUSY: return "busy"; case PJ_NO_SESSION: return "no_session"; case PJ_BAD_SEQ: return "bad_seq"; case PJ_BAD_CRC: return "bad_crc";
         case PJ_TOO_BIG: return "too_big"; case PJ_NO_SPACE: return "no_space"; case PJ_IO: return "io_error"; case PJ_CONFLICT: return "conflict";
         case PJ_INCOMPLETE: return "incomplete"; case PJ_HASH: return "hash_mismatch"; case PJ_NO_PREV: return "no_previous"; case PJ_NO_ACTIVE: return "no_project";
-        case PJ_EXPIRED: return "expired"; case PJ_CORRUPT: return "corrupt"; default: return "error";
+        case PJ_EXPIRED: return "expired"; case PJ_CORRUPT: return "corrupt"; case PJ_AUTH: return "auth_required"; default: return "error";
     }
 }
 int projHttpFor(int r)
@@ -41,7 +41,7 @@ int projHttpFor(int r)
     switch (r) {
         case PJ_OK: case PJ_DUP: return 200;
         case PJ_BAD_ARGS: case PJ_BAD_CRC: case PJ_INCOMPLETE: case PJ_HASH: return 400;
-        case PJ_BAD_TOKEN: case PJ_BAD_PIN: case PJ_NOT_EDITING: return 401;
+        case PJ_BAD_TOKEN: case PJ_BAD_PIN: case PJ_NOT_EDITING: case PJ_AUTH: return 401;
         case PJ_DISABLED: return 403;
         case PJ_NO_ACTIVE: case PJ_NO_PREV: case PJ_NO_SESSION: return 404;
         case PJ_BUSY: case PJ_BAD_SEQ: case PJ_CONFLICT: case PJ_EXPIRED: return 409;

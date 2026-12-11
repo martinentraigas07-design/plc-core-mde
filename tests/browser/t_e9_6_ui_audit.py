@@ -20,24 +20,25 @@ with sync_playwright() as p:
                 pg.goto(base + 'simulador.html?p=' + name); pg.wait_for_function("document.getElementById('frame') && !document.getElementById('frame').hidden", timeout=15000); pg.wait_for_timeout(1500)
                 r = pg.evaluate("""()=>{const fr=document.getElementById('frame'), d=fr.contentDocument, v=d.defaultView, bar=document.getElementById('bar'), br=bar.getBoundingClientRect();
                   const nav=[...document.querySelectorAll('#nav button')].map(b=>{const q=b.getBoundingClientRect();return {t:b.textContent,r:Math.round(q.right),l:Math.round(q.left),vis:q.width>0&&q.right<=document.documentElement.clientWidth+1&&q.left>=-1}});
-                  const sp=d.getElementById('sim-panel'), o={shellOver:document.documentElement.scrollWidth-document.documentElement.clientWidth, frameOver:d.documentElement.scrollWidth-d.documentElement.clientWidth, nav:nav, barH:Math.round(br.height),
+                  const sp=document.getElementById('sim-panel'), spf=d.getElementById('sim-panel'), o={frameHasPanel:!!spf, shellOver:document.documentElement.scrollWidth-document.documentElement.clientWidth, frameOver:d.documentElement.scrollWidth-d.documentElement.clientWidth, nav:nav, barH:Math.round(br.height),
                     theme:d.documentElement.getAttribute('data-theme'), bg:v.getComputedStyle(d.body).backgroundColor, cur:[...document.querySelectorAll('#nav button[aria-current=page]')].map(b=>b.textContent).join()};
-                  if(sp){o.panelOpen=!!(v.simPanelIsOpen&&v.simPanelIsOpen()); const q=sp.getBoundingClientRect(); o.panelRect=[Math.round(q.left),Math.round(q.top),Math.round(q.width),Math.round(q.height)]; o.btnVisible=!document.getElementById('sh-panel').hidden;}
+                  if(sp){o.panelOpen=!!(window.simPanelIsOpen&&window.simPanelIsOpen()); const q=sp.getBoundingClientRect(); o.panelRect=[Math.round(q.left),Math.round(q.top),Math.round(q.width),Math.round(q.height)]; o.btnVisible=!document.getElementById('sh-panel').hidden;}
                   return o}""")
                 tag = '%s/%d/%s' % (theme, w, name)
                 if r['shellOver'] > 2 or r['frameOver'] > 2: bad_over.append((tag, r['shellOver'], r['frameOver']))
-                if not all(n['vis'] for n in r['nav']) or len(r['nav']) != 8 or r['cur'] == '': bad_nav.append((tag, [n['t'] for n in r['nav'] if not n['vis']], r['cur']))
+                if not all(n['vis'] for n in r['nav']) or len(r['nav']) != 9 or r['cur'] == '': bad_nav.append((tag, [n['t'] for n in r['nav'] if not n['vis']], r['cur']))
                 if 'panelOpen' in r:
                     want_open = name in ('index.html', 'program.html', 'ladder.html') and w >= 1200
                     if r['panelOpen'] != want_open or not r['btnVisible']: bad_panel.append((tag, r['panelOpen'], want_open, r['btnVisible']))
                     if r['panelOpen'] and r['panelRect'][1] < 52: bad_panel.append((tag, 'panel sobre la barra', r['panelRect']))
+                if r.get('frameHasPanel'): bad_panel.append((tag, 'el marco inyectó otra consola'))
                 if r['theme'] != theme: bad_theme.append((tag, r['theme']))
                 if w in SHOT: pg.screenshot(path=os.path.join(CAP, 'ui_%s_%d_%s.png' % (theme, w, name.replace('.html', ''))))
             ctx.close()
     b.close()
 C('U1 sin desborde horizontal (página ni marco) en 8 páginas × 5 anchos × 2 temas', not bad_over, bad_over[:6])
-C('U2 la barra de navegación muestra las 8 páginas completas, dentro de la ventana y con la actual marcada', not bad_nav, bad_nav[:6])
-C('U3 el panel flotante arranca PLEGADO salvo en Inicio/FBD/Ladder con ventana ≥ 1200 px, y el botón «Panel E/S» de la barra lo gobierna', not bad_panel, bad_panel[:6])
+C('U2 la barra de navegación muestra las 9 páginas completas (E10: incluye HMI), dentro de la ventana y con la actual marcada', not bad_nav, bad_nav[:6])
+C('U3 el panel flotante arranca PLEGADO salvo en Inicio/FBD/Ladder con ventana ≥ 1200 px, la consola es UNA (contenedor) y el botón «Consola E/S» de la barra la gobierna', not bad_panel, bad_panel[:6])
 C('U4 el tema pedido (claro/oscuro) se aplica en todas las páginas del marco', not bad_theme, bad_theme[:6])
 C('U5 ninguna petición a hosts externos (todo local)', not ext, ext[:3])
-t.done()
+sys.exit(t.done())

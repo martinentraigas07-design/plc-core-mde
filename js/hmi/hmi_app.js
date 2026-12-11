@@ -13,7 +13,7 @@
 
   function mount(opts) {
     var rootEl = opts.root, reg = opts.registry, cmdr = opts.cmdr, A = { opts: opts }, userTagIds = [];
-    var storage = (function () { try { var t = '__hmi_probe__'; localStorage.setItem(t, '1'); localStorage.removeItem(t); return localStorage; } catch (e) { return null; } }());
+    var storage = opts.kiosk ? null : (function () { try { var t = '__hmi_probe__'; localStorage.setItem(t, '1'); localStorage.removeItem(t); return localStorage; } catch (e) { return null; } }());
     var project = null, saveState = storage ? 'saved' : 'nostore', saveTimer = 0;
     rootEl.textContent = ''; rootEl.className = 'hmi-ws';
 
@@ -22,7 +22,8 @@
     var left = h('aside', { 'class': 'hmi-left', 'aria-label': 'Objetos' }), right = h('aside', { 'class': 'hmi-right', 'aria-label': 'Inspector' });
     var center = h('div', { 'class': 'hmi-center' }), tabsBar = h('div', { 'class': 'hmi-screens', role: 'tablist', 'aria-label': 'Pantallas' }), stageHost = h('div', { 'class': 'hmi-stagehost' }), status = h('div', { 'class': 'hmi-status', role: 'status' });
     var gbar = h('div', { 'class': 'hmi-gbar', role: 'status', hidden: true }), gbarT = h('span', { 'class': 'hmi-gbar-t' });
-    center.appendChild(tabsBar); center.appendChild(gbar); center.appendChild(stageHost); center.appendChild(status);
+    var dbar = h('div', { 'class': 'hmi-gbar hmi-dbar', role: 'status', hidden: true, 'data-dbar': '' }), dbarT = h('span', { 'class': 'hmi-gbar-t' });   /* E10: aviso fijo en Diseño */
+    center.appendChild(tabsBar); center.appendChild(gbar); center.appendChild(dbar); center.appendChild(stageHost); center.appendChild(status);
     var body = h('div', { 'class': 'hmi-body' }, [left, center, right]); rootEl.appendChild(tb); rootEl.appendChild(body);
     function tabset(host, defs, key) {
       var bar = h('div', { 'class': 'hmi-tabs', role: 'tablist' }), panes = {}, cur = null;
@@ -232,7 +233,7 @@
     status.appendChild(stMsg); status.appendChild(stPos); status.appendChild(stSave);
     function paintStatus() {
       var sel = ed.selObjs(), s = ed.surf();
-      stMsg.textContent = A.mode !== 'design' ? (A.mode === 'preview' ? 'Vista previa · datos reales · solo lectura' : 'Operación · los comandos exigen concesión armada') : (sel.length ? (sel.length === 1 ? (sel[0].name || U.TYPE_LBL(sel[0].type)) : sel.length + ' objetos') + ' seleccionado' + (sel.length === 1 ? '' : 's') : 'Pantalla «' + s.name + '» · ' + s.w + ' × ' + s.h + ' · ' + M.countObjects(s.objects) + ' objeto(s)');
+      stMsg.textContent = A.mode !== 'design' ? (A.mode === 'preview' ? 'Vista previa · datos reales · solo lectura' : (opts.operateStatus || 'Operación · los comandos exigen concesión armada')) : (sel.length ? (sel.length === 1 ? (sel[0].name || U.TYPE_LBL(sel[0].type)) : sel.length + ' objetos') + ' seleccionado' + (sel.length === 1 ? '' : 's') : 'Pantalla «' + s.name + '» · ' + s.w + ' × ' + s.h + ' · ' + M.countObjects(s.objects) + ' objeto(s)');
       var n = M.checkSize(ed.S.project); stSave.textContent = ({ saved: 'Guardado en este navegador', dirty: 'Cambios sin guardar…', nostore: 'Sin almacenamiento local: exporta tu proyecto', fail: 'No se pudo guardar (almacenamiento lleno)' })[saveState] + ' · ' + Math.round(n.bytes / 1024) + ' KB' + (n.ok ? '' : ' (¡supera el límite!)');
       stSave.className = 'hmi-st-r ' + (saveState === 'fail' || !n.ok ? 'bad' : saveState === 'dirty' ? 'warn' : '');
     }
@@ -243,6 +244,13 @@
     gbar.appendChild(h('button', { type: 'button', 'class': 'hmi-btn txt primary', 'data-cmd': 'gedit-done', onclick: function () { ed.exitGroup(); } }, [h('span', { text: 'Terminar edición del grupo' })]));
     function paintGbar() { var g = ed.inGroup(); gbar.hidden = !g; gbarT.textContent = g ? 'Editando dentro del grupo' + (g.name ? ' «' + g.name + '»' : '') + ': mueve, agrega o borra partes. Esc (sin selección) o el botón para volver.' : ''; }
     ed.on('gedit', function () { paintGbar(); paintTb(); }); ed.on('project', paintGbar); ed.on('mode', paintGbar);
+    /* E10: en Diseño los objetos NO leen el PLC (valores de demostración o vista estática). Aviso permanente + acceso directo a la visualización en vivo. */
+    dbar.appendChild(icon('eye', 16)); dbar.appendChild(dbarT);
+    dbar.appendChild(h('button', { type: 'button', 'class': 'hmi-btn txt', 'data-cmd': 'bind-wizard', title: 'Asistente: vincular un objeto con una entrada, salida o variable del PLC', onclick: function () { A.bindWizard(); } }, [icon('bind', 16), h('span', { text: 'Vincular con el PLC…' })]));
+    dbar.appendChild(h('button', { type: 'button', 'class': 'hmi-btn txt primary', 'data-cmd': 'see-live', onclick: function () {
+      var op = opts.modeSelect && opts.modeSelect.querySelector('option[value="operate"]'); A.requestMode(op && !op.disabled ? 'operate' : 'preview'); } }, [h('span', { text: 'Ver en vivo' })]));
+    function paintDbar() { var d = A.mode === 'design'; dbar.hidden = !d; dbarT.textContent = d ? (ed.S.demo.on ? 'Diseño · los objetos muestran VALORES DE DEMOSTRACIÓN, no los datos del PLC.' : 'Diseño · los objetos no muestran datos del PLC (vista de edición).') + ' Para ver el programa funcionando, use «Ver en vivo».' : ''; }
+    ed.on('mode', paintDbar); ed.on('project', paintDbar);
     // E9.2-B: resumen de calidad de datos en Vista previa / Operación (cuántos objetos sin dato o desactualizados)
     var stQ = h('span', { 'class': 'hmi-st-q', 'data-q': '' }); status.insertBefore(stQ, stSave);
     function paintQuality() {
@@ -312,6 +320,54 @@
     }
     function root_() { return typeof self !== 'undefined' ? self : window; }
     A.examples = examplesDialog;
+
+    /* ═════ E10: asistente de vinculación simple ═════
+       Reutiliza el MISMO mecanismo que el modo avanzado (obj.tag / act[].tag sobre el registro de TAGs): no hay un segundo sistema de TAGs ni de vínculos.
+       Solo ofrece TAGs que existen en el registro (entradas, salidas, PWM, analógicas, comandos, consignas): nunca se escribe un recurso que no exista. */
+    var RES_GROUP = { DI: 'Entradas digitales', DO: 'Salidas digitales', PW: 'Salidas PWM (duty %)', AI: 'Entradas analógicas', VC: 'Comandos virtuales (escritura)', VS: 'Consignas (escritura)', SYS: 'Sistema', ND: 'Nodos del programa', NDI: 'Nodos del programa' };
+    function resKind(t) { var m = /^([A-Z]+):/.exec(t.ref || ''); return m ? m[1] : ''; }
+    function repsFor(t) {                         // representaciones posibles de un recurso: digital (encendido/apagado) o proporcional (valor)
+      var w = t.perm === 'RW' && resKind(t) === 'VC';
+      if (t.type === 'BOOL') return (w ? [['switch', 'Digital · interruptor (alterna)'], ['button', 'Digital · botón (mantener pulsado)']] : []).concat([['lamp', 'Digital · lámpara'], ['display', 'Digital · texto ON/OFF']]);
+      return [['bar', 'Proporcional · barra'], ['gauge', 'Proporcional · medidor'], ['display', 'Proporcional · valor numérico'], ['lamp', 'Digital · lámpara (encendida si el valor es distinto de 0)']];
+    }
+    function bindWizard() {
+      var tags = reg.list().filter(function (t) { return resKind(t) in RES_GROUP; });
+      if (!tags.length) { U.toast('No hay recursos del PLC disponibles todavía (¿hay enlace con el PLC?).', 'warn'); return; }
+      var sel = ed.selObjs(), cur = sel.length === 1 && ['lamp', 'display', 'gauge', 'bar', 'switch', 'button'].indexOf(sel[0].type) >= 0 ? sel[0] : null;
+      var modeSel = h('select', { 'class': 'hmi-in', id: 'bw-mode', 'aria-label': 'Qué vincular' }, [h('option', { value: 'new', text: 'Agregar un objeto nuevo a la pantalla' })]);
+      if (cur) { modeSel.insertBefore(h('option', { value: 'cur', text: 'Vincular el objeto seleccionado: ' + U.TYPE_LBL(cur.type) + (cur.label ? ' «' + cur.label + '»' : '') }), modeSel.firstChild); modeSel.value = 'cur'; }
+      var resSel = h('select', { 'class': 'hmi-in', id: 'bw-res', 'aria-label': 'Recurso del PLC' }), repSel = h('select', { 'class': 'hmi-in', id: 'bw-rep', 'aria-label': 'Representación' });
+      var lab = h('input', { type: 'text', 'class': 'hmi-in', id: 'bw-label', maxlength: 40, placeholder: 'Etiqueta (opcional)', 'aria-label': 'Etiqueta' });
+      var order = ['DI', 'DO', 'PW', 'AI', 'VC', 'VS', 'SYS', 'ND']; var seen = {};
+      order.forEach(function (k) { var list = tags.filter(function (t) { var rk = resKind(t); return (rk === 'NDI' ? 'ND' : rk) === k; }); if (!list.length) return; var g = h('optgroup', { label: RES_GROUP[k] });
+        list.forEach(function (t) { if (seen[t.name]) return; seen[t.name] = 1; g.appendChild(h('option', { value: t.name, text: t.name + ' · ' + t.ref + (t.desc ? ' · ' + t.desc : '') })); }); resSel.appendChild(g); });
+      function fillReps() {
+        var t = reg.byName(resSel.value); repSel.textContent = ''; if (!t) return;
+        var list = repsFor(t); if (modeSel.value === 'cur' && cur) list = list.filter(function (r) { return r[0] === cur.type; });
+        if (!list.length) repSel.appendChild(h('option', { value: '', text: 'Este objeto no puede mostrar este recurso' }));
+        list.forEach(function (r) { repSel.appendChild(h('option', { value: r[0], text: r[1] })); });
+        if (modeSel.value === 'cur' && cur && !lab.value) lab.value = cur.label || '';
+      }
+      resSel.addEventListener('change', fillReps); modeSel.addEventListener('change', fillReps);
+      if (cur && cur.tag && reg.byName(cur.tag)) resSel.value = cur.tag; fillReps();
+      function apply(live) {
+        var t = reg.byName(resSel.value), type = repSel.value; if (!t || !type) { U.toast('Elija un recurso y una representación compatibles.', 'warn'); return false; }
+        var label = lab.value.trim().slice(0, 40) || t.name, props = { tag: t.name, label: label };
+        if (type === 'button') { props = { label: label, act: [{ ev: 'press', do: 'vcmd', tag: t.name, op: 'hold' }, { ev: 'release', do: 'vcmd', tag: t.name, op: 'hold' }] }; }
+        if (type === 'bar' || type === 'gauge') { var lo = t.eng ? t.eng.min : 0, hi = t.eng ? t.eng.max : 100; props.min = lo; props.max = hi; if (t.unit) props.unit = t.unit; }
+        if (type === 'display') { if (t.unit) props.unit = t.unit; if (t.dec !== undefined) props.dec = t.dec; }
+        if (modeSel.value === 'cur' && cur && type === cur.type) { ed.setProps([cur.id], props, 'wizard'); ed.flush(); } else ed.addObject(type, props);
+        U.toast('«' + label + '» vinculado a ' + t.name + ' (' + t.ref + ')', 'info', 3000);
+        if (live) { var op = opts.modeSelect && opts.modeSelect.querySelector('option[value="operate"]'); A.requestMode(op && !op.disabled ? 'operate' : 'preview'); }
+        return true;
+      }
+      U.dialog('Vincular con el PLC', h('div', { 'class': 'hmi-form' }, [
+        h('p', { 'class': 'hmi-hint', text: 'Cuatro pasos: objeto, etiqueta, recurso del PLC y representación. Después compruebe el resultado en vivo. Las opciones avanzadas siguen en el panel «Datos» y «Enlaces».' }),
+        U.field('1 · Objeto', modeSel), U.field('2 · Etiqueta', lab), U.field('3 · Recurso del PLC', resSel), U.field('4 · Representación', repSel)]),
+        [{ label: 'Cancelar' }, { label: 'Aplicar', run: function () { return apply(false) !== false; } }, { label: 'Aplicar y ver en vivo', primary: true, run: function () { return apply(true) !== false; } }]);
+    }
+    A.bindWizard = bindWizard;
     function helpDialog() {
       var sc = [['V / H / R / E / L / P / T', 'Seleccionar · Mano · Rectángulo · Elipse · Línea · Polilínea · Texto'], ['Clic / Mayús+clic / arrastrar vacío', 'Seleccionar · añadir · selección por marco'], ['Flechas (Mayús = ×10)', 'Mover la selección'], ['Alt (al arrastrar)', 'Sin imán ni guías'], ['Mayús (al arrastrar/redimensionar/girar)', 'Restringir eje · mantener proporción · girar de 15° en 15°'], ['Rueda · Ctrl+rueda · Espacio+arrastrar', 'Zoom · zoom · mover la vista'], ['+ / − / 0 / 1', 'Acercar · alejar · ajustar · 100 %'], ['Ctrl+Z / Ctrl+Mayús+Z', 'Deshacer / rehacer'], ['Ctrl+C / X / V / D', 'Copiar · cortar · pegar · duplicar'], ['Ctrl+G / Ctrl+Mayús+G', 'Agrupar / desagrupar'], ['Supr · Enter · Esc', 'Eliminar · editar texto · cancelar'], ['Doble clic', 'Editar el texto del objeto'], ['Táctil', 'Un dedo: seleccionar/mover · dos dedos: zoom y desplazar · mantener pulsado: menú']];
       var tbl = h('table', { 'class': 'hmi-keys' }); sc.forEach(function (r) { tbl.appendChild(h('tr', null, [h('th', { text: r[0] }), h('td', { text: r[1] })])); });
@@ -375,7 +431,7 @@
       A.mode = m; live.over = {}; ed.setMode(m === 'design' ? 'design' : 'run');
       if (m !== 'design') { if (!project_ok()) { /* nada */ } liveRefresh(); startLoop(); ed.setTool('select'); rootEl.classList.remove('show-left', 'show-right'); } else { if (!ed.S.demo.on) stopLoop(); else startLoop(); }
       paintTb(); paintScreens(); paintStatus(); emptyState(); ed.fit();
-      if (m === 'operate') U.toast('Operación: los comandos requieren la concesión armada (PIN).', 'info', 4200);
+      if (m === 'operate' && !opts.kiosk) U.toast(opts.operateHint || 'Operación: los comandos requieren la concesión armada (PIN).', 'info', 4200);
     };
     function project_ok() { return true; }
     A.syncFromCommander = function () { var m = cmdr.getMode(); if (m !== A.mode) A.applyMode(m); else paintTb(); };
@@ -470,7 +526,7 @@
     /* ── arranque ── */
     (ed.S.project.settings && ed.S.project.settings.demoTags || []).forEach(function (d) { ed.S.demo.vals[d.n] = { v: d.v, gen: 'fixed', lo: 0, hi: 100, per: 4 }; });
     A.applyProjectTags = applyProjectTags; A.helpers = { env: env, makeComponentDialog: makeComponentDialog };
-    applyProjectTags(); paintTb(); paintScreens(); paintStatus(); emptyState();
+    applyProjectTags(); paintTb(); paintScreens(); paintStatus(); emptyState(); paintDbar();
     if (A.loadErrors && A.loadErrors.length) U.toast('El proyecto guardado tenía ' + A.loadErrors.length + ' elemento(s) no válido(s) que se descartaron.', 'warn', 6000);
     A.project = function () { return ed.S.project; };
     A.fit = function () { ed.fit(); };

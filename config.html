@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PLC-CORE-MDE — Ingeniería</title>
+<script src="js/ui/theme.js"></script>
+<script src="js/api/plc_auth.js"></script>
+<link rel="stylesheet" href="style.css">
+<style>
+html, body { height:100%; margin:0; }
+body { display:flex; flex-direction:column; background:var(--bg); color:var(--text); font-family:system-ui,Segoe UI,Roboto,sans-serif; }
+#bar { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; padding:6px 12px; background:var(--panel); border-bottom:1px solid var(--border); flex:0 0 auto; }
+#bar strong { font-size:13px; margin-right:6px; }
+#bar nav { display:flex; gap:4px; flex-wrap:wrap; }
+#bar nav button, #bar .act { background:var(--panel2); color:var(--text); border:1px solid var(--border2); border-radius:6px; padding:5px 12px; cursor:pointer; font-size:13px; min-height:34px; text-decoration:none; }
+#bar nav button[aria-current="page"] { border-color:var(--accent2); color:var(--accent2); font-weight:700; }
+#bar .sp { flex:1 1 auto; }
+.pill { padding:2px 10px; border-radius:10px; font-weight:700; font-size:12px; border:1px solid currentColor; }
+.p-ok { color:var(--green); } .p-warn { color:var(--accent); } .p-off { color:var(--text-mid); } .p-bad { color:var(--red); }
+#frame { flex:1 1 auto; width:100%; border:0; background:var(--bg); }
+#gate { padding:28px; color:var(--text-mid); font-size:14px; }
+@media (max-width:700px) { #bar strong { display:none; } #bar nav button { padding:4px 8px; } }
+</style>
+</head>
+<body>
+<div id="bar" class="topbar">
+  <strong>Ingeniería</strong>
+  <nav id="nav" aria-label="Secciones de Ingeniería"></nav>
+  <span class="sp"></span>
+  <span id="rt" class="pill p-off">—</span>
+  <a class="act" href="hmi" title="Ir a la HMI de operación">HMI</a>
+  <a class="act" href="/" title="Pantalla de acceso">Inicio</a>
+  <button type="button" class="act" id="logout" title="Cerrar la sesión de Ingeniería" hidden>Cerrar sesión</button>
+</div>
+<div id="gate">Se necesita la contraseña de Ingeniería para continuar…</div>
+<iframe id="frame" title="Sección de Ingeniería" hidden></iframe>
+<script>
+(function () {
+  'use strict';
+  var PAGES = [['index.html', 'Inicio'], ['program.html', 'FBD'], ['ladder.html', 'Ladder'], ['monitor.html', 'Monitor'], ['scada.html', 'SCADA y TAGs'], ['scada.html#proj', 'Proyectos'], ['wifi.html', 'WiFi y seguridad'], ['manual.html', 'Manual'], ['about.html', 'Acerca de']];
+  var $ = function (id) { return document.getElementById(id); }, frame = $('frame'), gate = $('gate'), nav = $('nav'), shown = false;
+  PAGES.forEach(function (p) { var b = document.createElement('button'); b.type = 'button'; b.textContent = p[1]; b.setAttribute('data-page', p[0]); b.onclick = function () { go(p[0]); }; nav.appendChild(b); });
+  function go(p) { frame.src = p; }
+  function curName() { try { var l = frame.contentWindow.location; return (l.pathname.split('/').pop() || 'index.html') + (l.hash === '#proj' ? '#proj' : ''); } catch (e) { return null; } }
+  function paintNav() { var c = curName(); [].forEach.call(nav.children, function (b) { if (b.getAttribute('data-page') === c) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
+  frame.addEventListener('load', paintNav);
+  function enter() { if (shown) return; shown = true; gate.hidden = true; frame.hidden = false; $('logout').hidden = false; var q = new URLSearchParams(location.search).get('p'); go(PAGES.some(function (p) { return p[0] === q; }) ? q : 'index.html'); }
+  function lock() { shown = false; frame.hidden = true; frame.removeAttribute('src'); $('logout').hidden = true; gate.hidden = false; gate.textContent = 'Sesión de Ingeniería cerrada o vencida.'; ask(); }
+  function ask() { PlcAuth.require().then(function (ok) { if (ok) enter(); else { gate.hidden = false; gate.innerHTML = ''; var a = document.createElement('p'); a.textContent = 'Sin sesión de Ingeniería no se muestra nada de programación ni de configuración.'; var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Ingresar'; b.className = 'act'; b.onclick = ask; gate.appendChild(a); gate.appendChild(b); } }); }
+  $('logout').onclick = function () { PlcAuth.logout().then(lock); };
+  setInterval(function () { PlcAuth.status().then(function (j) { if (j.net === false) { $('rt').className = 'pill p-bad'; $('rt').textContent = 'SIN ENLACE'; return; } if (shown && j.role !== 'eng') lock(); }); }, 20000);
+  function rt() { fetch('/api/v1/snapshot', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) { $('rt').className = 'pill ' + (s.run ? 'p-ok' : 'p-warn'); $('rt').textContent = s.run ? 'RUN' : 'STOP'; }, function () { $('rt').className = 'pill p-bad'; $('rt').textContent = 'SIN ENLACE'; }); }
+  rt(); setInterval(rt, 2000);
+  ask();
+}());
+</script>
+</body>
+</html>

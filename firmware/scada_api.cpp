@@ -35,7 +35,21 @@ size_t scadaBuildSnapshot(char* buf, size_t cap, unsigned long now)
         if (nodes[i].type == NT_OUTPUT && nodes[i].phys >= 0 && nodes[i].phys < NUM_OUTPUTS) outs[nodes[i].phys] = nodes[i].state;
     ok &= app(buf, cap, &p, "],\"out\":[");
     for (int i = 0; i < NUM_OUTPUTS; i++) ok &= app(buf, cap, &p, "%s%d", i ? "," : "", outs[i] ? 1 : 0);
-    ok &= app(buf, cap, &p, "],\"vc\":[");
+    // E10 (aditivo, API v1): pwm[i] = salida EFECTIVA del canal en cuentas 0-4095 (duty escrito al LEDC si el canal es PWM;
+    // 0/4095 según out[i] si es digital). pm = máscara de canales bajo control PWM (bit i). out[] no cambia.
+    ok &= app(buf, cap, &p, "],\"pwm\":[");
+    int pm = 0;
+    for (int i = 0; i < NUM_OUTPUTS; i++) {
+        const bool isPwm = plcPwmActive(i);
+        if (isPwm) pm |= (1 << i);
+        ok &= app(buf, cap, &p, "%s%d", i ? "," : "", isPwm ? plcPwmApplied(i) : (plcDigitalApplied(i) ? 4095 : 0));
+    }
+    // E10-S2 (aditivo): ef = máscara de salidas EFECTIVAS ordenadas al hardware (bit i = el pin Yi+1 está energizado: duty>0). En STOP es 0.
+    // Distingue el estado LÓGICO (out[], calculado por el programa) del EFECTIVO (ef/pwm[]). No es realimentación medida del proceso.
+    int ef = 0;
+    for (int i = 0; i < NUM_OUTPUTS; i++) { const bool isPwm = plcPwmActive(i); if ((isPwm ? plcPwmApplied(i) : (plcDigitalApplied(i) ? 4095 : 0)) > 0) ef |= (1 << i); }
+    // os = estado de las salidas locales: 0 RUN · 1 STOP CONFIRMADO (las 4 en 0 con la escritura física serializada) · 2 STOP PENDIENTE (no se afirma que estén en 0)
+    ok &= app(buf, cap, &p, "],\"pm\":%d,\"ef\":%d,\"os\":%d,\"vc\":[", pm, ef, plcOutputsState());
     for (int i = 0; i < SCADA_VCMD_COUNT; i++) ok &= app(buf, cap, &p, "%s%d", i ? "," : "", scadaCmdRead(i) ? 1 : 0);
     ok &= app(buf, cap, &p, "],\"vs\":[");
     for (int i = 0; i < SCADA_VSET_COUNT; i++) ok &= app(buf, cap, &p, "%s%ld", i ? "," : "", (long)scadaVsetRead(i));
@@ -56,9 +70,9 @@ size_t scadaBuildInfo(char* buf, size_t cap)
 {
     size_t p = 0; bool ok = true;
     ok &= app(buf, cap, &p,
-        "{\"api\":%d,\"fw\":\"6.9.0-rc.1\",\"embedded\":1,\"cmd_enabled\":%d,\"io\":{\"in\":%d,\"ai\":%d,\"out\":%d,\"vc\":%d,\"vs\":%d},"
+        "{\"api\":%d,\"fw\":\"6.10.0-rc.2 — E10\",\"embedded\":1,\"cmd_enabled\":%d,\"io\":{\"in\":%d,\"ai\":%d,\"out\":%d,\"vc\":%d,\"vs\":%d,\"pw\":%d},"
         "\"lease_ms\":%lu,\"ttl_min\":%lu,\"ttl_max\":%lu,\"max_nodes\":%d,\"vs_lim\":[",
-        SCADA_API_VERSION, scadaCmdEnabled() ? 1 : 0, NUM_INPUTS, NUM_ANALOG, NUM_OUTPUTS, SCADA_VCMD_COUNT, SCADA_VSET_COUNT,
+        SCADA_API_VERSION, scadaCmdEnabled() ? 1 : 0, NUM_INPUTS, NUM_ANALOG, NUM_OUTPUTS, SCADA_VCMD_COUNT, SCADA_VSET_COUNT, NUM_OUTPUTS,
         (unsigned long)SCADA_LEASE_MS, (unsigned long)SCADA_TTL_MIN_MS, (unsigned long)SCADA_TTL_MAX_MS, MAX_NODES);
     for (int i = 0; i < SCADA_VSET_COUNT; i++) { int32_t lo, hi; scadaVsetLimits(i, &lo, &hi); ok &= app(buf, cap, &p, "%s[%ld,%ld]", i ? "," : "", (long)lo, (long)hi); }
     ok &= app(buf, cap, &p, "]}");

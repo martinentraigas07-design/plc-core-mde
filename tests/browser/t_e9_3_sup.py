@@ -48,6 +48,8 @@ with sync_playwright() as p:
     pg.click('#tab-sup'); pg.wait_for_timeout(300); set_ai(pg, 10)
     new_alarm(pg, name='Nivel muy alto', limit=80, deadband=5, prio=1)
     t.check('B1 la alarma se crea y aparece en la configuración', pg.evaluate("window.__sup.alarms.list().length") == 1 and 'Nivel muy alto' in txt(pg, '#sup-ctable'))
+    try: pg.wait_for_function("document.getElementById('alb').textContent.indexOf('sin configurar') < 0", timeout=5000)   # E10-S2: el resumen se repinta en el siguiente ciclo de la página; se espera ese ciclo (no cambia lo que se verifica)
+    except Exception: pass
     t.check('B2 valor normal: NORMAL y resumen sin alarmas', st(pg) == 'NORMAL' and txt(pg, '#alb').startswith('ALARMAS: ninguna'), txt(pg, '#alb'))
     set_ai(pg, 90); t.check('B3 AI0=90 ≥ 80 → ACTIVE_UNACK', wait_state(pg, 'ACTIVE_UNACK'))
     pg.wait_for_timeout(1200)

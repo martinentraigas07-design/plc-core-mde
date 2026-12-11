@@ -20,11 +20,12 @@
 
   /* ── Referencias a señales del PLC ─────────────────────────────
      DI:n  entrada digital     DO:n  salida digital     AI:n  entrada analógica
+     PW:n  salida efectiva del canal n en cuentas 0-4095 (E10; duty si es PWM, 0/4095 si es digital)
      VC:n  bit de comando V(n)  VS:n  setpoint numérico VS(n) (E9.1-B)  ND:id estado de un nodo  NDI:id valor entero de un nodo
      SYS:run | SYS:scan | SYS:up                                                    */
   function parseRef(ref) {
     if (typeof ref !== 'string') return null;
-    var m = /^(DI|DO|AI|VC|VS|ND|NDI):(\d{1,5})$/.exec(ref);
+    var m = /^(DI|DO|DL|AI|PW|VC|VS|ND|NDI):(\d{1,5})$/.exec(ref);
     if (m) return { kind: m[1], idx: parseInt(m[2], 10) };
     m = /^SYS:(run|scan|up)$/.exec(ref);
     return m ? { kind: 'SYS', sub: m[1] } : null;
@@ -32,13 +33,18 @@
   function refInfo(ref, info) {                       // ¿existe en este PLC? (info = /api/v1/info)
     var p = parseRef(ref); if (!p) return 'referencia inválida';
     if (!info || !info.io) return null;
-    var lim = { DI: info.io.in, DO: info.io.out, AI: info.io.ai, VC: info.io.vc, VS: info.io.vs };
+    var lim = { DI: info.io.in, DO: info.io.out, DL: info.io.out, AI: info.io.ai, VC: info.io.vc, VS: info.io.vs, PW: info.io.pw };
     if (lim[p.kind] !== undefined && p.idx >= lim[p.kind]) return ref + ' no existe en este PLC (límite ' + lim[p.kind] + ')';
     return null;
   }
   function readRef(snap, ref) {
     var p = parseRef(ref); if (!p || !snap) return { ok: false };
-    var arr = { DI: snap['in'], DO: snap.out, AI: snap.ai, VC: snap.vc, VS: snap.vs }[p.kind];
+    if (p.kind === 'DO') {   // E10-S2: DO = salida EFECTIVA (pin energizado). Con `ef` del PLC se usa tal cual; sin `ef` (PLC anterior) = lógica Y en RUN
+      if (typeof snap.ef === 'number') return { ok: true, v: (snap.ef >> p.idx) & 1 };
+      if (snap.out && p.idx < snap.out.length && snap.run !== undefined) return { ok: true, v: snap.run && snap.out[p.idx] ? 1 : 0 };
+      return { ok: false };
+    }
+    var arr = { DI: snap['in'], DL: snap.out, AI: snap.ai, VC: snap.vc, VS: snap.vs, PW: snap.pwm }[p.kind];
     if (arr) return (p.idx < arr.length && arr[p.idx] !== undefined && arr[p.idx] !== null) ? { ok: true, v: arr[p.idx] } : { ok: false };
     if (p.kind === 'SYS') {
       if (p.sub === 'run') return snap.run === undefined ? { ok: false } : { ok: true, v: snap.run ? 1 : 0 };

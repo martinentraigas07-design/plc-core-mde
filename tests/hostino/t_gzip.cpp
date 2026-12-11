@@ -2,6 +2,7 @@
 // Lee los archivos REALES de firmware/data (DATA_DIR) y su manifiesto build_info.json. Evidencia: [V] en host. NO es una prueba en ESP32.
 #include "hostino.h"
 #include "PLC_CORE_MDE.ino.cpp"
+#include "auth_helper.h"
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -13,7 +14,7 @@ static int g_pass = 0, g_fail = 0;
 using hostino::HttpResp;
 static HttpResp rq(const std::string& method, const std::string& path, const std::string& extra = "") {
     std::string r = method + " " + path + " HTTP/1.1\r\nHost: plc\r\n" + extra + "\r\n";
-    hostino::netPush(r);
+    hostino::netPush(authInj(r));
     for (int i = 0; i < 40; i++) { hostino::clockAdvance(1); server.handleClient(); }
     return hostino::netLast();
 }
@@ -99,7 +100,7 @@ int main() {
       HttpResp r4 = rq("GET", js, "Accept-Encoding: gzip\r\nIf-None-Match: " + etag + "\r\n"); CHECK("tras actualizar el archivo, el ETag viejo ya no coincide (200 con la versión nueva)", r4.status == 200 && r4.body == other && hdr(r4.headers, "ETag") != etag);
       hostino::fsPutFile("scada_core.js.gz", old); }
     // ── rutas y errores
-    { HttpResp r = rq("GET", "/", "Accept-Encoding: gzip\r\n"); std::string st; readFile(D + "/index.html.gz", &st); CHECK("/ => index.html comprimido, text/html", r.status == 200 && r.body == st && hdr(r.headers, "Content-Type") == "text/html" && hdr(r.headers, "Content-Encoding") == "gzip"); }
+    { HttpResp r = rq("GET", "/", "Accept-Encoding: gzip\r\n"); std::string st; readFile(D + "/portal.html.gz", &st); CHECK("/ => portal.html (selector HMI / Ingeniería) comprimido, text/html", r.status == 200 && r.body == st && hdr(r.headers, "Content-Type") == "text/html" && hdr(r.headers, "Content-Encoding") == "gzip"); }
     { HttpResp r = rq("GET", html + "?v=1#x", "Accept-Encoding: gzip\r\n"); CHECK("con query string", r.status == 200 && hdr(r.headers, "Content-Encoding") == "gzip"); }
     const char* NF[] = {"/no_existe.js", "/no_existe.html", "/index.html.gz", "/scada_core.js.gz", "/build_info.json.gz", "/../etc/passwd", "/a/b.js", "//index.html", "/..", "/.gz", "/scada_core.js.gz.gz", "/%2e%2e/x"};
     for (auto p : NF) { HttpResp r = rq("GET", p, "Accept-Encoding: gzip\r\n"); std::string nm = std::string("no servido (404): ") + p; CHECK(nm.c_str(), r.status == 404 && count(r.headers, "Content-Encoding:") == 0 && r.body == "Not found"); }

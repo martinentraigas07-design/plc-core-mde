@@ -18,6 +18,13 @@ public:
     }
     bool softAPdisconnect(bool wifioff = false);
     IPAddress softAPIP();
+    // WiFiSTAClass (firmas REALES de Arduino-ESP32 2.0.17, WiFiSTA.h) — E10-S2
+    wl_status_t begin(const char* ssid, const char* passphrase = NULL, int32_t channel = 0, const uint8_t* bssid = NULL, bool connect = true);
+    bool disconnect(bool wifioff = false, bool eraseap = false);
+    bool setAutoReconnect(bool autoReconnect);
+    wl_status_t status();
+    IPAddress localIP();
+    int8_t RSSI(void);
 };
 extern WiFiClass WiFi;
 #endif

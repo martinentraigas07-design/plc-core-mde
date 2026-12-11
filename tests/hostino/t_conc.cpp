@@ -4,6 +4,7 @@
 // (éxito, error de JSON, cuerpo grande, parámetros erróneos); (4) preempción del PLC en cada llamada FreeRTOS/millis dentro de un handler.
 #include "hostino.h"
 #include "PLC_CORE_MDE.ino.cpp"
+#include "auth_helper.h"
 #include <cstdio>
 #include <cstdlib>
 static int pass = 0, fail = 0;
@@ -12,7 +13,7 @@ using hostino::HttpResp;
 static HttpResp rq(const std::string& m, const std::string& p, const std::string& b = "", const std::string& x = "") {
     std::string r = m + " " + p + " HTTP/1.1\r\nHost: plc\r\n" + x;
     if (m == "POST") r += "Content-Type: application/json\r\nContent-Length: " + std::to_string(b.size()) + "\r\n";
-    hostino::netPush(r + "\r\n" + b); for (int i = 0; i < 40; i++) { hostino::clockAdvance(1); server.handleClient(); } return hostino::netLast(); }
+    hostino::netPush(authInj(r + "\r\n" + b)); for (int i = 0; i < 40; i++) { hostino::clockAdvance(1); server.handleClient(); } return hostino::netLast(); }
 static const char* PROG = "{\"drawflow\":{\"Home\":{\"data\":{\"1\":{\"id\":1,\"name\":\"vcmd1\",\"data\":{},\"class\":\"vcmd1\",\"html\":\"\",\"typenode\":false,\"inputs\":{},\"outputs\":{\"output_1\":{\"connections\":[{\"node\":\"2\",\"output\":\"input_1\"}]}},\"pos_x\":0,\"pos_y\":0},\"2\":{\"id\":2,\"name\":\"output1\",\"data\":{},\"class\":\"output1\",\"html\":\"\",\"typenode\":false,\"inputs\":{},\"outputs\":{\"output_1\":{\"connections\":[]}},\"pos_x\":0,\"pos_y\":0}}}}}";
 static int insideCritical = 0, scansInsideCritical = 0, hookCalls = 0, preemptions = 0;
 int main() {

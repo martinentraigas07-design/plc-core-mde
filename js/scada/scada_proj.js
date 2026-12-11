@@ -37,6 +37,7 @@
 
   /* ── Mensajes (español) por código del firmware ── */
   var MSG = {
+    auth_required: 'Se necesita la sesión de Ingeniería (contraseña): inicie sesión e intente de nuevo.',
     ok: 'Listo.', duplicate: 'Fragmento ya recibido.', bad_args: 'Datos de la solicitud inválidos.',
     disabled: 'Este firmware no permite guardar proyectos desde la web (SCADA_PROJ_WRITE_ENABLED=0).',
     not_editing: 'La edición no está habilitada (o venció). Habilítela de nuevo.', bad_token: 'La habilitación de edición ya no es válida. Habilítela de nuevo.',

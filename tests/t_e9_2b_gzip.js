@@ -49,10 +49,10 @@ const srv = http.createServer((req, res) => {
 });
 const get = (port, p, ae) => new Promise(ok => { const r = http.get({ port, path: p, headers: ae === null ? { 'Accept-Encoding': 'identity' } : { 'Accept-Encoding': ae || 'gzip, deflate, br' }, agent: false }, res => { const ch = []; res.on('data', d => ch.push(d)); res.on('end', () => ok({ s: res.statusCode, h: res.headers, b: Buffer.concat(ch) })); }); r.on('error', e => ok({ s: 0, h: {}, b: Buffer.alloc(0), e })); });
 srv.listen(0, '127.0.0.1', async () => {
-  const port = srv.address().port, seen = new Set(), q = ['/index.html', '/program.html', '/ladder.html', '/monitor.html', '/manual.html', '/about.html'], errs = [];
+  const port = srv.address().port, seen = new Set(), q = ['/index.html', '/program.html', '/ladder.html', '/monitor.html', '/manual.html', '/about.html', '/portal.html', '/hmi.html', '/config.html', '/wifi.html'], errs = [];
   if (fs.existsSync(path.join(RD, 'scada.html.gz'))) q.push('/scada.html');
   let n = 0;
-  while (q.length) { const u = q.shift(); if (seen.has(u)) continue; seen.add(u);
+  while (q.length) { let u = q.shift(); u = ({ '/': '/portal.html', '/hmi': '/hmi.html', '/config': '/config.html' })[u] || u; if (seen.has(u)) continue; seen.add(u);
     const r = await get(port, u); n++;
     if (r.s !== 200) { errs.push(u + ' ' + r.s); continue; }
     const body = r.h['content-encoding'] === 'gzip' ? zlib.gunzipSync(r.b) : r.b;       // el navegador descomprime de forma transparente

@@ -3,6 +3,7 @@
 // Evidencia: [V] en host con shims estrictos. NO equivale a ESP32 real.
 #include "hostino.h"
 #include "PLC_CORE_MDE.ino.cpp"
+#include "auth_helper.h"
 #include <cstdio>
 #include <cstdlib>
 static int g_pass = 0, g_fail = 0;
@@ -13,7 +14,7 @@ static HttpResp rq(const std::string& method, const std::string& path, const std
     std::string r = method + " " + path + " HTTP/1.1\r\nHost: plc\r\n" + extra;
     if (withLen && (method == "POST" || !body.empty())) r += "Content-Type: application/json\r\nContent-Length: " + std::to_string(body.size()) + "\r\n";
     r += "\r\n" + body;
-    hostino::netPush(r);
+    hostino::netPush(authInj(r));
     for (int i = 0; i < 40; i++) { hostino::clockAdvance(1); server.handleClient(); }
     return hostino::netLast();
 }

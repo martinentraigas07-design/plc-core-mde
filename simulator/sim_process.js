@@ -112,7 +112,7 @@
     }
     function inputVal(alias) {
       var src = M.inputs[alias], v;
-      if (src[0] === 'Y') v = SS.outputs[+src[1] - 1] ? 1 : 0; else v = (SS.pwmValues[+src[3] - 1] || 0) / 4095;
+      if (src[0] === 'Y') v = SS.outputs[+src[1] - 1] ? 1 : 0; else v = Math.min(1, Math.max(0, (SS.pwmValues[+src[3] - 1] || 0) / 4095));   /* RC2: el duty aplicado del firmware nunca sale de 0…4095 */
       M.faults.forEach(function (f) { if (faultOn[f.id] && f.kind === 'inputForce' && f.input === alias) v = f.value; });
       return v;
     }

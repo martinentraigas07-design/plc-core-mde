@@ -86,9 +86,30 @@ bool WiFiClass::softAP(const char* ssid, const char* pass, int, int, int, bool) 
 }
 bool WiFiClass::softAPdisconnect(bool off) { wifiApUp = false; if (off) wifiMode = WIFI_MODE_NULL; return true; }
 IPAddress WiFiClass::softAPIP() { return wifiApUp ? IPAddress(192, 168, 4, 1) : IPAddress(); }
+// ---- STA (E10-S2) ----
+// Modelo de red: una red visible con SSID y contraseña (hostino::staSetNetwork). begin() solo registra el objetivo; status() devuelve
+// WL_CONNECTED únicamente si el modo incluye STA, la red existe, la contraseña coincide y no se ha «caído» (staNetworkDown).
+namespace hostino { std::string staNetSsid, staNetPass; bool staNetUp = false; std::string staTgtSsid, staTgtPass; bool staBegun = false; int staBeginCalls = 0; }
+wl_status_t WiFiClass::begin(const char* ssid, const char* pass, int32_t, const uint8_t*, bool) {
+    if (wifiMode != WIFI_MODE_STA && wifiMode != WIFI_MODE_APSTA) return WL_NO_SHIELD;          // el ESP32 exige modo STA para begin()
+    hostino::staTgtSsid = ssid ? ssid : ""; hostino::staTgtPass = pass ? pass : ""; hostino::staBegun = true; hostino::staBeginCalls++; return WL_DISCONNECTED;
+}
+bool WiFiClass::disconnect(bool off, bool) { hostino::staBegun = false; if (off) { if (wifiMode == WIFI_MODE_APSTA) wifiMode = WIFI_MODE_AP; else if (wifiMode == WIFI_MODE_STA) wifiMode = WIFI_MODE_NULL; } return true; }
+bool WiFiClass::setAutoReconnect(bool) { return true; }
+wl_status_t WiFiClass::status() {
+    using namespace hostino;
+    if (wifiMode != WIFI_MODE_STA && wifiMode != WIFI_MODE_APSTA) return WL_NO_SHIELD;
+    if (!staBegun) return WL_DISCONNECTED;
+    if (!staNetUp || staNetSsid != staTgtSsid) return WL_NO_SSID_AVAIL;
+    if (staNetPass != staTgtPass) return WL_CONNECT_FAILED;
+    return WL_CONNECTED;
+}
+IPAddress WiFiClass::localIP() { return status() == WL_CONNECTED ? IPAddress(192, 168, 1, 77) : IPAddress(); }
+int8_t WiFiClass::RSSI() { return status() == WL_CONNECTED ? -55 : 0; }
+void hostino::staSetNetwork(const std::string& ssid, const std::string& pass, bool up) { staNetSsid = ssid; staNetPass = pass; staNetUp = up; }
 // ---- API de prueba ----
 void hostino::netSetTxLimit(long n) { g_txLimit = n; }
-void hostino::netReset() { g_txLimit = -1; g_pending.clear(); g_last.reset(); g_listening = false; wifiApUp = false; wifiMode = WIFI_MODE_NULL; }
+void hostino::netReset() { staNetSsid.clear(); staNetPass.clear(); staNetUp = false; staBegun = false; staBeginCalls = 0; g_txLimit = -1; g_pending.clear(); g_last.reset(); g_listening = false; wifiApUp = false; wifiMode = WIFI_MODE_NULL; }
 void hostino::netPush(const std::string& raw, bool keepOpen) { auto h = std::make_shared<WiFiClientSocketHandle>(); h->rx = raw; (void)keepOpen; g_pending.push_back(h); }
 HttpResp hostino::parseResponse(const std::string& raw) {
     HttpResp r; r.raw = raw; size_t e = raw.find("\r\n\r\n"); if (e == std::string::npos) return r;

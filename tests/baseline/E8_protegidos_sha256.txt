@@ -1,8 +1,11 @@
 # SHA-256 de archivos de la línea base E8 (commit b11a80f, 6.3.0-rc.1) que E9 NO debe modificar:
 # mapeo de pines/E/S, estado, almacenamiento, Modbus, servidor web, ejemplos .plc, hardware, Drawflow.
 # Se regenera con tools/make_baseline_manifest.sh
-452bd9e592290cb7d0870780763f4d99ed7cd95c618d3c05588a160468af2128  firmware/plc_io.cpp
-aea40ed3fc9d31f22e8d1291ead46fa2ba2f0979bd4594294edc832df633925d  firmware/plc_io.h
+# E10-S1 (autorizado, decisión 1 PWM): plc_io.cpp/.h reciben SOLO accesores de lectura plcPwmApplied()/plcPwmActive() y el registro del duty aplicado; sin cambio de pines, PWM ni política de STOP.
+# E10-S2 (A.1, STOP con PWM): plc_io.cpp/.h agregan outInhibit (acceso atómico) + plcOutputsInhibit/ForceOff/Enable/Inhibited y ponen a cero el duty aplicado en plcIOInit; sin cambio de pines, frecuencia ni resolución PWM. Hash anterior (S1): plc_io.cpp 155e262ead18bf03…, plc_io.h b1d2baa30a39c017…. Pruebas: t_stop_pwm (126/0), t_e10_pwm (92/0).
+# E10-RC2 (Defecto 1, auditoría independiente: STOP vs escritura PWM/digital): plc_io.cpp/.h agregan el mutex corto outLock que cubre la comprobación de inhibición Y la escritura física (ledcWrite/digitalWrite), re-comprobación posterior con puesta a cero por el propio escritor, estado tri-valente plcOutputsState() (RUN/STOP confirmado/STOP pendiente) y plcDigitalApplied(). Hash anterior RC1: plc_io.cpp c3f35eaf…ccf0, plc_io.h e2c4499c…4750. Sin cambio de pines, 5 kHz, 12 bits ni semántica PWM. Pruebas: t_stop_atomic, t_threads A–E (TSan).
+a7c6384d6629ad19def836d0b8db8ec3e2a40c910314702289db79d49721a3b3  firmware/plc_io.cpp
+359d4ac9970ffa811e2528ed5ab2762efb620fe879f055356f2a7a2c862ec4f5  firmware/plc_io.h
 5b79924f0957abe5e768c5bc8620dd42d72e2ce884472e7d06e682548ea95960  firmware/plc_state.cpp
 519ebd99cf8496653a44293b1eb1360c7f90550ae7674313ba7bc689589e39e4  firmware/plc_state.h
 8b82eeabbd7b8fc20c57cf1497ba4dede60a70833255624857b12b526defddaf  firmware/storage.cpp

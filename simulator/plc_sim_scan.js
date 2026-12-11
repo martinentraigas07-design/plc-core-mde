@@ -57,6 +57,7 @@ function simStart() {
 
 function simStop() {
   SimState.plcMode = PLC_MODE.STOP;
+  SimState.outputs.fill(false); SimState.pwmValues.fill(0);   // E10-S2: STOP apaga las 4 salidas locales, digitales y PWM (espejo de plcOutputsForceOff). No es parada de emergencia certificada.
   if (typeof ScadaSim !== 'undefined') ScadaSim.endSession();   // E9.1/E9.1-C: ni comandos ni sesión SCADA sobreviven a un STOP
   if (typeof SimVClock !== 'undefined' && SimVClock) { SimVClock.stop(); if (window.__simProcessEngine && window.__simProcessEngine.attachClock) window.__simProcessEngine.attachClock(false); }
   if (_scanInterval) {

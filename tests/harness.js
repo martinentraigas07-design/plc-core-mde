@@ -60,7 +60,9 @@ function runSim(prog, steps, opt) {
       const body = s.slice(2).join(' ').split('@TOK').join(String(ScadaSim.__tok())); const r = ScadaSim[fnm](body, Math.floor(T));
       out.push('API ' + r.http + ' ' + JSON.stringify(r.body)); }
     else if (s[0] === 'vcbits') out.push('VCBITS ' + ScadaSim.bits().reduce((a, b, i) => a | (b ? 1 << i : 0), 0));
-    else if (s[0] === 'plcmode') { SimState.plcMode = s[1] ? PLC_MODE.RUN : PLC_MODE.STOP; if (!s[1]) ScadaSim.endSession(); }
+    else if (s[0] === 'plcmode') { SimState.plcMode = s[1] ? PLC_MODE.RUN : PLC_MODE.STOP; if (!s[1]) { ScadaSim.endSession(); SimState.outputs.fill(false); SimState.pwmValues.fill(0); } }   /* E10-S2: espejo de simStop() */
+    else if (s[0] === 'snap') { const sn = ScadaSim.snapshot(Math.floor(T)); out.push('SNAP ' + JSON.stringify(sn).length + ' ' + JSON.stringify(sn)); }   // E10: mismo formato que el driver del firmware
+    else if (s[0] === 'info') { const inf = ScadaSim.info(); out.push('INFO ' + JSON.stringify(inf).length + ' ' + JSON.stringify(inf)); }
     else if (s[0] === 'order') out.push(SimState.execOrder.map(i => SimState.nodes[i].id).join(' ') + ' ');
     else if (s[0] === 'node') { const n = SimState.nodes.find(n => n.id === s[1]);
       out.push(`NODE ${s[1]} ${n.name} state=${n.state ? 1 : 0} int=${n.intValue}`); }

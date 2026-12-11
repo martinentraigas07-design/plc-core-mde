@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PLC-CORE-MDE — Manual de Programación</title>
 <script src="js/ui/theme.js"></script>
+<script src="js/ui/version.js"></script>
+<script src="js/api/plc_auth.js"></script>
 <link rel="stylesheet" href="style.css">
 <style>
   body { display:flex; flex-direction:column; min-height:100vh; overflow-y:auto; }
@@ -120,6 +122,14 @@
   <nav class="toc">
     <div class="toc-title">Contenido</div>
     <a href="#intro">Introducción</a>
+    <a href="#primeros-pasos">Primeros pasos (simulador)</a>
+    <a href="#hmi-ingenieria">HMI e Ingeniería (E10)</a>
+    <a href="#seguridad">Contraseña y seguridad</a>
+    <a href="#wifi-ap-sta">WiFi AP / red</a>
+    <a href="#pwm-stop">PWM y STOP</a>
+    <a href="#scada-guia">Crear el SCADA</a>
+    <a href="#raspberry-kiosco">Raspberry / kiosco</a>
+    <a href="#limitaciones-e10">Limitaciones (E10)</a>
     <a href="#ejemplos">Ejemplos</a>
     <a href="#ej1" class="ejemplo">1 — Motor arranque/paro</a>
     <a href="#ej2" class="ejemplo">2 — Semáforo peatonal</a>
@@ -138,8 +148,93 @@
   <div class="manual-content">
 
     <h1 id="intro">Introducción al entorno</h1>
+    <p class="ver-line">Versión <strong data-plc-version>6.10.0-rc.2 — E10</strong></p>
     <p>El PLC-CORE-MDE se programa con el editor <strong>FBD (Function Block Diagram)</strong>, uno de los 5 lenguajes definidos por la norma IEC 61131-3. Cada "bloque" representa una función: entradas físicas, operaciones lógicas, temporizadores, contadores y salidas.</p>
     <p><strong>Conexión:</strong> conectar el computador a la red WiFi <code>PLC_CORE_MDE</code> (clave: <code>12345678</code>), abrir el navegador en <code>192.168.4.1</code></p>
+
+    <h1 id="primeros-pasos">Primeros pasos con el simulador (proyectos de ejemplo)</h1>
+    <p>Esta guía vale para el <strong>simulador web</strong>. Los seis ejemplos (tanque, portón, cinta, semáforo, horno y motor con velocidad proporcional por PWM) son proyectos completos: programa PLC, pantalla SCADA/HMI, alarmas, tendencias, diagnóstico y un modelo físico del proceso. Un simulador educativo/experimental no es un PLC certificado ni sirve para proteger personas o máquinas.</p>
+    <h3>1. Abrir un ejemplo</h3>
+    <p>En <strong>Inicio</strong> pulse <em>Abrir un ejemplo</em>, o vaya a <strong>SCADA → Proyecto</strong>. Pulse <em>Abrir</em> en el ejemplo que quiera. Aparece una vista previa de lo que contiene; no cambia nada hasta que usted confirme.</p>
+    <h3>2. Cargarlo en el PLC simulado</h3>
+    <p>Confirme <em>Aplicar al proyecto</em> y luego <em>Cargar programa en el simulador (sin ejecutar)</em>. El programa queda cargado y el PLC <strong>detenido (STOP)</strong>: abrir un proyecto nunca ejecuta nada. Al cargarlo, el SCADA pasa a <strong>Operación simulada</strong>; en el simulador no se pide PIN para operar.</p>
+    <h3>3. Ejecutar (RUN)</h3>
+    <p>Abra la <strong>Consola E/S</strong> con el botón de la barra superior (se puede minimizar, mover, cerrar y volver a abrir desde el mismo botón) y pulse <strong>▶ RUN</strong>. Con <strong>■ STOP</strong> se detiene. Ejecutar es siempre una acción aparte. Si el proyecto trae un modelo físico, el bloque <strong>MODELO FÍSICO</strong> de la consola tiene el botón <strong>Iniciar</strong>: el modelo mueve los sensores a partir de las salidas del PLC.</p>
+    <h3>4. Usar la consola</h3>
+    <ul>
+      <li><strong>Entradas digitales y analógica</strong>: son entradas virtuales que usted mueve a mano. Una entrada que dice <em>MODELO</em> la gobierna el modelo físico del proceso; para usarla a mano detenga el modelo en <strong>Procesos</strong>.</li>
+      <li><strong>Comandos virtuales (HMI)</strong>: botones con el nombre de los comandos del proyecto (por ejemplo ABRIR o MARCHA). Entran a la lógica del programa igual que los botones del SCADA, así que se puede experimentar también desde FBD, Ladder o Monitor. No escriben las salidas directamente.</li>
+      <li><strong>Salidas y PWM</strong>: las salidas digitales y el ciclo de trabajo (duty) de cada canal PWM, en porcentaje. El duty es la orden al canal, no la velocidad medida de un motor.</li>
+    </ul>
+    <h3>5. Observar el SCADA</h3>
+    <p>En <strong>SCADA</strong> elija el modo: <strong>Diseño</strong> (editar objetos y vinculaciones; muestra valores de demostración, no datos del PLC), <strong>Vista previa</strong> (datos en vivo, sin comandos) u <strong>Operación</strong> (datos en vivo y comandos). Desde Diseño, el botón <em>Ver en vivo</em> lleva a la visualización en vivo. Cada pantalla de ejemplo trae sus instrucciones y el resultado esperado.</p>
+    <h3>6. Probar fallas simuladas y guardar</h3>
+    <p>En <strong>Procesos</strong> inicie el modelo y active una falla simulada: observe alarmas y diagnóstico (el diagnóstico solo ve lo que el PLC observa). Para guardar su trabajo use <strong>SCADA → Proyecto → Exportar proyecto completo</strong>.</p>
+
+    <h1 id="hmi-ingenieria">HMI de operación e Ingeniería (E10)</h1>
+    <p>Versión <strong data-plc-version>6.10.0-rc.2 — E10</strong>. El PLC físico ofrece <strong>dos accesos</strong> desde su dirección (<code>http://192.168.4.1/</code> en su punto de acceso):</p>
+    <ul>
+      <li><strong>HMI — Operación</strong> (<code>/hmi</code>): muestra el proyecto SCADA <em>guardado en el PLC</em>. Permite ver el proceso, navegar pantallas, ver alarmas, tendencias y diagnóstico, y operar con la concesión de comandos (PIN del SCADA). <strong>No contiene</strong> editor FBD/Ladder, diseño HMI ni configuración técnica. Es la pantalla pensada para un panel táctil.</li>
+      <li><strong>Ingeniería — Programación y configuración</strong> (<code>/config</code>): FBD, Ladder, Monitor, SCADA y TAGs, Proyectos, WiFi y seguridad, Manual. <strong>Pide la contraseña de Ingeniería</strong>.</li>
+    </ul>
+    <p>El PLC es quien controla: la HMI es solo un cliente web. Si se cierra el navegador o se pierde el WiFi, <strong>el programa sigue ejecutándose y las salidas no cambian por ese motivo</strong>. Los comandos remotos del SCADA tienen vigencia limitada (TTL) y la concesión vence sola: al perder el enlace, los comandos virtuales se liberan según su política documentada (no quedan «pegados»).</p>
+    <p>En el <strong>simulador web</strong> no hay contraseña ni PLC físico: el botón <strong>HMI</strong> de la barra y la tarjeta «HMI — Operación» de Inicio abren la misma pantalla de operación sobre el PLC simulado y el proyecto de su espacio de trabajo.</p>
+
+    <h1 id="seguridad">Contraseña de Ingeniería y seguridad</h1>
+    <ul>
+      <li><strong>Contraseña de Ingeniería</strong>: protege guardar/cargar programa, RUN/STOP/RELOAD, TAGs, guardar proyectos SCADA, mapa de E/S, descubrimiento Modbus, configuración WiFi y el cambio de contraseña. La protección está <strong>en el firmware</strong> (el servidor devuelve 401 sin sesión); ocultar botones no protege nada.</li>
+      <li><strong>Contraseña inicial de desarrollo: <code>123456</code></strong>. Es configurable y <strong>no es adecuada para una instalación definitiva</strong>: cámbiela en <em>WiFi y seguridad</em> (6 a 64 caracteres). Mientras no se cambie, Ingeniería muestra un aviso permanente.</li>
+      <li>Se guarda como verificador PBKDF2-HMAC-SHA256 con sal aleatoria (no en claro) en el PLC. Los proyectos exportados <strong>no incluyen</strong> contraseñas, sesiones ni claves WiFi.</li>
+      <li>Sesión: cookie con token aleatorio de 128 bits; vence a los 15 min sin actividad y a las 8 h como máximo; «Cerrar sesión» la invalida; <strong>cambiar la contraseña cierra todas las demás sesiones</strong>. Tras 5 intentos fallidos seguidos el acceso se bloquea 30 s (se duplica si sigue fallando, hasta 4 min).</li>
+      <li><strong>Tres cosas distintas</strong>: (1) contraseña de Ingeniería = modificar el PLC; (2) PIN y concesión de comandos del SCADA = órdenes de operación; (3) la HMI en sí = solo ver y operar. Una sesión de operación nunca permite modificar el programa.</li>
+      <li><strong>Advertencia</strong>: el PLC usa <strong>HTTP sin TLS</strong>. La contraseña y la cookie viajan <strong>sin protección criptográfica</strong> por el WiFi. Úselo en una red local controlada, no expuesta a Internet. No es un producto certificado ni apto para instalaciones industriales certificadas.</li>
+      <li><strong>Persistencia a prueba de fallos (6.10.0-rc.2)</strong>: la contraseña y la configuración WiFi se guardan en <em>registros recuperables</em> (archivo activo + respaldo + temporal, con longitud y CRC). La última configuración válida <strong>nunca se borra</strong> antes de confirmar la nueva; si se corta la energía o falla el almacenamiento durante un cambio, al reiniciar rige la contraseña anterior o la nueva, <strong>nunca la de fábrica</strong>. Un PLC <em>nuevo</em> (sin archivos) acepta <code>123456</code> solo para la configuración inicial.</li>
+      <li><strong>Archivos de credenciales dañados</strong>: si el PLC ya estuvo configurado y no queda ningún registro íntegro, el estado es <strong>«configuración dañada»</strong>: la contraseña de fábrica <strong>NO</strong> sirve, Ingeniería responde <code>423 auth_damaged</code> y <em>Ingeniería muestra el aviso</em>. La HMI y el Monitor de operación siguen funcionando. Recuperación <strong>local y controlada</strong> (no existe ninguna vía remota): con el PLC encendido, mantenga pulsado el botón físico <strong>SW1 (GPIO 18) durante 10 segundos</strong> (la pulsación conmuta la WiFi al empezar y la restablece al cumplirse los 10 s); solo en estado «dañada» el PLC borra el registro dañado y vuelve al estado de PLC nuevo (<code>123456</code> para volver a configurar). Con la configuración sana el botón largo no restablece nada.</li>
+      <li><strong>Olvidó la contraseña (PLC sano)</strong>: se restablece volviendo a cargar el sistema de archivos (SPIFFS) del PLC con la herramienta de carga; eso borra también programa, TAGs y proyecto guardados (haga copia antes con Exportar). La contraseña vuelve a <code>123456</code>.</li>
+      <li><strong>Método HTTP obligatorio</strong>: las operaciones que modifican el PLC (login, cambio de contraseña, RUN/STOP/RELOAD, guardar, WiFi, descubrimiento Modbus) exigen sesión, la cabecera <code>X-PLC-Action: 1</code> <strong>y el método POST</strong>; con GET/PUT/DELETE responden 405 sin ningún efecto.</li>
+    </ul>
+
+    <h1 id="wifi-ap-sta">WiFi: punto de acceso (AP) y red local (STA)</h1>
+    <p>Por defecto el PLC crea su propio WiFi <code>PLC_CORE_MDE</code> (clave <code>12345678</code>, dirección <code>192.168.4.1</code>) y <strong>no necesita Internet</strong>. En <em>Ingeniería → WiFi y seguridad</em> puede elegir:</p>
+    <ul>
+      <li><strong>Solo AP</strong> (por defecto).</li>
+      <li><strong>AP + red</strong> (recomendado): el PLC se conecta a la red del taller y conserva su AP. La IP de la red se muestra en la página y en el portal.</li>
+      <li><strong>Red</strong>: se conecta a la red y, cuando está estable (30 s), apaga su AP para ahorrar energía; si la red se pierde, <strong>el AP vuelve de inmediato</strong>.</li>
+    </ul>
+    <p>Si la red no existe o la clave es errónea, el intento vence a los 20 s, se reintenta con esperas de 30 s, 60 s… hasta 5 min, y <strong>el AP sigue disponible todo el tiempo</strong>: nunca queda inaccesible. La configuración se guarda en el PLC; la clave de la red se almacena en claro (el ESP32 la necesita para asociarse), no se muestra ni se exporta. El programa sigue en RUN durante todos estos cambios. El botón físico SW1 sigue apagando/encendiendo el WiFi.</p>
+
+    <h1 id="pwm-stop">Salidas PWM y STOP</h1>
+    <p>Las cuatro salidas locales (Y1–Y4) pueden ser digitales o PWM (5 kHz, 12 bits, 0–4095). En el SCADA, el valor en % de una salida PWM es el <strong>duty aplicado</strong> (la orden al canal), <strong>no la velocidad medida</strong> de un motor. <strong>Política de STOP</strong>: al pasar a STOP, y mientras dure, <strong>las cuatro salidas locales quedan en 0</strong> (digitales en bajo y duty PWM 0 %); un scan en curso no las vuelve a energizar y no se generan pulsos. La configuración PWM se conserva; al volver a RUN el programa retoma. Esto <strong>no es una parada de emergencia certificada</strong>: para seguridad de personas use los medios certificados correspondientes. Los módulos Modbus remotos no los gobierna el programa actual (ver «Limitaciones»).</p>
+    <p>TAGs relacionados: <code>DO</code> = salida EFECTIVA (pin energizado; 0 en STOP); <code>DL</code> = salida LÓGICA calculada por el programa (puede estar activa con el PLC en STOP; para diagnóstico); <code>PW</code> = duty aplicado en %. Para un futuro puente H se prevé representar «dirección + duty» con dos señales enlazadas; <strong>no hay driver de puente H</strong> ni se asume que exista.</p>
+
+    <h1 id="scada-guia">Crear y guardar el SCADA</h1>
+    <ol>
+      <li>En <em>Ingeniería → SCADA y TAGs</em> use el modo <strong>Diseño</strong>. Agregue objetos con «Vincular con el PLC…»: el asistente nombra los recursos con claridad (<em>Entrada digital X1/X2, Entrada analógica, Salida Y1–Y4, Duty PWM Y1–Y4, comandos virtuales, consignas, RUN/STOP</em>) y muestra además el identificador técnico (por ejemplo <code>DI0</code>, <code>PW1</code>, <code>V3</code>).</li>
+      <li>Compruebe en <strong>Vista previa</strong> (datos reales, solo lectura) y en <strong>Operación</strong> (comandos con concesión armada).</li>
+      <li>En <strong>Proyecto</strong> pulse <em>Guardar en el PLC</em> (pide sesión de Ingeniería): el proyecto queda en el PLC con escritura transaccional (versión actual + anterior, CRC). <code>/hmi</code> lo carga solo al iniciar y cada vez que cambia la versión o se recupera el enlace.</li>
+      <li>Los comandos de la HMI usan siempre los recursos de comando existentes (<code>/api/v1/cmd</code>, <code>/api/v1/set</code>); <strong>nunca escriben salidas físicas directamente</strong>. No se puede escribir en variables de solo lectura.</li>
+    </ol>
+
+    <h1 id="raspberry-kiosco">HMI táctil con Raspberry Pi y Chromium (kiosco)</h1>
+    <p>La HMI es solo web (no hay firmware de HMI independiente, ni RS485/Ethernet para la HMI): una Raspberry Pi con pantalla táctil y WiFi abre en Chromium la dirección <code>/hmi</code> del PLC. <strong>Este proyecto probó la página en Chromium de escritorio con viewports y toque emulados (800×480, 1024×600, 1280×720, 1440×900); no se validó en un Raspberry Pi físico ni se garantiza su funcionamiento sin pruebas en el equipo real.</strong></p>
+    <ol>
+      <li><strong>Conexión directa al AP del PLC</strong>: conecte el Pi al WiFi <code>PLC_CORE_MDE</code> (clave de ejemplo <code>12345678</code>; cámbiela en Ingeniería → WiFi y seguridad). La dirección es <code>http://192.168.4.1/hmi</code>. No requiere router ni Internet.</li>
+      <li><strong>Conexión a una red WiFi existente</strong>: configure el PLC en modo <em>AP + red</em> o <em>solo red</em> (Ingeniería → WiFi y seguridad, con contraseña de Ingeniería), conecte el Pi a esa misma red y use la IP que el PLC informa en ese panel: <code>http://&lt;IP del PLC&gt;/hmi</code>. Si la red falla, el PLC recupera su AP y la HMI sigue disponible por <code>192.168.4.1</code>.</li>
+      <li><strong>Abrir la HMI en modo kiosco</strong>: <code>chromium-browser --kiosk --noerrdialogs --disable-infobars --disable-session-crashed-bubble http://192.168.4.1/hmi</code> (use la IP de la red cuando corresponda). La página <code>/hmi</code> <strong>solo opera</strong>: nunca abre el editor.</li>
+      <li><strong>Modo operación y pantalla completa</strong>: <code>/hmi</code> entra directamente en <em>Operación</em>. El botón <strong>Pantalla completa</strong> de la barra superior ocupa toda la pantalla (si el navegador ya está en <code>--kiosk</code> no hace falta). Para enviar comandos hay que <strong>Armar comandos</strong> con el PIN de operación.</li>
+      <li><strong>Arranque automático</strong>: cree <code>~/.config/autostart/plc-hmi.desktop</code> con <code>Exec=chromium-browser --kiosk ... http://192.168.4.1/hmi</code> (o la línea equivalente en el autostart de su entorno, por ejemplo <code>/etc/xdg/lxsession/LXDE-pi/autostart</code>). Desactive el apagado de pantalla (Preferencias → Pantalla → «Blanking» desactivado).</li>
+      <li><strong>Reconexión</strong>: si se pierde el enlace, la HMI muestra permanentemente <strong>SIN ENLACE</strong> (los valores se atenúan: nunca se presentan datos viejos como actuales) y se recupera sola al volver el WiFi. Si el Pi se reinicia antes que el PLC, recargue la página (F5) o reinicie el navegador.</li>
+      <li><strong>Acceso protegido a Ingeniería</strong>: el botón «Ingeniería» lleva a <code>/config</code> y <strong>pide la contraseña de Ingeniería</strong>; sin sesión el firmware responde 401 a toda operación que modifique el PLC. En un puesto de operación desatendido conviene <em>no</em> iniciar sesión de Ingeniería (o cerrarla) y fijar una contraseña propia.</li>
+      <li><strong>Restricciones del modo operación</strong>: el operador solo ve y emite órdenes permitidas por la concesión armada (PIN); no puede cargar programas, RUN/STOP/RELOAD, cambiar TAGs, WiFi ni contraseñas. STOP del PLC no es una parada de emergencia certificada: no sustituye a un circuito de seguridad cableado.</li>
+    </ol>
+
+    <h1 id="limitaciones-e10">Limitaciones y advertencias (E10)</h1>
+    <ul>
+      <li>El firmware <strong>no está compilado ni probado en un ESP32 físico</strong>: lo verificado se probó en computadora con las fuentes de Arduino-ESP32 y simulaciones de GPIO, LEDC, WiFi y reloj.</li>
+      <li>HTTP sin TLS: la red debe ser local y controlada. STOP no es una parada de emergencia certificada. No apto como producto certificado industrial.</li>
+      <li>Salidas de módulos Modbus remotos: el programa actual no las gobierna; STOP no declara nada sobre módulos externos.</li>
+      <li>Alarmas e historial de tendencias de la HMI se guardan en el navegador que las muestra, no en el PLC.</li>
+    </ul>
 
     <h1 id="ejemplos">Ejemplos de programación</h1>
 

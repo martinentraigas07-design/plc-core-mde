@@ -62,7 +62,7 @@ for(const [nm,rungs] of Object.entries(CASES)){
 }
 // ── Lo que hace el firmware real en el pin PWM ──
 const pioSrc=fs.readFileSync(path.join(R,'firmware/plc_io.cpp'),'utf8');
-check('PWM.4 firmware: plcWriteOutput NO escribe un pin con PWM activo ("protegido por LEDC") → en HW el pin sólo refleja el duty',/if \(pwmTable\[n\]\.active\) return;/.test(pioSrc));
+check('PWM.4 firmware: plcWriteOutput NO escribe un pin con PWM activo ("protegido por LEDC") → en HW el pin sólo refleja el duty',/if \(pwmTable\[n\]\.active\) return;/.test(pioSrc) || /if \(!pwmTable\[n\]\.active && !inhibited\(\)\)[\s\S]{0,200}digitalWrite\(outputPins\[n\]/.test(pioSrc)   /* RC2: la guarda ahora va junto con la inhibición, bajo outLock */);
 check('PWM.5 firmware: las salidas (GPIO 14,27,26,25) son pines distintos de las entradas → la lógica nunca lee el pin de salida',/outputPins\[NUM_OUTPUTS\]\s*=\s*\{\s*14, 27, 26, 25/.test(pioSrc)&&!/digitalRead\(outputPins/.test(pioSrc));
 // ── El "FW host" del arnés no modela LEDC: la columna digital del pin PWM del arnés es el estado LÓGICO de la bobina ──
 { const rungs=[num([{fn:'AI1'},{fn:'SCALE',id:'S0',inMin:0,inMax:4095,outMin:0,outMax:4095},{fn:'PWM',out:0}]),rg('a',[[K('X0')]],[co('Y0')])];

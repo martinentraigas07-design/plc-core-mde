@@ -19,6 +19,7 @@
 <script src="simulator/sim_process.js"></script>
 <script src="js/compiler/compiler.js"></script>
 <script src="simulator/plc_sim_scan.js"></script>
+<script src="simulator/sim_panel.js"></script>   <!-- E10: la consola de E/S es UNA, y vive aquí (junto al único runtime) -->
 <style>
 html, body { height:100%; margin:0; }
 body { display:flex; flex-direction:column; background:var(--bg); color:var(--text); font-family:system-ui,Segoe UI,Roboto,sans-serif; }
@@ -37,12 +38,12 @@ body { display:flex; flex-direction:column; background:var(--bg); color:var(--te
 #msg { padding:24px; color:var(--text-mid); }
 </style>
 </head>
-<body>
+<body data-sim-host>
 <div id="bar" class="topbar">
   <strong>PLC simulado único</strong>
   <nav id="nav" aria-label="Interfaces del PLC simulado"></nav>
   <span class="sp"></span>
-  <button type="button" id="sh-panel" hidden aria-pressed="false" title="Mostrar u ocultar el panel flotante de entradas y salidas del simulador">Panel E/S</button>
+  <button type="button" id="sh-panel" aria-pressed="true" title="Mostrar u ocultar la consola de entradas, salidas y comandos del simulador">Consola E/S</button>
   <span id="rt" class="pill p-off">—</span>
   <span id="info"></span>
 </div>
@@ -51,11 +52,14 @@ body { display:flex; flex-direction:column; background:var(--bg); color:var(--te
 <script>
 (function () {
   'use strict';
-  var PAGES = [['index.html', 'Inicio'], ['program.html', 'FBD'], ['ladder.html', 'Ladder'], ['monitor.html', 'Monitor'], ['scada.html', 'SCADA'], ['procesos.html', 'Procesos'], ['manual.html', 'Manual'], ['about.html', 'Acerca de']];
+  var PAGES = [['index.html', 'Inicio'], ['program.html', 'FBD'], ['ladder.html', 'Ladder'], ['monitor.html', 'Monitor'], ['scada.html', 'SCADA'], ['hmi.html', 'HMI'], ['procesos.html', 'Procesos'], ['manual.html', 'Manual'], ['about.html', 'Acerca de']];
   var $ = function (id) { return document.getElementById(id); };
   var frame = $('frame'), msg = $('msg'), nav = $('nav'), started = false;
 
   // Lo que las páginas embebidas pueden usar. version permite rechazar contenedores incompatibles.
+  /* E10: el contenedor ES el entorno virtual: aquí (y solo aquí) la operación de comandos del SCADA no exige PIN ni habilitación manual.
+     El PLC físico no recibe esta excepción (ScadaSim no existe en el firmware). Abrir un proyecto sigue sin ejecutar RUN. */
+  ScadaSim.CFG.AUTO_ARM = true; ScadaSim.CFG.COMMANDS_ENABLED = true;
   window.__PLC_SHELL = { version: 1, SimState: SimState, PLC_MODE: PLC_MODE,
     ScadaSim: ScadaSim, now: function () { return window.SimVClock ? window.SimVClock.base() : performance.now(); }, clock: window.SimVClock || null,
     /* E9.6-A: acciones SEPARADAS y explícitas sobre el PLC simulado. loadProgram NO ejecuta; plcRun/plcStop son el RUN/STOP del simulador. */
@@ -83,15 +87,15 @@ body { display:flex; flex-direction:column; background:var(--bg); color:var(--te
     var c = current();
     Array.prototype.forEach.call(nav.children, function (b) { if (b.getAttribute('data-page') === c) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   }
-  function paintPanelBtn() {
-    var b = $('sh-panel'), fw = null; try { fw = frame.contentWindow; } catch (e) { fw = null; }
-    var has = !!(fw && typeof fw.simPanelToggle === 'function'); b.hidden = !has; if (has) b.setAttribute('aria-pressed', fw.simPanelIsOpen() ? 'true' : 'false');
-  }
-  $('sh-panel').onclick = function () { try { frame.contentWindow.simPanelToggle(); } catch (e) { /* página sin panel */ } paintPanelBtn(); };
-  frame.addEventListener('load', function () { paintNav(); setTimeout(paintPanelBtn, 100); });
+  function paintPanelBtn() { var b = $('sh-panel'); b.hidden = false; b.setAttribute('aria-pressed', (typeof simPanelVisible === 'function' && simPanelVisible()) ? 'true' : 'false'); }
+  $('sh-panel').onclick = function () { if (typeof simPanelVisible !== 'function') return; if (simPanelVisible()) simPanelHide(); else simPanelShow(); paintPanelBtn(); };
+  window.addEventListener('simpanelchange', paintPanelBtn);
+  frame.addEventListener('load', function () { paintNav(); paintPanelBtn(); });
 
   function paint() {
     var rt = $('rt'), role = window.SimSingle.role;
+    var sp = document.getElementById('sim-panel'); if (sp) sp.style.display = role === 'follower' ? 'none' : '';   // la pestaña que no ejecuta el PLC no muestra consola (no gobernaría nada)
+    $('sh-panel').hidden = role === 'follower';
     if (role === 'follower') { rt.className = 'pill p-warn'; rt.textContent = 'OTRA PESTAÑA'; }
     else if (SimState.plcMode === PLC_MODE.RUN) { rt.className = 'pill p-ok'; rt.textContent = 'RUN'; }
     else { rt.className = 'pill p-off'; rt.textContent = 'STOP'; }
@@ -113,7 +117,7 @@ body { display:flex; flex-direction:column; background:var(--bg); color:var(--te
     }
     if (role === 'owner') { msg.hidden = true; }
   });
-  setInterval(paint, 200); paint();
+  setTimeout(paintPanelBtn, 0); setInterval(paint, 200); paint();
 })();
 </script>
 </body>

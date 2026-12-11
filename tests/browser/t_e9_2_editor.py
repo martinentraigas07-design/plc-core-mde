@@ -95,7 +95,8 @@ with sync_playwright() as p:
     pg.click('.hmi-lrow:has(input[value="Capa 1"]) button[aria-label^="Desbloquear"]'); pg.mouse.click(*w2c(pg, 200, 200)); C('10.4 desbloqueada vuelve a ser seleccionable', len(sel(pg)) == 1)
     pg.click('.hmi-tab[data-tab="obj"]')
     # ── 11. zoom, panorama, ajustar
-    k0 = S(pg, "S.k"); c = w2c(pg, 400, 300); wp0 = S(pg, "[0]") and pg.evaluate("(([x,y])=>{const e=__hmi.ed;return [e.toWorld(x,y).x,e.toWorld(x,y).y]})", c)
+    # E10-S2: los eventos de ratón/rueda llevan coordenadas ENTERAS de cliente; con un ancla fraccionaria el redondeo del puntero (≤0,5 px ÷ k) puede superar 0,5 unidades de mundo sin que el editor falle wp0 = S(pg, "[0]") and pg.evaluate("(([x,y])=>{const e=__hmi.ed;return [e.toWorld(x,y).x,e.toWorld(x,y).y]})", c)
+    k0 = S(pg, "S.k"); c = [round(v) for v in w2c(pg, 400, 300)]; wp0 = S(pg, "[0]") and pg.evaluate("(([x,y])=>{const e=__hmi.ed;return [e.toWorld(x,y).x,e.toWorld(x,y).y]})", c)
     pg.mouse.move(*c); pg.mouse.wheel(0, -300); pg.wait_for_timeout(100); k1 = S(pg, "S.k"); wp1 = pg.evaluate("(([x,y])=>{const e=__hmi.ed;return [e.toWorld(x,y).x,e.toWorld(x,y).y]})", c)
     C('11.1 la rueda acerca y el punto bajo el cursor no se mueve', k1 > k0 * 1.2 and abs(wp0[0] - wp1[0]) < 0.5 and abs(wp0[1] - wp1[1]) < 0.5, [k0, k1, wp0, wp1])
     tx0 = S(pg, "S.tx"); tool(pg, 'hand'); drag(pg, (600, 500), (700, 540)); C('11.2 herramienta Mano desplaza la vista', abs(S(pg, "S.tx") - (tx0 + 100)) < 1.5); tool(pg, 'select')

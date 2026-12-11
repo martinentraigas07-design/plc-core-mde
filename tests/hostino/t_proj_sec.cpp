@@ -4,6 +4,7 @@
 // NO es una prueba en ESP32 físico.
 #include "hostino.h"
 #include "PLC_CORE_MDE.ino.cpp"
+#include "auth_helper.h"
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
@@ -14,7 +15,7 @@ using hostino::HttpResp;
 static HttpResp rq(const std::string& method, const std::string& path, const std::string& body = "", const std::string& extra = "") {
     std::string r = method + " " + path + " HTTP/1.1\r\nHost: plc\r\n" + extra;
     if (method == "POST" || !body.empty()) r += "Content-Type: application/octet-stream\r\nContent-Length: " + std::to_string(body.size()) + "\r\n";
-    r += "\r\n" + body; hostino::netPush(r);
+    r += "\r\n" + body; hostino::netPush(authInj(r));
     for (int i = 0; i < 60; i++) { hostino::clockAdvance(1); server.handleClient(); projTick(hostino::clockGet()); }
     return hostino::netLast();
 }

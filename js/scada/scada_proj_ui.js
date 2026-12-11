@@ -164,7 +164,8 @@
       var ws = mgr.workspace(); if (!ws || !shellP) { say('No hay programa de proyecto abierto o este no es el simulador.', true); return; }
       ask('Se REEMPLAZARÁ el programa del PLC SIMULADO por el del proyecto «' + (ws.name || '') + '» (' + (ws.section.editor === 'ladder' ? 'Ladder' : 'FBD') + '). Quedará DETENIDO: no se ejecuta nada hasta que usted pulse RUN en el simulador. No afecta a ningún PLC físico.', true, function () {
         var env = PM.sectionToEnvelope(ws.section, shellP.irToDrawflow); if (!env) { say('No se pudo preparar el programa para el simulador.', true); return; }
-        var ok = shellP.loadProgram(env); say(ok ? 'Programa cargado en el simulador y DETENIDO. Para ejecutarlo use RUN en el simulador (Procesos → «Ejecutar PLC simulado» o el panel).' : 'El simulador no aceptó el programa (¿otra ventana controla el simulador?).', !ok); mgr.refreshProgram().then(paint);
+        var ok = shellP.loadProgram(env); say(ok ? 'Programa cargado en el simulador y DETENIDO. Para ejecutarlo pulse RUN (botón «RUN» de la consola de E/S del simulador).' : 'El simulador no aceptó el programa (¿otra ventana controla el simulador?).', !ok); mgr.refreshProgram().then(paint);
+        if (ok && typeof o.onSimLoaded === 'function') { try { o.onSimLoaded(); } catch (e) { /* el aviso es opcional */ } }   // E10: el SCADA pasa a Operación simulada (sin ejecutar RUN)
       });
     }
     function adopt() { ask('El programa del proyecto será REEMPLAZADO por el que tiene ahora el ' + (shellP ? 'PLC simulado' : 'PLC') + ' (solo se lee; no se modifica ningún PLC).', false, function () { var ok = mgr.adoptPlc(mgr.name()); say(ok ? 'Programa incorporado al proyecto. Cambios sin guardar: exporte el proyecto para conservarlos.' : 'No hay programa en el PLC para tomar.', !ok); paint(); }); }

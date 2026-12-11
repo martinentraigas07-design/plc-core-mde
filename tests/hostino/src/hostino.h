@@ -14,8 +14,9 @@ void     clockAdvance(uint64_t ms);
 struct PinState { uint8_t mode = 0xFF; int level = 0; uint16_t adc = 0; uint32_t writes = 0; bool modeSet = false; };
 PinState& pin(int p);
 void      pinsReset();
-struct LedcCh { bool setup=false; uint32_t freq=0; uint8_t bits=0; uint32_t duty=0; int attachedPin=-1; };
+struct LedcCh { bool setup=false; uint32_t freq=0; uint8_t bits=0; uint32_t duty=0; int attachedPin=-1; uint64_t writes=0; };
 LedcCh& ledc(int ch);
+int pinLevelSafe(int p); uint32_t pinWritesSafe(int p); uint32_t ledcDutySafe(int ch); uint64_t ledcWritesSafe(int ch);   // lecturas serializadas (hilos reales)
 // ---- FreeRTOS ----
 struct TaskRec { void (*fn)(void*); std::string name; uint32_t stack; void* arg; uint32_t prio; int core; };
 extern std::vector<TaskRec> tasks;
@@ -31,6 +32,8 @@ void   netSetTxLimit(long bytes);                                    // -1 = sin
 HttpResp netLast();                                                  // respuesta del último cliente atendido
 HttpResp parseResponse(const std::string& raw);
 extern bool wifiApUp; extern int wifiMode;
+extern std::string staNetSsid, staNetPass, staTgtSsid, staTgtPass; extern bool staNetUp, staBegun; extern int staBeginCalls;
+void staSetNetwork(const std::string& ssid, const std::string& pass, bool up);   // E10-S2: red STA «visible» (up=false ⇒ fuera de alcance)
 // ---- SPIFFS (VFS real sobre directorio de host) ----
 struct FsFaults {
     long failOpenN=0;        // falla el open número N (1=siguiente) con ENOENT/EIO; 0=nunca

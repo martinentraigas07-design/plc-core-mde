@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PLC-CORE-MDE</title>
 <script src="js/ui/theme.js"></script>
+<script src="js/ui/version.js"></script>
+<script src="js/api/plc_auth.js"></script>
 <link rel="stylesheet" href="style.css">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;800&display=swap');
@@ -257,6 +259,11 @@
       <div class="btn-label">Ladder</div>
       <div class="btn-desc">Editor escalera LD</div>
     </a>
+    <a href="hmi.html" id="menu-hmi" class="menu-btn" style="border-top-color:var(--green);" title="Pantalla de operación (kiosco): muestra el SCADA guardado en el PLC, sin herramientas de diseño">
+      <div class="btn-icon" style="color:var(--green);">▣</div>
+      <div class="btn-label">HMI — Operación</div>
+      <div class="btn-desc">Operar el proceso</div>
+    </a>
     <a href="manual.html" class="menu-btn" style="border-top-color:var(--accent2);">
       <div class="btn-icon" style="color:var(--accent2);">◉</div>
       <div class="btn-label">Manual</div>
@@ -283,6 +290,8 @@
     <span id="plc-nodes">--- NODOS</span>
     <span>·</span>
     <span>WiFi: <span id="wifi-state" style="font-weight:bold;">---</span></span>
+    <span>·</span>
+    <span>Versión <span data-plc-version>6.10.0-rc.2 — E10</span></span>
   </div>
 </div>
 

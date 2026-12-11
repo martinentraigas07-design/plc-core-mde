@@ -10,4 +10,4 @@ Para probarlos directamente en el navegador (sin Internet): abrí el editor corr
 Comportamiento esperado (lo verifica `tests/t_e7_portable.js` en el firmware real compilado en el host y en el simulador): con X0=1 la bomba enciende y **se mantiene** al soltar X0; con X1=1 se apaga.
 
 Importar **no** guarda en el PLC: después hay que pulsar «Guardar en PLC» y confirmar. Se regeneran con `node tools/make_examples.js` (hechos con los editores reales, no a mano).
-- `integrales/` — cinco proyectos completos (PLC + HMI + alarmas + tendencias + diagnóstico + modelo físico), ver `integrales/README.md`.
+- `integrales/` — seis proyectos completos (PLC + HMI + alarmas + tendencias + diagnóstico + modelo físico), ver `integrales/README.md`.

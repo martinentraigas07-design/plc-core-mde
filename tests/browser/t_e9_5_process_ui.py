@@ -16,7 +16,7 @@ with sync_playwright() as p:
     fr = [f for f in pg.frames if f.url.split('?')[0].endswith('/procesos.html')][0]; fr.wait_for_selector('#pr-ex', timeout=8000); fr.evaluate("document.getElementById('pr-adv').open = true")   # E9.6: el JSON pasó a «modo avanzado» (desplegable)
     def top(js): return pg.evaluate(js)
     C('P1 la página Procesos carga dentro del simulador, con el aviso «PROCESO SIMULADO» y los controles', 'PROCESO SIMULADO' in fr.inner_text('#pr-warn') and all(fr.query_selector(s) for s in ('#pr-start', '#pr-pause', '#pr-resume', '#pr-step', '#pr-restart', '#pr-reset', '#pr-spd', '#pr-json')))
-    C('P1b hay cinco ejemplos en el selector', fr.evaluate("document.querySelectorAll('#pr-ex option').length") == 5, fr.evaluate("[...document.querySelectorAll('#pr-ex option')].map(o=>o.value)"))
+    C('P1b hay seis ejemplos en el selector (5 originales + motor PWM)', fr.evaluate("document.querySelectorAll('#pr-ex option').length") == 6, fr.evaluate("[...document.querySelectorAll('#pr-ex option')].map(o=>o.value)"))
     # PLC: se carga el programa FBD del ejemplo en el ÚNICO runtime (como lo haría el editor al guardar) y se pone en RUN
     top("parseProgram(%s); simStart(); ScadaSim.CFG.COMMANDS_ENABLED = true; 0" % json.dumps(json.dumps(prog('porton'))))
     fr.select_option('#pr-ex', 'porton'); fr.click('#pr-ld'); fr.click('#pr-load'); fr.wait_for_function("document.getElementById('pr-info').textContent.includes('Portón corredizo')", timeout=5000)
@@ -29,7 +29,7 @@ with sync_playwright() as p:
     C('P3 iniciado, sin ninguna orden: las SALIDAS del PLC siguen apagadas (el motor no las escribe) y la hoja no se mueve', json.loads(out0) == [False, False, False, False] and top("__simProcessEngine.truth().pos") == 0, out0)
     # ownership visual: el panel manual de la página principal marca X1/X2 como del modelo
     pg.click('button[data-page="index.html"]'); pg.wait_for_timeout(1200)
-    ff = [f for f in pg.frames if f.url.split('?')[0].endswith('/index.html')][0]
+    ff = pg   # E10: la consola de E/S única vive en el contenedor (no en el marco de la página)
     own_dom = ff.evaluate("[...document.querySelectorAll('[data-origin]')].map(e=>e.getAttribute('data-origin')+':'+(e.id||e.className)).join('|')+' // '+[...document.querySelectorAll('.sim-input-btn')].map(e=>e.title).join('|')")
     C('P4 el panel del simulador marca visualmente el ORIGEN «modelo» en las entradas gobernadas (X1, X2) y «manual» en las libres', 'modelo' in own_dom.lower() and 'Controlada por el modelo' in own_dom, own_dom[:300])
     pg.screenshot(path=os.path.join(CAP, 'procesos_panel_origen.png'))

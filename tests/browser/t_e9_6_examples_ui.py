@@ -13,8 +13,9 @@ SC = {'tanque': ([], 'fuga', 'Bomba en marcha sin que suba el nivel', False),
       'porton': ([0], 'atasco', 'no llega al final de carrera de abierto', False),  # la falla se inyecta ANTES de ordenar abrir (si no, la hoja ya llegó al final)
       'cinta': ([0], 'sobrecarga', 'Térmico disparado con orden de marcha', False),
       'semaforo': ([0], 'pico', None, True),
-      'maquina': ([0], 'resistenciaDebil', 'Calefactor encendido sin que suba la temperatura', False)}
-FAULT_IDS = ['fuga', 'altoTrabado', 'adcTrabado', 'atasco', 'fcaTrabado', 'fccTrabado', 'sobrecarga', 'patina', 'velTrabada', 'pico', 'detSordo', 'sondaTrabada', 'resistenciaDebil', 'sondaDesvio']
+      'maquina': ([0], 'resistenciaDebil', 'Calefactor encendido sin que suba la temperatura', False),
+      'motor': ([0], 'tacoTrabado', 'Puente habilitado con PWM pero el motor no gira', False)}   # RC2: la consigna VS0 = 60 % se fija desde la consola (ver scenario)
+FAULT_IDS = ['fuga', 'altoTrabado', 'adcTrabado', 'atasco', 'fcaTrabado', 'fccTrabado', 'sobrecarga', 'patina', 'velTrabada', 'pico', 'detSordo', 'sondaTrabada', 'resistenciaDebil', 'sondaDesvio', 'topeMecanico', 'tacoTrabado']
 RESULT = {}
 
 def session(theme):
@@ -50,7 +51,8 @@ def scenario(pg, theme, n, full):
     pg.evaluate("ScadaSim.CFG.COMMANDS_ENABLED = true; __PLC_SHELL.plcRun(); __simProcessEngine.start()")
     pre = (n == 'porton')
     if pre: pg.evaluate("__simProcessEngine.setFault('%s', true)" % fault)
-    if cmds: pg.evaluate("(function(){var a=ScadaSim.arm('0000',Math.floor(performance.now())); window.__tok=a.tok; %s window.__lease=setInterval(function(){ScadaSim.renew(window.__tok,Math.floor(performance.now()))},3000);})(); 0" % ''.join("ScadaSim.set(a.tok,1,%d,1,0,Math.floor(performance.now()));" % c for c in cmds))
+    if n == 'motor': pg.evaluate("(function(){ var a = ScadaSim.arm('0000', Math.floor(performance.now())); window.__tk = a.tok; ScadaSim.setV(a.tok, 1, 0, 2457, Math.floor(performance.now())); window.__lease = setInterval(function(){ ScadaSim.renew(window.__tk, Math.floor(performance.now())); }, 3000); })(); 0")   # consigna VS0 = 60 % (entrada analógica virtual)
+    if cmds: pg.evaluate("(function(){ %s })(); 0" % ''.join("ScadaSim.simCmd(%d,1,0,Math.floor(performance.now()));" % c for c in cmds))   # E10: comando virtual enclavado desde la consola (mismo mecanismo que usa la consola del simulador, sin token)
     pg.evaluate("__PLC_SHELL.clock.setSpeed(10)"); pg.wait_for_timeout(5000)
     pr = probe(pg)
     if full and not pre: C('E2[%s] operación normal a 10×: sin diagnósticos y sin errores numéricos (las alarmas de estado del proceso, como «Portón abierto», pueden ser legítimas)' % n, not pr['diag'] and (wantal is False or pr['al'] == 0) and pg.evaluate("__simProcessEngine.status().numericErrors") == 0, pr['diag'][:2])
@@ -86,7 +88,7 @@ def scenario(pg, theme, n, full):
 p, b, pg = session('light')
 pg.goto(base + 'simulador.html?p=scada.html'); pg.wait_for_function("window.__PLC_SHELL && !document.getElementById('frame').hidden", timeout=15000); pg.wait_for_timeout(1500)
 f = fr(pg); f.wait_for_function("window.__hmi && window.__sup", timeout=15000); f.click('#tab-proj'); f.wait_for_function("window.__projUi", timeout=8000); pg.wait_for_timeout(400)
-C('F1 la galería muestra los cinco ejemplos con descripción y botón', len(f.query_selector_all('#pj-gal .pj-card')) == 5 and all(f.query_selector('#pj-ex-' + n) for n in SC))
+C('F1 la galería muestra los seis ejemplos con descripción y botón', len(f.query_selector_all('#pj-gal .pj-card')) == 6 and all(f.query_selector('#pj-ex-' + n) for n in SC))
 pg.screenshot(path=os.path.join(CAP, 'galeria_claro.png'))
 for n in SC: scenario(pg, 'claro', n, True)
 b.close(); p.stop()
@@ -94,17 +96,17 @@ b.close(); p.stop()
 p, b, pg = session('light')
 pg.goto(base + 'simulador.html'); pg.wait_for_function("window.__PLC_SHELL && !document.getElementById('frame').hidden", timeout=15000); pg.wait_for_timeout(2000)
 def frame_of(name): return [x for x in pg.frames if x.url.split('?')[0].split('#')[0].endswith('/' + name)][0]
-ix = frame_of('index.html'); ix.wait_for_selector('#fu-steps', timeout=8000)
-fu = ix.evaluate("JSON.stringify({steps: document.querySelectorAll('#fu-steps li').length, btns: document.querySelectorAll('#fu-steps li button').length, ex: [...document.querySelectorAll('[id^=fu-ex-]')].map(x=>x.id)})")
-C('F3 la guía de primer uso lista 9 pasos (cada uno con su botón) y los 5 ejemplos', json.loads(fu)['steps'] == 9 and json.loads(fu)['btns'] == 9 and len(json.loads(fu)['ex']) == 5, fu)
+ix = frame_of('index.html'); ix.wait_for_selector('#fu-guide', timeout=8000)
+fu = ix.evaluate("JSON.stringify({det: document.querySelectorAll('#fu-guide details').length, man: !!document.getElementById('fu-manual'), gal: !!document.getElementById('fu-gallery'), h: Math.round(document.getElementById('fu-guide').getBoundingClientRect().height)})")
+C('F3 (E10) Inicio ya no tiene el desplegable de primeros pasos: queda un acceso directo de una línea al Manual y a la galería', json.loads(fu)['det'] == 0 and json.loads(fu)['man'] and json.loads(fu)['gal'] and json.loads(fu)['h'] < 80, fu)
 pg.screenshot(path=os.path.join(CAP, 'primer_uso_claro.png'))
+ix.click('#fu-manual'); pg.wait_for_timeout(1500); mf = frame_of('manual.html')
+C('F3b (E10) «Primeros pasos» lleva a la sección del Manual, con los pasos abrir, cargar, RUN, consola y SCADA', mf.evaluate("!!document.getElementById('primeros-pasos') && /RUN/.test(document.getElementById('primeros-pasos').parentNode.innerText) && /Consola E\\/S/.test(document.body.innerText) && /Operación simulada/.test(document.body.innerText)"), '')
 for n in SC:
-    frame_of('index.html') if False else None
-    pg.evaluate("__PLC_SHELL.go('index.html')"); pg.wait_for_timeout(1200); ix = frame_of('index.html'); ix.wait_for_selector('#fu-ex-' + n, timeout=6000)
-    ix.click('#fu-ex-' + n); pg.wait_for_timeout(1800); f = frame_of('scada.html'); ok = True
+    pg.evaluate("__PLC_SHELL.go('scada.html', 'proj=%s')" % n); pg.wait_for_timeout(1800); f = frame_of('scada.html'); ok = True
     try: f.wait_for_selector('#pj-secs', timeout=6000)
     except Exception: ok = False
-    C('F2[%s] el botón de la guía abre el ejemplo en SCADA → Proyecto con vista previa (todavía nada aplicado)' % n, ok and not f.evaluate("window.__hmi.project().tags.some(t=>t.name==='__x')"), '')
+    C('F2[%s] la galería abre el ejemplo en SCADA → Proyecto con vista previa (todavía nada aplicado)' % n, ok and not f.evaluate("window.__hmi.project().tags.some(t=>t.name==='__x')"), '')
 b.close(); p.stop()
 # ---------- pasada oscura: misma operación (capturas y que nada cambie por el tema)
 p, b, pg = session('dark')
@@ -115,4 +117,4 @@ for n in SC: scenario(pg, 'oscuro', n, False)
 C('G1 modo oscuro: los cinco ejemplos abren, corren y detectan su falla sin errores de consola (capturas reales en docs)', pg.evaluate("document.documentElement.getAttribute('data-theme')") == 'dark')
 b.close(); p.stop()
 json.dump(RESULT, open(os.path.join(CAP, 'ejemplos_velocidades.json'), 'w'))
-t.done()
+sys.exit(t.done())

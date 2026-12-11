@@ -96,4 +96,4 @@ with sync_playwright() as p:
     C('G27 ninguna petición a hosts externos ni escrituras (solo recursos locales; la hoja de estilos heredada con Google Fonts puede fallar sin red)', all(('127.0.0.1' in r[1] or 'localhost' in r[1] or 'fonts.g' in r[1]) for r in reqs), [r for r in reqs if not ('127.0.0.1' in r[1] or 'localhost' in r[1] or 'fonts.g' in r[1])][:3])
     C('G28 ningún POST/PUT al abrir/exportar (los POST del simulador son internos, sin red)', not [r for r in reqs if r[0] in ('POST', 'PUT', 'DELETE')], [r for r in reqs if r[0] in ('POST', 'PUT', 'DELETE')][:3])
     b.close()
-t.done()
+sys.exit(t.done())

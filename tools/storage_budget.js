@@ -17,7 +17,7 @@ function compute(opts) {
     configuracion: 16 * KiB,                                           // WiFi, SCADA, preferencias (varios archivos pequeños)
     programas_plc: 2 * 80 * KiB,                                       // programa actual + .tmp transaccional (80 KiB: límite del firmware)
     proyectos_hmi: 3 * 192 * KiB,                                      // actual + versión anterior + .tmp (192 KiB c/u: propuesta E9.5)
-    graficos_propios: 256 * KiB,                                       // símbolos/imágenes del usuario (recursos gráficos personalizados)
+    graficos_propios: 192 * KiB,                                       // símbolos/imágenes del usuario (recursos gráficos personalizados). E10-S2: 256→192 KiB; el firmware NO tiene endpoint de carga de gráficos (se verificó) y las páginas nuevas (/hmi, /config, WiFi) ocupan ~100 KiB más de interfaz
     temporales: 128 * KiB,                                             // transferencias progresivas, historiales cortos, exportaciones
   };
   const reserved = Object.values(reserves).reduce((a, b) => a + b, 0);

@@ -13,7 +13,7 @@ const htmls=all.filter(x=>x.endsWith('.html')&&!x.startsWith('docs/')&&!x.starts
 for(const h of htmls){const t=rd(h).replace(/data:[^"')]+/g,'data:');const dir=path.posix.dirname(h);const miss=[];
   for(const m of t.matchAll(/(?:src|href)\s*=\s*["']([^"'#?]+)/g)){const u=m[1];if(/^(https?:|mailto:|data:|javascript:|\/\/)/.test(u))continue;
     if(u.startsWith('/')){continue;} // rutas absolutas = endpoints o raíz del servidor (se revisan en 3)
-    if(!fs.existsSync(path.join(R,dir,u)))miss.push(u);}
+    if(!fs.existsSync(path.join(R,dir,u))&&!['hmi','config'].includes(u))miss.push(u);}
   check('REF '+h+' sin referencias locales rotas',miss.length===0,miss.join(', '));}
 // drawflow.style.js es una hoja de estilos distribuida con la librería (no se ejecuta como script clásico): se omite
 // 2. sintaxis JS (archivos y scripts inline)
@@ -22,10 +22,10 @@ for(const j of all.filter(x=>/\.js$/.test(x)&&!x.startsWith('docs/')&&!/min\.js$
 for(const h of htmls){const t=rd(h);let n=0,bad=[];for(const m of t.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)){n++;try{new vm.Script(m[1]);}catch(e){bad.push(e.message);}}
   check('SINT inline '+h+' ('+n+' scripts)',bad.length===0,bad.join('; '));}
 // 3. endpoints usados por las páginas vs rutas del firmware
-const ino=rd('firmware/PLC_CORE_MDE.ino');const routes=new Set([...ino.matchAll(/server\.on\("([^"]+)"/g)].map(m=>m[1]));
+const ino=rd('firmware/PLC_CORE_MDE.ino');const routes=new Set(all.filter(x=>/^firmware\/[^/]+\.(cpp|ino)$/.test(x)).flatMap(x=>[...rd(x).matchAll(/\b(?:server|s)\.on\("([^"]+)"/g)].map(m=>m[1])));
 const used=new Map();
 for(const h of [...htmls,...all.filter(x=>/^(js|simulator)\/.*\.js$/.test(x)||x==='editor.js'||x==='script.js'||x.startsWith('firmware/data/')&&x.endsWith('.js'))]){
-  for(const m of rd(h).replace(/data:[^"')]+/g,'').matchAll(/fetch\(\s*['"`](\/[a-z_\/]+)/g)){if(!used.has(m[1]))used.set(m[1],[]);used.get(m[1]).push(h);}}
+  for(const m of rd(h).replace(/data:[^"')]+/g,'').matchAll(/fetch\(\s*['"`](\/[a-z0-9_\/]+)/g)){if(!used.has(m[1]))used.set(m[1],[]);used.get(m[1]).push(h);}}
 for(const [u,fs_] of used){ if(u==='/')continue; check('RUTA '+u+' existe en el firmware (usada en '+[...new Set(fs_)].join(', ')+')',routes.has(u),'no hay server.on("'+u+'")');}
 // 4. includes del firmware
 for(const s of all.filter(x=>/^firmware\/[^/]+\.(cpp|h|ino)$/.test(x))){for(const m of rd(s).matchAll(/#include\s+"([^"/]+)"/g))

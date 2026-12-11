@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PLC-CORE-MDE — SCADA y editor HMI (E9.2)</title>
 <script src="js/ui/theme.js"></script>
+<script src="js/api/plc_auth.js"></script>
 <link rel="stylesheet" href="style.css">
 <!-- ══ SIMULADOR PLC-CORE-MDE ══ -->
 <script src="simulator/sim_single.js"></script>
@@ -148,19 +149,37 @@ main#pg-diag { padding:16px; max-width:980px; margin:0 auto; width:100%; box-siz
   }
   function pill(el, cls, txt) { el.className = 'pill ' + cls; el.textContent = txt; }
   var cmdEnabled = false;
-  function paintSession() { var s = cmdr.hasSession(); pill($('sess'), s ? 'p-ok' : 'p-off', s ? 'ARMADO' : 'SIN CONCESIÓN'); $('disarm').disabled = !s; $('arm').disabled = s || !cmdEnabled; }
+  function paintSession() {
+    var s = cmdr.hasSession();
+    if (simAuto()) { var sn = link.snapshot(), run = !!(sn && sn.run); pill($('sess'), s ? 'p-ok' : 'p-off', s ? 'OPERACIÓN SIMULADA · ACTIVA' : (cmdr.getMode() !== 'operate' ? 'OPERACIÓN SIMULADA' : run ? 'ARMANDO…' : 'PLC EN STOP · pulse RUN')); return; }
+    pill($('sess'), s ? 'p-ok' : 'p-off', s ? 'ARMADO' : 'SIN CONCESIÓN'); $('disarm').disabled = !s; $('arm').disabled = s || !cmdEnabled;
+  }
+  /* E10: SOLO en el simulador (contenedor con ScadaSim.CFG.AUTO_ARM): la concesión de comandos se arma sola al estar en Operación con el PLC en RUN.
+     Sin PIN ni casilla de habilitación. En el PLC físico esta función no hace nada (no hay ScadaSim) y se conserva el flujo con PIN. */
+  var autoBusy = false;
+  function autoArm() {
+    if (!simAuto() || cmdr.getMode() !== 'operate' || cmdr.hasSession() || autoBusy) return;
+    var sn = link.snapshot(); if (!sn || !sn.run) return;
+    autoBusy = true;
+    cmdr.arm('').then(function (r) { autoBusy = false; if (r.ok) log('operación simulada: concesión armada automáticamente (solo simulador)'); paintSession(); }, function () { autoBusy = false; });
+  }
+  setInterval(autoArm, 400);
 
   // TAGs automáticos a partir de /api/v1/info (el editor de TAGs llega en E9.1b/E9.2)
   var rowRefs = {};
   function buildTags(info) {
     registry.setInfo(info);
-    for (var i = 0; i < info.io.in; i++) registry.add({ name: 'DI' + i, ref: 'DI:' + i, type: 'BOOL' });
-    for (i = 0; i < info.io.out; i++) registry.add({ name: 'DO' + i, ref: 'DO:' + i, type: 'BOOL' });
-    for (i = 0; i < info.io.ai; i++) registry.add({ name: 'AI' + i, ref: 'AI:' + i, type: 'REAL', raw: { min: 0, max: 4095 }, eng: { min: 0, max: 100 }, unit: '%', dec: 1 });
+    for (var i = 0; i < info.io.in; i++) registry.add({ name: 'DI' + i, ref: 'DI:' + i, type: 'BOOL', desc: 'Entrada digital X' + (i + 1) });
+    for (i = 0; i < info.io.out; i++) registry.add({ name: 'DO' + i, ref: 'DO:' + i, type: 'BOOL', desc: 'Salida Y' + (i + 1) + ' EFECTIVA (pin energizado; 0 en STOP)' });
+    for (i = 0; i < info.io.ai; i++) registry.add({ name: 'AI' + i, ref: 'AI:' + i, type: 'REAL', desc: 'Entrada analógica ' + (i + 1), raw: { min: 0, max: 4095 }, eng: { min: 0, max: 100 }, unit: '%', dec: 1 });
     for (i = 0; i < info.io.vc; i++) registry.add({ name: 'V' + i, ref: 'VC:' + i, type: 'BOOL', perm: 'RW', cmd: { mode: 'latched' } });
     var vsl = info.vs_lim || [];
     for (i = 0; i < (info.io.vs || 0); i++) registry.add({ name: 'VS' + i, ref: 'VS:' + i, type: 'INT', perm: 'RW', desc: 'Setpoint retenido',
       limits: vsl[i] ? { lo: vsl[i][0], hi: vsl[i][1] } : undefined });
+    /* E10: salida efectiva por canal (duty PWM o 0/4095 digital) en % — va DESPUÉS de VS para no alterar los ids T0001… ya existentes */
+    for (i = 0; i < (info.io.pw || 0); i++) registry.add({ name: 'PW' + i, ref: 'PW:' + i, type: 'REAL', raw: { min: 0, max: 4095 }, eng: { min: 0, max: 100 }, unit: '%', dec: 1, desc: 'Salida efectiva del canal Y' + (i + 1) + ' (duty PWM o 0/100 % digital)' });
+    /* E10-S2: estado LÓGICO calculado por el programa (out[]); puede estar activo con el PLC en STOP — para diagnóstico/monitorización, no para representar actuadores */
+    for (i = 0; i < info.io.out; i++) registry.add({ name: 'DL' + i, ref: 'DL:' + i, type: 'BOOL', desc: 'Salida Y' + (i + 1) + ' LÓGICA calculada por el programa (no es el estado del pin)' });
     var tb = $('tags'); tb.textContent = '';
     registry.list().forEach(function (t) {
       var tr = document.createElement('tr'), c = [];
@@ -204,7 +223,7 @@ main#pg-diag { padding:16px; max-width:980px; margin:0 auto; width:100%; box-siz
     paintSession();
   }
 
-  $('mode').onchange = function () { cmdr.setMode(this.value); log('modo: ' + this.value); };
+  $('mode').onchange = function () { cmdr.setMode(this.value); log('modo: ' + this.value); try { if (simAuto()) sessionStorage.setItem('plc-core-mde.scada.mode', this.value); } catch (e) { /* sin almacenamiento */ } };
   $('arm').onclick = function () { cmdr.arm($('pin').value).then(function (r) { log(r.ok ? 'concesión armada' : 'no se pudo armar: ' + r.reason); paintSession(); }); $('pin').value = ''; };
   $('disarm').onclick = function () { cmdr.disarm().then(paintSession); };
   window.addEventListener('beforeunload', function () { try { cmdr.releaseAll(); } catch (e) { /* la concesión vence sola */ } });
@@ -212,28 +231,35 @@ main#pg-diag { padding:16px; max-width:980px; margin:0 auto; width:100%; box-siz
   link.onUpdate(paint); setInterval(paint, 500);
   // Operación remota: deshabilitada por defecto. En el simulador se habilita aquí; en el ESP32 solo recompilando con otro PIN.
   function simScada() { try { if (typeof SimSingle !== 'undefined' && SimSingle.embedded) return SimSingle.shell.ScadaSim || null; return (typeof ScadaSim !== 'undefined') ? ScadaSim : null; } catch (e) { return null; } }
+  function simAuto() { var ss = simScada(); return !!(ss && ss.CFG && ss.CFG.AUTO_ARM); }
   function paintEnable(info) {
+    var auto = simAuto();
+    ['pin', 'arm', 'disarm'].forEach(function (i) { var e = $(i); if (e) (e.parentNode && e.parentNode.tagName === 'LABEL' ? e.parentNode : e).hidden = auto; });   // E10: sin PIN en el simulador
     var off = !info.cmd_enabled; cmdEnabled = !off; $('endis').hidden = !off; paintSession();
     $('mode').querySelectorAll('option').forEach(function (o) { if (o.value === 'operate') o.disabled = off; });
     if (off && $('mode').value === 'operate') { $('mode').value = 'preview'; cmdr.setMode('preview'); }
-    var ss = simScada(); $('enrow').hidden = !(info.fw === 'simulator' && ss); $('enbox').checked = !off;
+    var ss = simScada(); $('enrow').hidden = !(info.fw === 'simulator' && ss) || auto; $('enbox').checked = !off;
   }
   $('enbox').onchange = function () { var ss = simScada(); if (!ss) return; ss.CFG.COMMANDS_ENABLED = this.checked; if (!this.checked) { cmdr.disarm(); ss.clearAll(); }
     api.info().then(function (i) { paintEnable(i); log('operación remota ' + (i.cmd_enabled ? 'HABILITADA (simulador)' : 'deshabilitada')); }); };
   // pestañas de la página
   function showTab(which) { var h = which === 'hmi', sp = which === 'sup', pj = which === 'proj'; $('pg-hmi').hidden = !h; $('pg-sup').hidden = !sp; $('pg-proj').hidden = !pj; $('pg-diag').hidden = which !== 'diag'; $('tab-hmi').classList.toggle('on', h); $('tab-sup').classList.toggle('on', sp); $('tab-proj').classList.toggle('on', pj); $('tab-diag').classList.toggle('on', which === 'diag'); $('tab-sup').setAttribute('aria-selected', sp); $('tab-proj').setAttribute('aria-selected', pj); if (sp && supUi) supUi.paint(); if (pj && projUi) projUi.refresh(true); $('tab-hmi').setAttribute('aria-selected', h); $('tab-diag').setAttribute('aria-selected', which === 'diag'); if (h && window.__hmi) window.__hmi.fit(); }
   var projUi = null;
-  function mountProj() { if (projUi) return; try { projUi = ScadaProjUi.mount({ root: $('pg-proj'), sup: sup, hmi: function () { return window.__hmi; }, log: log, deferRefresh: true,
+  function mountProj() { if (projUi) return; try { projUi = ScadaProjUi.mount({ root: $('pg-proj'), onSimLoaded: function () { if (simAuto()) { $('mode').value = 'operate'; cmdr.setMode('operate'); try { sessionStorage.setItem('plc-core-mde.scada.mode', 'operate'); } catch (e) { /* */ } log('proyecto cargado: Operación simulada (el PLC sigue en STOP hasta que pulse RUN)'); } }, sup: sup, hmi: function () { return window.__hmi; }, log: log, deferRefresh: true,
       readProgram: function () { return fetch('/load', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); } }); window.__projUi = projUi; if (projUi.markClean) projUi.markClean(); } catch (e) { log('no se pudo iniciar la sección Proyecto: ' + e.message); } }
   $('tab-proj').onclick = function () { mountProj(); if (projUi) projUi.activate(); showTab('proj'); };
   $('tab-hmi').onclick = function () { showTab('hmi'); }; $('tab-diag').onclick = function () { showTab('diag'); }; $('tab-sup').onclick = function () { showTab('sup'); }; $('alb').onclick = function () { showTab('sup'); };
   function mountHmi() {
-    try { window.__hmi = HmiApp.mount({ root: $('hmi'), registry: registry, cmdr: cmdr, link: link, modeSelect: $('mode'), refCtx: function () { try { return { alarms: sup.alarms.toJSON().alarms, series: (sup.hist.config().series || []), rules: (sup.diag.toJSON().rules || []).map(function (x) { return { id: x.id, name: x.name, tags: ScadaTagRef.ruleTags(x) }; }) }; } catch (e) { return {}; } },
+    try { window.__hmi = HmiApp.mount({ root: $('hmi'), operateStatus: simAuto() ? 'Operación simulada · los comandos entran a la lógica del PLC simulado (requiere RUN)' : undefined, operateHint: simAuto() ? 'Operación simulada: los comandos entran a la lógica del PLC simulado (el PLC debe estar en RUN).' : undefined, registry: registry, cmdr: cmdr, link: link, modeSelect: $('mode'), refCtx: function () { try { return { alarms: sup.alarms.toJSON().alarms, series: (sup.hist.config().series || []), rules: (sup.diag.toJSON().rules || []).map(function (x) { return { id: x.id, name: x.name, tags: ScadaTagRef.ruleTags(x) }; }) }; } catch (e) { return {}; } },
       onTagRenamed: function (from, to) { try { var cfg = sup.exportConfig(); (cfg.diag && cfg.diag.rules || []).forEach(function (r) { ScadaTagRef.rewriteRule(r, from, to); }); sup.loadConfig(cfg); } catch (e) { log('no se pudieron actualizar las reglas de diagnóstico: ' + e.message); } },
       getSnap: function () { return link.snapshot(); }, getLinkStatus: function () { return link.status(); }, log: log }); }
     catch (e) { log('no se pudo iniciar el editor HMI: ' + e.message); $('hmi').textContent = 'No se pudo iniciar el editor HMI: ' + e.message; }
   }
-  api.info().then(function (info) { paintEnable(info); buildTags(info); mountHmi(); link.start(); log('PLC detectado (API v' + info.api + ')');
+  api.info().then(function (info) { paintEnable(info); buildTags(info); mountHmi();
+                    if (simAuto()) { /* E10: los ejemplos del simulador se abren en Operación simulada (conserva la elección del usuario en la sesión) */
+                      var m0 = null; try { m0 = sessionStorage.getItem('plc-core-mde.scada.mode'); } catch (e) { m0 = null; }
+                      if (['design', 'preview', 'operate'].indexOf(m0) < 0) m0 = 'operate'; $('mode').value = m0; cmdr.setMode(m0); }
+                    link.start(); log('PLC detectado (API v' + info.api + ')');
                     sup.start().then(function () { if (VC) startVirtualObserver(); else sup.begin(); setTimeout(function () { mountProj(); var hs = (location.hash || '').match(/^#proj(?:=([a-z0-9_]+))?$/); if (hs && projUi) { projUi.activate(); showTab('proj'); if (hs[1] && projUi.openExample) projUi.openExample(hs[1]); } }, 0); supUi = ScadaSupUi.mount({ root: $('pg-sup'), sup: sup, registry: registry, log: log }); window.__sup = sup; window.__supUi = supUi; try { window.__diagUi = ScadaDiagUi.mount({ root: $('diag-root'), sup: sup, registry: registry, log: log }); } catch (e) { log('no se pudo iniciar el diagnóstico: ' + e.message); } setInterval(function () { if (!$('pg-sup').hidden) supUi.paint(); }, 1000); sup.onChange(function () { if (!$('pg-sup').hidden) supUi.paint(); }); log('supervisión iniciada: alarmas e historial de ESTE navegador'); }, function (e) { log('supervisión no disponible: ' + e.message); });
                     window.addEventListener('pagehide', function () { try { sup.stop(); } catch (e) { /* */ } }); },
                   function () { log('no se pudo leer /api/v1/info; se reintenta'); setTimeout(function () { location.reload(); }, 4000); });
