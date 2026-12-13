@@ -1,0 +1,33 @@
+name: Import verified E10 RC3
+on:
+  push:
+    branches: [release-e10-rc3-transfer]
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Download and verify package
+        run: |
+          python -m pip install gdown
+          gdown 1bhmIc8C75WWCyNh4_a5jnSssI_mbXIJ1 -O /tmp/rc3.zip
+          echo 'ad2a4a7b8a7068347de790f415e44172ad60ef8510d34b0728cc13a92313fd51  /tmp/rc3.zip' | sha256sum -c -
+          unzip -q /tmp/rc3.zip -d /tmp/rc3
+          cd /tmp/rc3/PLC-CORE-MDE_E10_RC3_FINAL
+          node tools/build_web.js --check
+          node tools/check_partitions.js
+          node tools/storage_budget.js
+      - name: Prepare candidate commit
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c release-e10-rc3-candidate
+          rsync -a --exclude='.git' --exclude='.github' /tmp/rc3/PLC-CORE-MDE_E10_RC3_FINAL/ ./
+          git add -A
+          git commit -m 'Import verified PLC-CORE-MDE E10 RC3 FINAL'
+          git push origin HEAD:refs/heads/release-e10-rc3-candidate
