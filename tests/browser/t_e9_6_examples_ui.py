@@ -10,11 +10,11 @@ os.makedirs(CAP, exist_ok=True)
 srv, base = serve(); t = T('E9.6-F ejemplos integrales: galería, primer uso y validación (Chromium real)'); C = t.check
 # ejemplo: (bits de comando VC a poner en 1, falla SIMULADA, texto esperado en el diagnóstico (o None), debe haber alarma activa)
 SC = {'tanque': ([], 'fuga', 'Bomba en marcha sin que suba el nivel', False),
-      'porton': ([0], 'atasco', 'no llega al final de carrera de abierto', False),  # la falla se inyecta ANTES de ordenar abrir (si no, la hoja ya llegó al final)
+      'porton': ([0], 'atasco', 'no llega al final de carrera de abierto', False),   # RC3: viaje de 12 s; el diagnóstico espera 15 s  # la falla se inyecta ANTES de ordenar abrir (si no, la hoja ya llegó al final)
       'cinta': ([0], 'sobrecarga', 'Térmico disparado con orden de marcha', False),
       'semaforo': ([0], 'pico', None, True),
       'maquina': ([0], 'resistenciaDebil', 'Calefactor encendido sin que suba la temperatura', False),
-      'motor': ([0], 'tacoTrabado', 'Puente habilitado con PWM pero el motor no gira', False)}   # RC2: la consigna VS0 = 60 % se fija desde la consola (ver scenario)
+      'motor': ([], 'topeMecanico', None, False)}   # RC3: la consigna se fija en AI0 y la marcha con X1 desde la consola (entradas físicas manuales); el diagnóstico del motor está vacío por diseño → se verifica la velocidad de modelo
 FAULT_IDS = ['fuga', 'altoTrabado', 'adcTrabado', 'atasco', 'fcaTrabado', 'fccTrabado', 'sobrecarga', 'patina', 'velTrabada', 'pico', 'detSordo', 'sondaTrabada', 'resistenciaDebil', 'sondaDesvio', 'topeMecanico', 'tacoTrabado']
 RESULT = {}
 
@@ -51,25 +51,32 @@ def scenario(pg, theme, n, full):
     pg.evaluate("ScadaSim.CFG.COMMANDS_ENABLED = true; __PLC_SHELL.plcRun(); __simProcessEngine.start()")
     pre = (n == 'porton')
     if pre: pg.evaluate("__simProcessEngine.setFault('%s', true)" % fault)
-    if n == 'motor': pg.evaluate("(function(){ var a = ScadaSim.arm('0000', Math.floor(performance.now())); window.__tk = a.tok; ScadaSim.setV(a.tok, 1, 0, 2457, Math.floor(performance.now())); window.__lease = setInterval(function(){ ScadaSim.renew(window.__tk, Math.floor(performance.now())); }, 3000); })(); 0")   # consigna VS0 = 60 % (entrada analógica virtual)
+    if n == 'motor':   # RC3: consigna 80 % en AI0 y MARCHA por X1 (pulso), exactamente como lo hace la consola de E/S; el modelo NO toca AI0
+        pg.evaluate("SimState.analog[0] = 3276; SimState.inputs[0] = true"); pg.wait_for_timeout(300); pg.evaluate("SimState.inputs[0] = false")
     if cmds: pg.evaluate("(function(){ %s })(); 0" % ''.join("ScadaSim.simCmd(%d,1,0,Math.floor(performance.now()));" % c for c in cmds))   # E10: comando virtual enclavado desde la consola (mismo mecanismo que usa la consola del simulador, sin token)
     pg.evaluate("__PLC_SHELL.clock.setSpeed(10)"); pg.wait_for_timeout(5000)
     pr = probe(pg)
     if full and not pre: C('E2[%s] operación normal a 10×: sin diagnósticos y sin errores numéricos (las alarmas de estado del proceso, como «Portón abierto», pueden ser legítimas)' % n, not pr['diag'] and (wantal is False or pr['al'] == 0) and pg.evaluate("__simProcessEngine.status().numericErrors") == 0, pr['diag'][:2])
     if not pre: pg.evaluate("__simProcessEngine.setFault('%s', true)" % fault)
-    if txt: pr = wait_for(pg, lambda x: any(txt in d['title'] for d in x['diag']), 50)
+    if n == 'motor': pg.wait_for_timeout(5000); pr = probe(pg)
+    elif txt: pr = wait_for(pg, lambda x: any(txt in d['title'] for d in x['diag']), 50)
     else: pr = wait_for(pg, lambda x: x['al'] > 0, 50)
     fa = pr if txt else probe(pg)   # el térmico de la cinta oscila: se toma la muestra en la que apareció
     pg.screenshot(path=os.path.join(CAP, 'ejemplo_%s_falla_%s.png' % (n, theme)))
     if full:
         okd = (not txt) or any(txt in d['title'] for d in fa['diag'])
+        if n == 'motor':
+            v = pg.evaluate("__simProcessEngine.truth().vel"); C('E3[motor] falla SIMULADA «topeMecanico»: con consigna 80 % la velocidad de modelo no pasa de ≈ 40 % (PWM efectivo sigue en 80 %)', 30 < v < 45 and abs(pg.evaluate("ScadaSim.snapshot().pwm[0]") - 3276) < 5, v); okd = True
+        else: pass
         C('E3[%s] falla SIMULADA «%s»: %s' % (n, fault, ('el diagnóstico detecta «%s»' % txt) if txt else 'se activa una alarma'), okd and ((not wantal) or fa['al'] > 0), fa['diag'][:2] + [fa['al']])
         blob = json.dumps(fa['diag'], ensure_ascii=False)
         C('E4[%s] el diagnóstico NO conoce la falla inyectada: nada de lo publicado nombra ninguna falla ni usa la «verdad del modelo»' % n, not any(('"%s"' % x) in blob or ("'%s'" % x) in blob for x in FAULT_IDS), blob[:200])
         C('E5[%s] la falla está rotulada SIMULADA en la interfaz del modelo' % n, pg.evaluate("__simProcessEngine.faults().every(x=>x.simulated===true)"))
     # recuperación
     pg.evaluate("__simProcessEngine.setFault('%s', false)" % fault)
-    if full and txt:
+    if full and n == 'motor':
+        pg.wait_for_timeout(5000); C('E6[motor] recuperación: sin la falla la velocidad vuelve a ≈ 80 % de la consigna (inercia) y sin error numérico', abs(pg.evaluate("__simProcessEngine.truth().vel") - 80) < 6 and pg.evaluate("__simProcessEngine.status().numericErrors") == 0)
+    elif full and txt:
         rc = wait_for(pg, lambda x: not any(txt in d['title'] for d in x['diag']), 50)
         C('E6[%s] recuperación: al quitar la falla el diagnóstico se normaliza' % n, not any(txt in d['title'] for d in rc['diag']), rc['diag'][:2])
     elif full:
@@ -96,12 +103,11 @@ b.close(); p.stop()
 p, b, pg = session('light')
 pg.goto(base + 'simulador.html'); pg.wait_for_function("window.__PLC_SHELL && !document.getElementById('frame').hidden", timeout=15000); pg.wait_for_timeout(2000)
 def frame_of(name): return [x for x in pg.frames if x.url.split('?')[0].split('#')[0].endswith('/' + name)][0]
-ix = frame_of('index.html'); ix.wait_for_selector('#fu-guide', timeout=8000)
-fu = ix.evaluate("JSON.stringify({det: document.querySelectorAll('#fu-guide details').length, man: !!document.getElementById('fu-manual'), gal: !!document.getElementById('fu-gallery'), h: Math.round(document.getElementById('fu-guide').getBoundingClientRect().height)})")
-C('F3 (E10) Inicio ya no tiene el desplegable de primeros pasos: queda un acceso directo de una línea al Manual y a la galería', json.loads(fu)['det'] == 0 and json.loads(fu)['man'] and json.loads(fu)['gal'] and json.loads(fu)['h'] < 80, fu)
+ix = frame_of('index.html'); ix.wait_for_selector('.menu-grid', timeout=8000)
+C('F3 (RC3-S2) Inicio ya NO contiene el bloque «¿Primera vez?» (eliminado de forma permanente: ni #fu-guide, ni desplegable, ni galería duplicada)', ix.evaluate("!document.getElementById('fu-guide') && !document.getElementById('fu-manual') && !document.getElementById('fu-gallery') && !/¿Primera vez/.test(document.body.innerText)"), '')
 pg.screenshot(path=os.path.join(CAP, 'primer_uso_claro.png'))
-ix.click('#fu-manual'); pg.wait_for_timeout(1500); mf = frame_of('manual.html')
-C('F3b (E10) «Primeros pasos» lleva a la sección del Manual, con los pasos abrir, cargar, RUN, consola y SCADA', mf.evaluate("!!document.getElementById('primeros-pasos') && /RUN/.test(document.getElementById('primeros-pasos').parentNode.innerText) && /Consola E\\/S/.test(document.body.innerText) && /Operación simulada/.test(document.body.innerText)"), '')
+pg.evaluate("__PLC_SHELL.go('manual.html', 'primeros-pasos')"); pg.wait_for_timeout(1800); mf = frame_of('manual.html')
+C('F3b (RC3-S2) «Primeros pasos» sigue accesible dentro del Manual, con los pasos abrir, cargar, RUN, consola y SCADA', mf.evaluate("!!document.getElementById('primeros-pasos') && /RUN/.test(document.getElementById('primeros-pasos').parentNode.innerText) && /Consola E\\/S/.test(document.body.innerText) && /Operación simulada/.test(document.body.innerText)"), '')
 for n in SC:
     pg.evaluate("__PLC_SHELL.go('scada.html', 'proj=%s')" % n); pg.wait_for_timeout(1800); f = frame_of('scada.html'); ok = True
     try: f.wait_for_selector('#pj-secs', timeout=6000)

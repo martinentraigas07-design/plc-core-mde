@@ -1,4 +1,4 @@
-# Avisos de terceros — PLC-CORE-MDE 6.10.0-rc.2 — E10
+# Avisos de terceros — PLC-CORE-MDE 6.10.0-rc.3 — E10 RC3
 
 Este proyecto usa o puede usar componentes de terceros. Cada uno conserva su propia licencia. **Antes de publicar el repositorio, confirmar el texto original de cada licencia** (este archivo es un inventario, no reemplaza esos textos).
 

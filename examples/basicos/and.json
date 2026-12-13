@@ -1,0 +1,82 @@
+{
+ "id": "and",
+ "titulo": "Compuerta AND",
+ "objetivo": "Encender Y1 solo si X1 Y X2 están activas (p. ej. dos guardas cerradas).",
+ "tags": [
+  {
+   "name": "GUARDA_A",
+   "ref": "DI:0",
+   "desc": "X1"
+  },
+  {
+   "name": "GUARDA_B",
+   "ref": "DI:1",
+   "desc": "X2"
+  },
+  {
+   "name": "PERMISO",
+   "ref": "DO:0",
+   "desc": "Y1"
+  }
+ ],
+ "esperado": "Y1 = X1 · X2.",
+ "simulacion": "DI0 y DI1 en la consola: Y1 solo enciende con ambas.",
+ "scada": [
+  "Dos lámparas para GUARDA_A y GUARDA_B y una para PERMISO."
+ ],
+ "fbd": {
+  "nodes": [
+   {
+    "id": 1,
+    "type": "input1",
+    "data": {}
+   },
+   {
+    "id": 2,
+    "type": "input2",
+    "data": {}
+   },
+   {
+    "id": 3,
+    "type": "and",
+    "data": {}
+   },
+   {
+    "id": 4,
+    "type": "output1",
+    "data": {}
+   }
+  ],
+  "links": [
+   {
+    "from": 1,
+    "to": 3,
+    "port": 1
+   },
+   {
+    "from": 2,
+    "to": 3,
+    "port": 2
+   },
+   {
+    "from": 3,
+    "to": 4,
+    "port": 1
+   }
+  ]
+ },
+ "ladder": [
+  "1: -| X0 |--| X1 |--( Y0 )"
+ ],
+ "ladder_motivo": null,
+ "verificacion": {
+  "fbd_compila": true,
+  "ladder": [
+   "1: -| X0 |--| X1 |--( Y0 )"
+  ],
+  "ladder_verificado": true,
+  "ir_check": true,
+  "tabla": true,
+  "motivo": null
+ }
+}

@@ -73,9 +73,10 @@ window.SimProcessExamples = {
   "kind": "plc-core-mde.sim.model",
   "version": 1,
   "name": "Portón corredizo",
-  "description": "La hoja se mueve entre 0 % (cerrado) y 100 % (abierto). Y1 abre, Y2 cierra. Finales de carrera: X1 abierto, X2 cerrado.",
+  "description": "La hoja se mueve entre 0 % (cerrado) y 100 % (abierto) en tViaje segundos de simulación (parámetro DIDÁCTICO, no una característica de un portón real). Y1 abre, Y2 cierra. Los finales de carrera X1 (abierto) y X2 (cerrado) los genera el modelo al llegar a los extremos. La posición es una variable del modelo (MV:0, solo simulador).",
   "params": {
-   "vel": 20
+   "tViaje": 12,
+   "libre": 1
   },
   "inputs": {
    "abrir": "Y1",
@@ -94,7 +95,7 @@ window.SimProcessExamples = {
    {
     "type": "integrator",
     "state": "pos",
-    "rate": "(abrir - cerrar) * vel"
+    "rate": "(abrir - cerrar) * libre * 100 / tViaje"
    }
   ],
   "sensors": [
@@ -109,12 +110,19 @@ window.SimProcessExamples = {
     "expr": "pos <= 0"
    }
   ],
+  "publish": [
+   {
+    "state": "pos",
+    "label": "Posición simulada de la hoja",
+    "unit": "%"
+   }
+  ],
   "faults": [
    {
     "id": "atasco",
     "label": "Portón atascado: el motor gira pero la hoja no se mueve",
     "kind": "param",
-    "param": "vel",
+    "param": "libre",
     "value": 0
    },
    {
@@ -345,9 +353,11 @@ window.SimProcessExamples = {
   "kind": "plc-core-mde.sim.model",
   "version": 1,
   "name": "Motor con velocidad proporcional (PWM)",
-  "description": "Modelo DIDÁCTICO de un motor de CC con etapa de potencia externa: PWM1 (Y1) fija la velocidad y Y2 habilita el puente. AI0 = velocidad medida (tacómetro, 0…100 % → 0…4095). El PLC NO maneja el motor directamente.",
+  "description": "Modelo DIDÁCTICO de un motor de CC con etapa de potencia externa: PWM1 (Y1) fija la velocidad objetivo y Y2 habilita el puente. La velocidad es una VARIABLE DE MODELO (MV:0, solo simulador): el modelo NO escribe ninguna entrada, AI0 queda como consigna MANUAL (potenciómetro). Aceleración y desaceleración de primer orden (tauUp/tauDown, en segundos de simulación).",
   "params": {
-   "vmax": 100
+   "vmax": 100,
+   "tauUp": 2.5,
+   "tauDown": 4
   },
   "inputs": {
    "pwm": "PWM1",
@@ -367,14 +377,15 @@ window.SimProcessExamples = {
     "type": "lag",
     "state": "vel",
     "target": "hab * pwm * vmax",
-    "tau": 1.5
+    "tau": "(hab * pwm * vmax > vel) ? tauUp : tauDown"
    }
   ],
-  "sensors": [
+  "sensors": [],
+  "publish": [
    {
-    "id": "velAdc",
-    "to": "AI0",
-    "expr": "vel * 40.95"
+    "state": "vel",
+    "label": "Velocidad simulada del motor",
+    "unit": "%"
    }
   ],
   "faults": [
@@ -384,13 +395,6 @@ window.SimProcessExamples = {
     "kind": "param",
     "param": "vmax",
     "value": 50
-   },
-   {
-    "id": "tacoTrabado",
-    "label": "Tacómetro trabado en 0 (el PLC no ve girar el motor)",
-    "kind": "stuck",
-    "target": "velAdc",
-    "value": 0
    }
   ]
  }

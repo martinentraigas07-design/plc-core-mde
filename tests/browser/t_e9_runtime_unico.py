@@ -100,7 +100,7 @@ with sync_playwright() as pw:
     check('6.4 scanCount siguió creciendo (no se reinició)', s2 > s1 + 100, [s1, s2])
     check('6.5 el contenedor no se recargó (marcador y SimState idénticos)', P.evaluate('window.__marker') == 'vivo' and P.evaluate('SimState.__sid === window.__sid'))
     check('6.6 SCADA lee el mismo runtime: DI0 ON, enlace OK, calidad GOOD', sd.evaluate("document.getElementById('lk').textContent") == 'ENLACE OK' and sd.evaluate("[...document.querySelectorAll('#tags tr')].find(r=>r.cells[0].textContent==='DI0').textContent").find('ON') >= 0 and 'GOOD' in sd.evaluate("[...document.querySelectorAll('#tags tr')].find(r=>r.cells[0].textContent==='DI0').cells[3].textContent"))
-    check('6.7 tabla de TAGs completa (2 DI + 4 DO + 1 AI + 16 VC + 8 VS + 4 PW + 4 DL = 39)', sd.evaluate("document.querySelectorAll('#tags tr').length") == 39)
+    check('6.7 tabla de TAGs completa (2 DI + 4 DO + 1 AI + 16 VC + 8 VS + 4 PW + 4 DL + 4 PD + 8 MV (RC3; MV solo si el PLC informa mv_slots, como el simulador) = 51)', sd.evaluate("document.querySelectorAll('#tags tr').length") == 51)
     # temas
     P.evaluate("PlcTheme.set('dark')"); wait(P, 400); shot(P, 'scada_oscuro'); dk = sd.evaluate("getComputedStyle(document.body).backgroundColor")
     P.evaluate("PlcTheme.set('light')"); wait(P, 400); shot(P, 'scada_claro'); lt = sd.evaluate("getComputedStyle(document.body).backgroundColor")

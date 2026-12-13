@@ -1,0 +1,88 @@
+{
+ "id": "contador",
+ "titulo": "Contador ascendente (CTU)",
+ "objetivo": "Cada flanco de X1 cuenta una pieza; con 3 piezas Y1 enciende; X2 reinicia el contador.",
+ "tags": [
+  {
+   "name": "SENSOR_PIEZAS",
+   "ref": "DI:0",
+   "desc": "X1"
+  },
+  {
+   "name": "REINICIO",
+   "ref": "DI:1",
+   "desc": "X2"
+  },
+  {
+   "name": "LOTE_COMPLETO",
+   "ref": "DO:0",
+   "desc": "Y1"
+  }
+ ],
+ "esperado": "Tras 3 flancos de X1, Y1 = 1 hasta que X2 reinicie.",
+ "simulacion": "Conmute DI0 tres veces (subida y bajada): DO0 enciende. DI1 reinicia.",
+ "scada": [
+  "Lámpara LOTE_COMPLETO."
+ ],
+ "fbd": {
+  "nodes": [
+   {
+    "id": 1,
+    "type": "input1",
+    "data": {}
+   },
+   {
+    "id": 2,
+    "type": "input2",
+    "data": {}
+   },
+   {
+    "id": 3,
+    "type": "ctu",
+    "data": {
+     "value": 3
+    }
+   },
+   {
+    "id": 4,
+    "type": "output1",
+    "data": {}
+   }
+  ],
+  "links": [
+   {
+    "from": 1,
+    "to": 3,
+    "port": 1
+   },
+   {
+    "from": 2,
+    "to": 3,
+    "port": 2
+   },
+   {
+    "from": 3,
+    "to": 4,
+    "port": 1
+   }
+  ]
+ },
+ "ladder": [
+  "1: -| X0 |--[CTU C0 3]-",
+  "2: -| X1 |--(R C0)",
+  "3: -| C0 |--( Y0 )"
+ ],
+ "ladder_motivo": null,
+ "verificacion": {
+  "fbd_compila": true,
+  "ladder": [
+   "1: -| X0 |--[CTU C0 3]-",
+   "2: -| X1 |--(R C0)",
+   "3: -| C0 |--( Y0 )"
+  ],
+  "ladder_verificado": true,
+  "ir_check": true,
+  "tabla": true,
+  "motivo": null
+ }
+}

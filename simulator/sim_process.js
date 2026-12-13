@@ -22,7 +22,7 @@
   'use strict';
 
   var KIND = 'plc-core-mde.sim.model', VERSION = 1, DT = 0.01;                        // paso FIJO: 10 ms (= período de scan del runtime)
-  var LIM = { PARAMS: 32, STATES: 32, ELEMENTS: 48, SENSORS: 8, FAULTS: 16, EXPR: 240, NAME: 40, TEXT: 200, DELAY_STEPS: 6000, MAX_SUBSTEPS: 200, BYTES: 65536, NODES: 4000, BAD_STEPS: 3 };
+  var LIM = { PARAMS: 32, STATES: 32, ELEMENTS: 48, SENSORS: 8, PUBLISH: 8, FAULTS: 16, EXPR: 240, NAME: 40, TEXT: 200, DELAY_STEPS: 6000, MAX_SUBSTEPS: 200, BYTES: 65536, NODES: 4000, BAD_STEPS: 3 };
   var ID_RE = /^[A-Za-z_][A-Za-z0-9_]{0,23}$/, BAD = { '__proto__': 1, 'constructor': 1, 'prototype': 1 };
   var RESERVED = /^(SYS_|time$|dt$|t$|PI$)/;
   var INPUT_SRC = /^(Y[1-4]|PWM[1-4])$/, SENSOR_DST = /^(X[1-2]|AI0)$/;
@@ -43,7 +43,7 @@
     if (raw.kind !== KIND || raw.version !== VERSION) er('formato no reconocido (se esperaba ' + KIND + ' versión ' + VERSION + ')');
     if (E.length) return { ok: false, errors: E.slice(0, 6), warnings: [] };
     var M = { kind: KIND, version: VERSION, name: String(raw.name || 'Modelo').slice(0, LIM.NAME), description: String(raw.description || '').slice(0, LIM.TEXT), params: {}, inputs: {}, states: [], elements: [], sensors: [], faults: [] };
-    [['params', LIM.PARAMS], ['states', LIM.STATES], ['elements', LIM.ELEMENTS], ['sensors', LIM.SENSORS], ['faults', LIM.FAULTS]].forEach(function (q) { var c = raw[q[0]]; if (c && typeof c === 'object' && (Array.isArray(c) ? c.length : Object.keys(c).length) > q[1]) er('demasiados elementos en «' + q[0] + '» (máx. ' + q[1] + ')'); });
+    [['params', LIM.PARAMS], ['states', LIM.STATES], ['elements', LIM.ELEMENTS], ['sensors', LIM.SENSORS], ['publish', LIM.PUBLISH], ['faults', LIM.FAULTS]].forEach(function (q) { var c = raw[q[0]]; if (c && typeof c === 'object' && (Array.isArray(c) ? c.length : Object.keys(c).length) > q[1]) er('demasiados elementos en «' + q[0] + '» (máx. ' + q[1] + ')'); });
     if (E.length) return { ok: false, errors: E.slice(0, 6), warnings: [] };
     var names = {};                                                        // nombres de variables visibles para las fórmulas
     function declare(n, what) { if (!ID_RE.test(n) || RESERVED.test(n) || BAD[n]) { er(what + ' «' + String(n).slice(0, 30) + '»: nombre inválido o reservado'); return false; } if (names[n]) { er(what + ' «' + n + '»: nombre repetido'); return false; } names[n] = what; return true; }
@@ -82,6 +82,14 @@
       if (M.sensors.some(function (q) { return q.to === s.to; })) { er(w + ': la entrada ' + s.to + ' ya tiene otro sensor'); return; }
       M.sensors.push({ id: typeof s.id === 'string' && ID_RE.test(s.id) ? s.id : 's' + (i + 1), to: s.to, expr: cx(s.expr, w + ' «expr»'), expr_src: s.expr, kind: s.to === 'AI0' ? 'adc' : 'bool' });
     });
+    /* RC3: «publish» expone estados del modelo como VARIABLES DE MODELO (MV:n) de SOLO LECTURA para SCADA/HMI del SIMULADOR. No son entradas del PLC ni mediciones:
+       en el PLC físico no existen (el TAG queda «sin dato»). El diagnóstico NO debe basarse en ellas como si fueran señales observadas. */
+    M.publish = [];
+    (Array.isArray(raw.publish) ? raw.publish : []).slice(0, LIM.PUBLISH + 1).forEach(function (q, i) {
+      var w = 'publish ' + (i + 1); if (i >= LIM.PUBLISH) { er('demasiadas variables publicadas (máx. ' + LIM.PUBLISH + ')'); return; }
+      if (!q || typeof q !== 'object' || typeof q.state !== 'string' || !sv[q.state]) { er(w + ': «state» debe nombrar un estado declarado'); return; }
+      M.publish.push({ state: q.state, label: String(q.label || q.state).slice(0, 40), unit: String(q.unit || '').slice(0, 8) });
+    });
     var sid = {}; M.sensors.forEach(function (s) { sid[s.id] = 1; });
     (Array.isArray(raw.faults) ? raw.faults : []).slice(0, LIM.FAULTS + 1).forEach(function (f, i) {
       var w = 'falla ' + (i + 1); if (i >= LIM.FAULTS) { er('demasiadas fallas (máx. ' + LIM.FAULTS + ')'); return; }
@@ -94,7 +102,7 @@
       M.faults.push(o);
     });
     if (nodes > LIM.NODES) er('el modelo supera la complejidad máxima');
-    if (!M.states.length) er('el modelo no declara estados'); if (!M.sensors.length) W.push('el modelo no tiene sensores: el PLC no recibirá ninguna señal');
+    if (!M.states.length) er('el modelo no declara estados'); if (!M.sensors.length && !M.publish.length) W.push('el modelo no tiene sensores: el PLC no recibirá ninguna señal (las entradas siguen siendo manuales)');
     return E.length ? { ok: false, errors: E.slice(0, 8), warnings: W } : { ok: true, errors: [], warnings: W, model: M };
   }
 
@@ -163,15 +171,15 @@
 
     var api = {
       validate: validate, DT: DT, LIM: LIM,
-      load: function (raw) { var v = validate(raw); if (!v.ok) return v; if (M) { release(); } M = v.model; RAW = JSON.parse(typeof raw === 'string' ? raw : JSON.stringify(raw)); faultOn = {}; initState(); run = 'stopped'; claim(); applySensors(); emit(); return v; },
+      load: function (raw) { var v = validate(raw); if (!v.ok) return v; if (M) { release(); } M = v.model; RAW = JSON.parse(typeof raw === 'string' ? raw : JSON.stringify(raw)); faultOn = {}; initState(); run = 'stopped'; emit(); return v; },   /* RC3: cargar NO toma posesión de ninguna entrada: manual hasta «Iniciar» */
       unload: function () { release(); M = null; RAW = null; S = null; run = 'stopped'; emit(); },
       model: function () { return M; },
       exportModel: function () { return RAW ? JSON.parse(JSON.stringify(RAW)) : null; },        // el JSON original validado (formato plc-core-mde.sim.model)
-      start: function () { if (!M) return false; if (run === 'error') return false; run = 'running'; claim(); emit(); return true; },
+      start: function () { if (!M) return false; if (run === 'error') return false; run = 'running'; claim(); applySensors(); emit(); return true; },   /* RC3: al iniciar el modelo se vuelve dueño de SUS sensores y los escribe de inmediato */
       pause: function () { if (run === 'running') { run = 'paused'; emit(); } },
       resume: function () { if (run === 'paused') { run = 'running'; emit(); } },
       stop: function () { if (!M) return; run = 'stopped'; release(); emit(); },                  // soltar los sensores devuelve las entradas al panel manual
-      reset: function () { if (!M) return; initState(); run = 'stopped'; claim(); applySensors(); emit(); },           // vuelve al estado inicial y queda detenido
+      reset: function () { if (!M) return; initState(); run = 'stopped'; release(); emit(); },           // vuelve al estado inicial y queda detenido (las entradas vuelven a ser manuales)
       restart: function () { if (!M) return; initState(); claim(); applySensors(); run = 'running'; emit(); },
       stepOnce: function () { if (!M || run === 'running' || run === 'error') return false; claim(); step(); applySensors(); if (run !== 'error') run = 'paused'; emit(); return true; },
       setSpeed: function (v) { if (!(v >= 0.1 && v <= 100)) return false; speed = v; return true; },
@@ -191,6 +199,8 @@
       setFault: function (id, on) { if (!M || !M.faults.some(function (f) { return f.id === id; })) return false; faultOn[id] = !!on; emit(); return true; },
       faults: function () { return M ? M.faults.map(function (f) { return { id: f.id, label: f.label, kind: f.kind, active: !!faultOn[f.id], simulated: true }; }) : []; },
       /* «Verdad del modelo»: SOLO para la interfaz del simulador. No se publica como TAG, de modo que el diagnóstico ve únicamente señales observadas. */
+      /* RC3: variables de modelo publicadas (MV:n), SOLO LECTURA y solo simulador. null si no hay modelo cargado. */
+      published: function () { if (!M || !S) return []; return M.publish.map(function (q) { return { state: q.state, label: q.label, unit: q.unit, value: S[q.state] }; }); },
       truth: function () { var r = {}; if (S) Object.keys(S).forEach(function (k) { r[k] = S[k]; }); return r; },
       owns: function (dst) { return !!owned[dst]; },
       status: function () { return { loaded: !!M, name: M ? M.name : '', run: run, speed: speed, steps: steps, simTime: steps * DT, numericErrors: numErr, lastError: lastErr, simulatedFaults: M ? M.faults.filter(function (f) { return faultOn[f.id]; }).map(function (f) { return f.id; }) : [], owned: Object.keys(owned) }; },

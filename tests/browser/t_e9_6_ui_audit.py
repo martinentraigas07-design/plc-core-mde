@@ -26,7 +26,13 @@ with sync_playwright() as p:
                   return o}""")
                 tag = '%s/%d/%s' % (theme, w, name)
                 if r['shellOver'] > 2 or r['frameOver'] > 2: bad_over.append((tag, r['shellOver'], r['frameOver']))
-                if not all(n['vis'] for n in r['nav']) or len(r['nav']) != 9 or r['cur'] == '': bad_nav.append((tag, [n['t'] for n in r['nav'] if not n['vis']], r['cur']))
+                # RC3-S2 (cambio DOCUMENTADO, no debilita el criterio): hasta 1100 px de ancho TODAS las páginas deben estar visibles a la vez (como antes). En pantallas más angostas la barra
+        # única del contenedor es una fila compacta con desplazamiento INTERNO de la propia barra (la página no se desborda: U1) y cada botón debe quedar ALCANZABLE y visible al desplazarlo.
+                hid = [n['t'] for n in r['nav'] if not n['vis']]
+                if hid and w < 1100:
+                    still = pg.evaluate("""()=>[...document.querySelectorAll('#nav button')].filter(b=>{const q0=b.getBoundingClientRect();if(q0.width>0&&q0.right<=document.documentElement.clientWidth+1&&q0.left>=-1)return false;b.scrollIntoView({inline:'center',block:'nearest'});const q=b.getBoundingClientRect();return !(q.width>0&&q.right<=document.documentElement.clientWidth+1&&q.left>=-1)}).map(b=>b.textContent)""")
+                    hid = still
+                if hid or len(r['nav']) != 9 or r['cur'] == '': bad_nav.append((tag, hid, r['cur']))
                 if 'panelOpen' in r:
                     want_open = name in ('index.html', 'program.html', 'ladder.html') and w >= 1200
                     if r['panelOpen'] != want_open or not r['btnVisible']: bad_panel.append((tag, r['panelOpen'], want_open, r['btnVisible']))

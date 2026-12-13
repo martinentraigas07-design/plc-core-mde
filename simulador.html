@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#0a0d12">
 <title>PLC-CORE-MDE — PLC simulado único</title>
 <script src="js/ui/theme.js"></script>
+<script src="js/ui/brand.js"></script>
 <link rel="stylesheet" href="style.css">
 <!-- Contenedor: posee el ÚNICO runtime del simulador. Las interfaces viven en el marco y lo comparten. -->
 <script src="simulator/sim_single.js"></script>
@@ -23,26 +24,35 @@
 <style>
 html, body { height:100%; margin:0; }
 body { display:flex; flex-direction:column; background:var(--bg); color:var(--text); font-family:system-ui,Segoe UI,Roboto,sans-serif; }
-#bar { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; padding:6px 12px; background:var(--panel); border-bottom:1px solid var(--border); flex:0 0 auto; }
-#bar strong { font-size:13px; margin-right:6px; }
-#bar nav { display:flex; gap:4px; flex-wrap:wrap; }
-#bar nav button { background:var(--panel2); color:var(--text); border:1px solid var(--border2); border-radius:6px; padding:4px 12px; cursor:pointer; font-size:13px; }
+#bar { display:flex; flex-wrap:nowrap; gap:8px; align-items:center; padding:0 10px; height:46px; min-height:46px; background:var(--panel); border-bottom:1px solid var(--border); flex:0 0 auto; overflow:hidden; }
+#bar strong { font-family:var(--font-head); font-size:12px; letter-spacing:2px; color:var(--text-mid); white-space:nowrap; flex:0 0 auto; }
+#bar nav { display:flex; flex-wrap:nowrap; gap:4px; flex:1 1 auto; min-width:0; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; align-items:center; height:100%; }
+#bar nav::-webkit-scrollbar { display:none; }
+#bar nav button { flex:0 0 auto; background:var(--panel2); color:var(--text); border:1px solid var(--border2); border-radius:6px; padding:0 12px; min-height:34px; cursor:pointer; font-size:13px; white-space:nowrap; }
+#bar nav button:hover { border-color:var(--accent2); }
 #bar nav button[aria-current="page"] { border-color:var(--accent2); color:var(--accent2); font-weight:700; }
-#bar .sp { flex:1 1 auto; }
-.pill { padding:2px 10px; border-radius:10px; font-weight:700; font-size:12px; border:1px solid currentColor; }
+#bar .sp { display:none; }
+.pill { flex:0 0 auto; padding:2px 10px; border-radius:10px; font-weight:700; font-size:12px; border:1px solid currentColor; }
 .p-ok { color:var(--green); } .p-warn { color:var(--accent); } .p-off { color:var(--text-mid); }
-#info { font-size:12px; color:var(--text-mid); }
-#sh-panel { background:var(--panel2); color:var(--text); border:1px solid var(--border2); border-radius:6px; padding:3px 10px; cursor:pointer; font-size:12px; }
-@media (max-width:700px) { #info { display:none; } #bar strong { display:none; } #bar nav button { padding:4px 8px; } }
+#info { font-size:11px; color:var(--text-mid); white-space:nowrap; flex:0 0 auto; }
+#sh-panel { flex:0 0 auto; background:var(--panel2); color:var(--text); border:1px solid var(--border2); border-radius:6px; min-height:34px; padding:0 10px; cursor:pointer; font-size:12px; white-space:nowrap; }
+#sh-fs { flex:0 0 auto; background:var(--panel2); color:var(--text); border:1px solid var(--border2); border-radius:6px; min-height:34px; padding:0 10px; cursor:pointer; font-size:12px; white-space:nowrap; }
+#sh-fs[aria-pressed="true"] { border-color:var(--accent2); color:var(--accent2); }
+body.fs #bar { height:36px; min-height:36px; } body.fs #bar nav, body.fs #bar strong { display:none; } body.fs #bar .sp { display:block; flex:1 1 auto; }
+@media (max-width:1500px) { .sh-fst, #bar strong { display:none; } #bar nav button { padding:0 10px; } }
+#sh-panel[aria-pressed="true"] { border-color:var(--accent2); color:var(--accent2); }
+@media (max-width:1500px) { #info { display:none; } }
+@media (max-width:700px), (max-height:520px) { #bar { height:42px; min-height:42px; gap:5px; padding:0 6px; } #bar nav button { padding:0 8px; font-size:12px; min-height:32px; } #sh-panel { padding:0 7px; font-size:11px; } }
 #frame { flex:1 1 auto; width:100%; border:0; background:var(--bg); }
 #msg { padding:24px; color:var(--text-mid); }
 </style>
 </head>
 <body data-sim-host>
 <div id="bar" class="topbar">
-  <strong>PLC simulado único</strong>
+  <strong>PLC-CORE-MDE · SIMULADOR</strong>
   <nav id="nav" aria-label="Interfaces del PLC simulado"></nav>
   <span class="sp"></span>
+  <button type="button" id="sh-fs" title="Pantalla completa del simulador (la consola E/S sigue disponible)" aria-pressed="false">⛶ <span class="sh-fst">Pantalla completa</span></button>
   <button type="button" id="sh-panel" aria-pressed="true" title="Mostrar u ocultar la consola de entradas, salidas y comandos del simulador">Consola E/S</button>
   <span id="rt" class="pill p-off">—</span>
   <span id="info"></span>
@@ -69,6 +79,11 @@ body { display:flex; flex-direction:column; background:var(--bg); color:var(--te
     irToDrawflow: function (ir) { try { return PlcCompiler.irToDrawflow(ir.program.nodes).drawflow; } catch (e) { return null; } },
     plcRun: function () { simStart(); return SimState.plcMode === PLC_MODE.RUN; }, plcStop: function () { simStop(); return true; }, plcMode: function () { return SimState.plcMode === PLC_MODE.RUN ? 'RUN' : 'STOP'; },
     go: function (n, hash) { go(n, hash); },
+    /* RC3-S2: pantalla completa GESTIONADA POR EL CONTENEDOR (el documento padre): así la consola flotante, el único runtime y la barra compacta siguen presentes.
+       Pedirla desde el iframe dejaba fuera todo lo que vive en el padre (hipótesis verificada). */
+    isFullscreen: function () { return !!document.fullscreenElement; },
+    setFullscreen: function (on) { try { if (on && !document.fullscreenElement) { var r = document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(function () { document.body.classList.add('fs'); fsSync(); }); } else if (!on && document.fullscreenElement) { var q = document.exitFullscreen(); if (q && q.catch) q.catch(function () {}); } else if (!on) { document.body.classList.remove('fs'); fsSync(); } } catch (e) { /* sin API: se omite */ } },
+    toggleFullscreen: function () { this.setFullscreen(!document.fullscreenElement && !document.body.classList.contains('fs')); },
     fetch: function (u, o) { return window.fetch(u, o); } };
   // E9.5-C: motor de procesos (un solo motor, junto al único runtime). El scan lo invoca tras cada ciclo (plc_sim_scan.js).
   window.__simProcessEngine = window.__PLC_SHELL.processEngine = SimProcess.create({ state: SimState });
@@ -93,6 +108,9 @@ body { display:flex; flex-direction:column; background:var(--bg); color:var(--te
   function paintPanelBtn() { var b = $('sh-panel'); b.hidden = false; b.setAttribute('aria-pressed', (typeof simPanelVisible === 'function' && simPanelVisible()) ? 'true' : 'false'); }
   $('sh-panel').onclick = function () { if (typeof simPanelVisible !== 'function') return; if (simPanelVisible()) simPanelHide(); else simPanelShow(); paintPanelBtn(); };
   window.addEventListener('simpanelchange', paintPanelBtn);
+  function fsSync() { var on = !!document.fullscreenElement || document.body.classList.contains('fs'); document.body.classList.toggle('fs', on); $('sh-fs').setAttribute('aria-pressed', on ? 'true' : 'false'); $('sh-fs').querySelector('.sh-fst').textContent = on ? 'Salir de pantalla completa' : 'Pantalla completa'; try { var d = frame.contentDocument; if (d && d.body) d.body.classList.toggle('k-fsdoc', on); } catch (e) { /* mismo origen: no debería fallar */ } }
+  document.addEventListener('fullscreenchange', fsSync);
+  $('sh-fs').onclick = function () { window.__PLC_SHELL.toggleFullscreen(); };
   var wasPortal = false;
   frame.addEventListener('load', function () {
     if (isPublic && typeof simPanelHide === 'function') {
@@ -100,7 +118,7 @@ body { display:flex; flex-direction:column; background:var(--bg); color:var(--te
       if (onPortal) simPanelHide(); else if (wasPortal) simPanelShow();
       wasPortal = onPortal;
     }
-    paintNav(); paintPanelBtn();
+    paintNav(); paintPanelBtn(); fsSync();
   });
 
   function paint() {
@@ -129,6 +147,7 @@ body { display:flex; flex-direction:column; background:var(--bg); color:var(--te
     }
     if (role === 'owner') { msg.hidden = true; }
   });
+  var bm = document.querySelector('#bar .brand-mini'); if (bm) { bm.onclick = function (ev) { ev.preventDefault(); go(isPublic ? 'portal.html' : 'index.html'); }; }
   setTimeout(paintPanelBtn, 0); setInterval(paint, 200); paint();
 })();
 </script>

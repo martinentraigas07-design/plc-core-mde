@@ -28,7 +28,7 @@
 - Ingeniería → WiFi y seguridad → modo «AP + red», SSID y clave de la red. La IP asignada se muestra en el portal.
 
 ## 6. Raspberry Pi (kiosco)
-- Ver el detalle completo (AP directo, red existente, modo operación, pantalla completa, autoarranque, reconexión, acceso protegido a Ingeniería y restricciones) en `docs/Guia_Raspberry_HMI_E10_RC2.md` y en el Manual.
+- Ver el detalle completo (AP directo, red existente, modo operación, pantalla completa, autoarranque, reconexión, acceso protegido a Ingeniería y restricciones) en `docs/Guia_Raspberry_HMI_E10_RC3.md` y en el Manual.
 - Comando base: `chromium-browser --kiosk --noerrdialogs --disable-infobars http://192.168.4.1/hmi`. **No validado en Raspberry físico.**
 
 ## 7. GitHub Pages (preparación; NO se publicó nada)

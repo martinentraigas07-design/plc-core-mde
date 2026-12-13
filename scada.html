@@ -6,6 +6,7 @@
 <title>PLC-CORE-MDE — SCADA y editor HMI (E9.2)</title>
 <script src="simulator/sim_public_entry.js"></script>
 <script src="js/ui/theme.js"></script>
+<script src="js/ui/brand.js"></script>
 <script src="js/api/plc_auth.js"></script>
 <link rel="stylesheet" href="style.css">
 <!-- ══ SIMULADOR PLC-CORE-MDE ══ -->
@@ -43,6 +44,8 @@
 <script src="js/hmi/hmi_bind.js"></script>
 <script src="js/hmi/hmi_render.js"></script>
 <script src="js/hmi/hmi_editor.js"></script>
+<script src="js/hmi/hmi_symbols.js"></script>
+<script src="js/hmi/hmi_touch.js"></script>
 <script src="js/hmi/hmi_ui.js"></script>
 <script src="js/hmi/hmi_insp.js"></script>
 <script src="js/hmi/hmi_app.js"></script>
@@ -181,6 +184,8 @@ main#pg-diag { padding:16px; max-width:980px; margin:0 auto; width:100%; box-siz
     for (i = 0; i < (info.io.pw || 0); i++) registry.add({ name: 'PW' + i, ref: 'PW:' + i, type: 'REAL', raw: { min: 0, max: 4095 }, eng: { min: 0, max: 100 }, unit: '%', dec: 1, desc: 'Salida efectiva del canal Y' + (i + 1) + ' (duty PWM o 0/100 % digital)' });
     /* E10-S2: estado LÓGICO calculado por el programa (out[]); puede estar activo con el PLC en STOP — para diagnóstico/monitorización, no para representar actuadores */
     for (i = 0; i < info.io.out; i++) registry.add({ name: 'DL' + i, ref: 'DL:' + i, type: 'BOOL', desc: 'Salida Y' + (i + 1) + ' LÓGICA calculada por el programa (no es el estado del pin)' });
+    for (i = 0; i < (info.io.pw || 0); i++) registry.add({ name: 'PD' + i, ref: 'PD:' + i, type: 'REAL', raw: { min: 0, max: 4095 }, eng: { min: 0, max: 100 }, unit: '%', dec: 1, desc: 'Duty PWM efectivo del canal Y' + (i + 1) + ' (solo si el canal está en modo PWM; si es digital no hay dato)' });
+    for (i = 0; i < (info.mv_slots || 0); i++) registry.add({ name: 'MV' + i, ref: 'MV:' + i, type: 'REAL', unit: '', dec: 1, desc: 'Variable de MODELO simulado n.º ' + (i + 1) + ' (solo simulador, no es una medición del PLC)' });
     var tb = $('tags'); tb.textContent = '';
     registry.list().forEach(function (t) {
       var tr = document.createElement('tr'), c = [];

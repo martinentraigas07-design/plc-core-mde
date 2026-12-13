@@ -1,4 +1,4 @@
-# Seguridad — PLC-CORE-MDE 6.10.0-rc.2 — E10
+# Seguridad — PLC-CORE-MDE 6.10.0-rc.3 — E10 RC3
 
 PLC-CORE-MDE es una plataforma **educativa y experimental**. **No es un PLC de seguridad** y no declara cumplimiento de normas (IEC 61508, ISO 13849, etc.).
 

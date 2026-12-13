@@ -116,6 +116,8 @@
     if (a.do === 'vcmd') { var ops = ['on', 'off', 'toggle', 'hold']; if (ops.indexOf(a.op) < 0) return null; return { ev: ev, do: 'vcmd', tag: str(a.tag, 40, ''), op: a.op }; }
     if (a.do === 'vset') return { ev: ev, do: 'vset', tag: str(a.tag, 40, ''), val: isNum(a.val) ? clampN(a.val, -1e9, 1e9, 0) : 'ask' };
     if (a.do === 'goto') return { ev: ev, do: 'goto', screen: str(a.screen, 12, '') };
+    /* RC3-S2: ventana INFORMATIVA (solo consulta). tags: hasta 8 nombres de TAG (admite $parámetros de componente). No escribe nada. */
+    if (a.do === 'info') { var tg = Array.isArray(a.tags) ? a.tags.slice(0, 8).map(function (t) { return str(t, 40, ''); }).filter(function (t) { return t; }) : []; return { ev: 'click', do: 'info', title: str(a.title, 40, ''), tags: tg }; }
     errs.push(w + ': acción desconocida'); return null;
   }
   function sanitizePts(p) {

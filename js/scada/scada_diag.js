@@ -280,7 +280,8 @@
       var byName = {}; Object.keys(ev || {}).forEach(function (id) { var e = ev[id]; if (e) { byName[e.name] = e; byName[id] = e; } });
       var link = (info && info.link) || null, snap = (info && info.snap) || null, cfg = (info && info.cfg) || {}, h = (info && info.hist) || {};
       var bad = 0, unav = 0, total = 0;
-      Object.keys(ev || {}).forEach(function (id) { var e = ev[id]; total++; if (e.quality === 'UNAVAILABLE') unav++; if (e.quality !== 'GOOD') bad++; });
+      Object.keys(ev || {}).forEach(function (id) { var e = ev[id]; if (e && /^(PD|MV)\d$/.test(e.name || '') && e.quality !== 'GOOD') return;   /* RC3: PD/MV integrados son OPCIONALES (canal digital / sin modelo): su ausencia no es un fallo de datos */
+        total++; if (e.quality === 'UNAVAILABLE') unav++; if (e.quality !== 'GOOD') bad++; });
       var G = function (v) { return { v: v, q: 'GOOD', raw: v, text: String(v) }; };
       var N = function () { return { v: null, q: 'UNAVAILABLE', raw: null, text: '—' }; };
       var virt = {

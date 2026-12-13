@@ -1,0 +1,71 @@
+{
+ "id": "temporizador",
+ "titulo": "Temporizador a la conexión (TON)",
+ "objetivo": "Y1 enciende 2 s después de que X1 se active y se apaga al soltar X1.",
+ "tags": [
+  {
+   "name": "ENTRADA",
+   "ref": "DI:0",
+   "desc": "X1"
+  },
+  {
+   "name": "RETARDADA",
+   "ref": "DO:0",
+   "desc": "Y1"
+  }
+ ],
+ "esperado": "Y1 = 1 cuando X1 lleva ≥ 2000 ms en 1.",
+ "simulacion": "Active DI0 y espere 2 s: DO0 enciende. Suelte DI0: apaga de inmediato.",
+ "scada": [
+  "Lámpara RETARDADA y un indicador numérico opcional."
+ ],
+ "fbd": {
+  "nodes": [
+   {
+    "id": 1,
+    "type": "input1",
+    "data": {}
+   },
+   {
+    "id": 2,
+    "type": "ton",
+    "data": {
+     "time": 2000
+    }
+   },
+   {
+    "id": 3,
+    "type": "output1",
+    "data": {}
+   }
+  ],
+  "links": [
+   {
+    "from": 1,
+    "to": 2,
+    "port": 1
+   },
+   {
+    "from": 2,
+    "to": 3,
+    "port": 1
+   }
+  ]
+ },
+ "ladder": [
+  "1: -| X0 |--[TON T0 2000 ms]-",
+  "2: -| T0 |--( Y0 )"
+ ],
+ "ladder_motivo": null,
+ "verificacion": {
+  "fbd_compila": true,
+  "ladder": [
+   "1: -| X0 |--[TON T0 2000 ms]-",
+   "2: -| T0 |--( Y0 )"
+  ],
+  "ladder_verificado": true,
+  "ir_check": true,
+  "tabla": true,
+  "motivo": null
+ }
+}

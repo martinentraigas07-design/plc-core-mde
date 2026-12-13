@@ -148,13 +148,17 @@ const ScadaSim = (function () {
     for (let i = 0; i < 4; i++) pwm[i] = (pm >> i) & 1 ? Math.max(0, Math.min(4095, S.pwmValues[i] | 0)) : ((run && out[i]) ? 4095 : 0);
     let ef = 0; for (let i = 0; i < 4; i++) if (pwm[i] > 0) ef |= (1 << i);   /* E10-S2: salidas EFECTIVAS (espejo del firmware); out[] sigue siendo el estado lógico */
     const nodes = []; for (let i = 0; i < S.nodeCount && nodes.length < 64; i++) { const n = S.nodes[i]; nodes.push([n.id, n.state ? 1 : 0, n.intValue | 0]); }
-    return { v: CFG.API_VERSION, seq: ++seq, up: Math.floor(now), run: S.plcMode === PLC_MODE.RUN ? 1 : 0,
+    const mv = mvSnap();
+    return Object.assign({ v: CFG.API_VERSION, seq: ++seq, up: Math.floor(now), run: S.plcMode === PLC_MODE.RUN ? 1 : 0,
       scan: S.scanCount, in: S.inputs.map(v => v ? 1 : 0), ai: S.analog.slice(), out: out.map(v => v ? 1 : 0), pwm: pwm, pm: pm, ef: ef, os: run ? 0 : 1,   /* 0 RUN · 1 STOP confirmado (el simulador no tiene escrituras en vuelo: nunca «pendiente») */
-      vc: bits.map(v => v ? 1 : 0), vs: vset.slice(), arm: isArmed(now) ? 1 : 0, lease: leaseLeft(now), n: nodes, trunc: 0 };
+      vc: bits.map(v => v ? 1 : 0), vs: vset.slice(), arm: isArmed(now) ? 1 : 0, lease: leaseLeft(now), n: nodes, trunc: 0 }, mv ? { mv: mv } : {});   /* RC3: «mv» (variables de MODELO) solo existe en el simulador y solo si hay un modelo con variables publicadas: el contrato del firmware no cambia */
   }
+  /* RC3: variables de MODELO publicadas (MV:n) — solo simulador, solo lectura; null = sin modelo/sin dato. NO son mediciones del PLC. */
+  function mvSnap() { const e = (typeof window !== 'undefined') ? window.__simProcessEngine : null; const out = [null, null, null, null, null, null, null, null]; let any = false;
+    try { if (e && e.published) e.published().forEach((q, i) => { any = true; if (i < 8 && typeof q.value === 'number' && isFinite(q.value)) out[i] = Math.round(q.value * 1000) / 1000; }); } catch (err) { /* sin dato */ } return any ? out : null; }
   function info() {
-    return { api: CFG.API_VERSION, fw: 'simulator', ver: '6.10.0-rc.2 — E10', embedded: 0, cmd_enabled: CFG.COMMANDS_ENABLED ? 1 : 0, io: { in: 2, ai: 1, out: 4, vc: CFG.VCMD_COUNT, vs: CFG.VSET_COUNT, pw: 4 },
-      lease_ms: CFG.LEASE_MS, ttl_min: CFG.TTL_MIN, ttl_max: CFG.TTL_MAX, max_nodes: 64, vs_lim: VLIM.map(l => l.slice()) };
+    return { api: CFG.API_VERSION, fw: 'simulator', ver: '6.10.0-rc.3 — E10 RC3', embedded: 0, cmd_enabled: CFG.COMMANDS_ENABLED ? 1 : 0, io: { in: 2, ai: 1, out: 4, vc: CFG.VCMD_COUNT, vs: CFG.VSET_COUNT, pw: 4 },
+      mv_slots: 8, lease_ms: CFG.LEASE_MS, ttl_min: CFG.TTL_MIN, ttl_max: CFG.TTL_MAX, max_nodes: 64, vs_lim: VLIM.map(l => l.slice()) };
   }
   return { CFG, SC, NAMES, init, read, readV, resetV, setV, tick, clearAll, endSession, arm, renew, disarm, set, simCmd, apiArm, apiRenew, apiDisarm, apiCmd, apiSet,
            snapshot, info, nowMs, bits: () => bits.slice(), __tok: () => token /* solo pruebas */ };

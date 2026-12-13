@@ -1,0 +1,59 @@
+{
+ "id": "pwm_analogica",
+ "titulo": "PWM proporcional a una entrada analógica",
+ "objetivo": "El ciclo de trabajo de Y1 sigue a la entrada analógica AI0 (0–4095 → 0–100 %).",
+ "tags": [
+  {
+   "name": "CONSIGNA",
+   "ref": "AI:0",
+   "desc": "AI0: potenciómetro (consigna manual)"
+  },
+  {
+   "name": "PWM_Y1",
+   "ref": "PD:0",
+   "desc": "Duty PWM efectivo de Y1 (no es velocidad medida)"
+  }
+ ],
+ "esperado": "Duty(Y1) = AI0/4095. 0, 25, 50, 61, 75 y 100 % de la consigna ↔ el mismo duty.",
+ "simulacion": "Mueva el deslizador AI0 en la consola: la barra PWM de OUT0 sigue el valor.",
+ "scada": [
+  "Indicador de barra enlazado a PWM_Y1 (PD:0) y otro a CONSIGNA. Una barra del PWM NO es la velocidad del motor."
+ ],
+ "fbd": {
+  "nodes": [
+   {
+    "id": 1,
+    "type": "analog1",
+    "data": {}
+   },
+   {
+    "id": 2,
+    "type": "pwm",
+    "data": {
+     "out": "0"
+    }
+   }
+  ],
+  "links": [
+   {
+    "from": 1,
+    "to": 2,
+    "port": 1
+   }
+  ]
+ },
+ "ladder": [
+  "1: [PWM OUT1 ← AI1]"
+ ],
+ "ladder_motivo": null,
+ "verificacion": {
+  "fbd_compila": true,
+  "ladder": [
+   "1: [PWM OUT1 ← AI1]"
+  ],
+  "ladder_verificado": true,
+  "ir_check": true,
+  "tabla": true,
+  "motivo": null
+ }
+}

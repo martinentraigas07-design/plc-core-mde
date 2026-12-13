@@ -1,11 +1,11 @@
 'use strict';
-// E10-S2 (A.5) — el identificador «6.10.0-rc.2 — E10» está sincronizado en VERSION, firmware, simulador, páginas, README, CHANGELOG y build_info;
+// E10-S2 (A.5) — el identificador «6.10.0-rc.3 — E10 RC3» está sincronizado en VERSION, firmware, simulador, páginas, README, CHANGELOG y build_info;
 // las versiones de FORMATO (proyecto, IR, API) no cambiaron; .nojekyll existe y viaja en el paquete.
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'); let pass = 0, fail = 0;
 const ck = (n, c) => { if (c) { pass++; console.log('PASS ' + n); } else { fail++; console.log('FAIL ' + n); } };
 const rd = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const ID = '6.10.0-rc.2', LABEL = '6.10.0-rc.2 — E10';
+const ID = '6.10.0-rc.3', LABEL = '6.10.0-rc.3 — E10 RC3';
 ck('VERSION', rd('VERSION').trim() === LABEL);
 ck('firmware: info.fw', rd('firmware/scada_api.cpp').includes('\\"fw\\":\\"' + LABEL + '\\"'));
 ck('simulador: info.ver', rd('simulator/plc_sim_scada.js').includes("ver: '" + LABEL + "'"));

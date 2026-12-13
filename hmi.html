@@ -7,6 +7,7 @@
 <title>PLC-CORE-MDE — HMI de operación</title>
 <script src="simulator/sim_public_entry.js"></script>
 <script src="js/ui/theme.js"></script>
+<script src="js/ui/brand.js"></script>
 <link rel="stylesheet" href="style.css">
 <!-- ══ SIMULADOR PLC-CORE-MDE ══ -->
 <script src="simulator/sim_single.js"></script>
@@ -40,6 +41,8 @@
 <script src="js/hmi/hmi_bind.js"></script>
 <script src="js/hmi/hmi_render.js"></script>
 <script src="js/hmi/hmi_editor.js"></script>
+<script src="js/hmi/hmi_symbols.js"></script>
+<script src="js/hmi/hmi_touch.js"></script>
 <script src="js/hmi/hmi_ui.js"></script>
 <script src="js/hmi/hmi_insp.js"></script>
 <script src="js/hmi/hmi_app.js"></script>
@@ -101,36 +104,87 @@ body.k-lost #hmi { filter:grayscale(.85) brightness(.7); }
 }
 body.kiosk [data-save] { display:none; }
 @media (max-width:900px) { body.kiosk .ctl .grp .lbl { display:none; } body.kiosk .topbar #kproj { display:none; } }
+
+/* ── RC3-S2: cabecera única compacta (una fila) y lienzo a máxima superficie ── */
+body.kiosk .khead { height:auto; min-height:40px; flex-wrap:wrap; overflow:visible; padding:3px 8px; gap:4px 8px; }
+body.kiosk .khead .hmi-page-tabs { display:flex; gap:4px; flex:0 0 auto; padding:0; border:0; background:none; }
+body.kiosk .khead .hmi-ptab { min-height:34px; padding:0 12px; border-radius:8px; border:1px solid var(--border2); background:var(--panel2); }
+body.kiosk .khead .hmi-ptab.on { border-color:var(--accent2); color:var(--accent2); font-weight:700; }
+body.kiosk .khead .grp { padding:1px 6px; }
+body.kiosk .khead button, body.kiosk .khead a.nav { min-height:34px; }
+body.kiosk #alb { min-height:30px; }
+#k-cmd { background:var(--panel2); color:var(--text); border:1px solid var(--border2); border-radius:6px; padding:0 10px; cursor:pointer; font-size:13px; }
+#k-fs { background:var(--panel2); color:var(--text); border:1px solid var(--border2); border-radius:6px; padding:0 10px; cursor:pointer; font-size:14px; }
+body.kiosk .ctl[hidden] { display:none; }
+body.kiosk .hmi-status { display:none !important; }
+body.kiosk .hmi-ws.one-screen .hmi-screens { display:none; }
+body.kiosk #hmi { min-height:0; }
+@media (max-width:1500px) { body.kiosk #sess.p-ok { display:none; } body.kiosk .khead .grp .lbl, body.kiosk .khead .k-opt, body.kiosk #lkinfo, body.kiosk #kproj { display:none; } }
+@media (max-width:1100px) { body.kiosk #scn { display:none; } .k-fs-t { display:none; } }
+html.in-shell #k-fs { display:none; }   /* en el simulador la pantalla completa se pide desde la barra única del contenedor */
+@media (max-width:900px) { body.kiosk .khead .topbar-title { display:none; } body.kiosk .khead .hmi-ptab { padding:0 9px; font-size:12px; } }
+body.k-fsdoc .khead a.nav, body.k-fsdoc #k-cfg, body.k-fsdoc #k-home { display:none; }
+
+/* ── RC3-S2: Alarmas / Tendencias / Diagnóstico para pantallas pequeñas: subsecciones, controles táctiles, gráfico a toda la superficie ── */
+body.kiosk main.pg { padding:0 6px 8px !important; max-width:none !important; }
+body.kiosk main.pg .card { padding:8px 10px; margin-bottom:8px; }
+body.kiosk main.pg .card h2 { margin:0 0 6px; }
+.k-sub { display:flex; gap:6px; padding:6px 2px; position:sticky; top:0; z-index:5; background:var(--bg); overflow-x:auto; scrollbar-width:none; }
+.k-sub button { flex:0 0 auto; min-height:36px; padding:0 14px; border-radius:8px; border:1px solid var(--border2); background:var(--panel2); color:var(--text); cursor:pointer; font-size:13px; white-space:nowrap; }
+.k-sub button.on { border-color:var(--accent2); color:var(--accent2); font-weight:700; }
+#pg-sup[data-sub="alarms"] :is(#sup-trends,#sup-events,#sup-config,#sup-hist),
+#pg-sup[data-sub="trends"] :is(#sup-sum,#sup-alarms,#sup-events,#sup-config,#sup-hist),
+#pg-sup[data-sub="events"] :is(#sup-sum,#sup-alarms,#sup-trends,#sup-config,#sup-hist),
+#pg-sup[data-sub="config"] :is(#sup-sum,#sup-alarms,#sup-trends,#sup-events) { display:none; }
+#pg-diag[data-sub="sum"] :is(#dg-list,#dg-detail,#dg-rules,#pg-diag > section.card),
+#pg-diag[data-sub="list"] :is(#dg-head,#dg-rules,#pg-diag > section.card),
+#pg-diag[data-sub="rules"] :is(#dg-head,#dg-list,#dg-detail,#pg-diag > section.card),
+#pg-diag[data-sub="log"] :is(#dg-head,#dg-list,#dg-detail,#dg-rules) { display:none; }
+#pg-sup[data-sub="trends"] #sup-trends svg { height:max(200px, calc(100vh - 250px)); }
+#pg-sup[data-sub="trends"] #sup-trends h2 { display:none; }
+#sup-trends .sup-tags { flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; margin:4px 0; } #sup-trends .sup-tag { flex:0 0 auto; display:inline-flex; align-items:center; gap:4px; min-height:32px; }
+#sup-trends .row { gap:6px; } #sup-trends .row :is(button,select) { min-height:34px; }
+body.kiosk #sup-atable tbody tr { cursor:pointer; } body.kiosk #sup-atable td, body.kiosk #dg-table td { padding-top:8px; padding-bottom:8px; }
+body.kiosk #sup-atable td button, body.kiosk #dg-table td button { min-height:34px; }
+.k-det > summary { cursor:pointer; color:var(--text-mid); font-size:12px; padding:4px 0; min-height:28px; } .k-det[open] > summary { margin-bottom:4px; }
+.k-banner { display:flex; flex-direction:column; gap:2px; padding:12px 14px; margin-bottom:8px; border-radius:10px; border:2px solid currentColor; font-size:13px; } .k-banner strong { font-size:20px; letter-spacing:.04em; }
+.k-banner.k-ok { color:var(--green); } .k-banner.k-warn { color:var(--accent); } .k-banner.k-fail { color:var(--red); } .k-banner.k-lost { color:var(--text-mid); border-style:dashed; background:repeating-linear-gradient(45deg,transparent 0 10px,rgba(128,128,128,.12) 10px 20px); }
+.k-banner span { color:var(--text); }
+.k-modal { position:fixed; inset:0; z-index:9000; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; padding:10px; }
+.k-mbox { background:var(--panel); color:var(--text); border:1px solid var(--accent2); border-radius:12px; width:min(94vw,440px); max-height:92vh; overflow:auto; box-shadow:0 10px 40px rgba(0,0,0,.5); }
+.k-mhd { display:flex; align-items:center; justify-content:space-between; padding:8px 12px; border-bottom:1px solid var(--border); font-size:16px; } .k-mhd button { min-width:44px; min-height:40px; font-size:18px; background:var(--panel2); border:1px solid var(--border2); border-radius:8px; color:var(--text); cursor:pointer; }
+.k-mbody { padding:6px 12px 12px; } .k-mrow { display:flex; justify-content:space-between; gap:12px; padding:7px 0; border-bottom:1px solid var(--border); font-size:15px; } .k-mk { color:var(--text-mid); } .k-mv { font-weight:700; text-align:right; word-break:break-word; }
+.k-mnote { color:var(--text-mid); font-size:12px; margin-top:8px; line-height:1.4; } .k-macts { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; } .k-macts button { min-height:40px; padding:0 14px; border-radius:8px; border:1px solid var(--border2); background:var(--panel2); color:var(--text); cursor:pointer; }
 </style>
 </head>
 <body class="kiosk">
-<div class="topbar">
-  <div class="topbar-title">HMI — Operación</div>
+<div class="topbar khead" id="khead">
+  <div class="topbar-title">HMI</div>
+  <div class="hmi-page-tabs" role="tablist" aria-label="Secciones">
+    <button type="button" class="hmi-ptab on" id="tab-hmi" role="tab" aria-selected="true">Operación</button>
+    <button type="button" class="hmi-ptab" id="tab-sup" role="tab" aria-selected="false">Alarmas y tendencias</button>
+    <button type="button" class="hmi-ptab" id="tab-diag" role="tab" aria-selected="false">Diagnóstico</button>
+  </div>
   <span id="kproj" class="note"></span>
   <div class="topbar-spacer"></div>
-  <button type="button" id="k-fs" title="Pantalla completa (modo kiosco)">Pantalla completa</button>
+  <span class="grp" title="Conectividad con el PLC (¿responde por la red?)"><span class="lbl">Enlace</span><span id="lk" class="pill p-off">INIT</span><span id="lkinfo" class="note"></span></span>
+  <span class="grp" title="Estado de ejecución del PLC y avance del ciclo de scan"><span class="lbl">PLC</span><span id="run" class="pill p-off">—</span><span id="scn" class="pill p-off">SCAN —</span></span>
+  <span class="grp k-opt" title="Calidad de los valores de los TAGs (independiente del enlace y del scan)"><span class="lbl">Datos</span><span id="dq" class="pill p-off">DATOS —</span></span>
+  <button type="button" id="alb" class="pill p-off" title="Resumen de alarmas (toque: abrir Alarmas y tendencias)" aria-label="Resumen de alarmas">ALARMAS —</button>
+  <span id="sess" class="pill p-off">SIN CONCESIÓN</span>
+  <span id="endis" class="pill p-warn">OPERACIÓN REMOTA DESHABILITADA</span>
+  <button type="button" id="k-cmd" title="Concesión de comandos (PIN)" aria-expanded="false" hidden>Comandos</button>
+  <button type="button" id="k-fs" title="Pantalla completa (modo kiosco)" aria-label="Pantalla completa">⛶<span class="k-fs-t"> Pantalla completa</span></button>
   <a class="nav" id="k-cfg" href="config" title="Programación y configuración (pide contraseña de Ingeniería)">Ingeniería</a>
   <a class="nav" id="k-home" href="/">Inicio</a>
 </div>
-<div class="ctl" id="ctl">
-  <span class="grp" title="Conectividad con el PLC (¿responde por la red?)"><span class="lbl">Enlace</span><span id="lk" class="pill p-off">INIT</span><span id="lkinfo" class="note"></span></span>
-  <span class="grp" title="Estado de ejecución del PLC y avance del ciclo de scan"><span class="lbl">PLC</span><span id="run" class="pill p-off">—</span><span id="scn" class="pill p-off">SCAN —</span></span>
-  <span class="grp" title="Calidad de los valores de los TAGs (independiente del enlace y del scan)"><span class="lbl">Datos</span><span id="dq" class="pill p-off">DATOS —</span></span>
-  <button type="button" id="alb" class="pill p-off" title="Resumen de alarmas (toque: abrir Alarmas y tendencias)" aria-label="Resumen de alarmas">ALARMAS —</button>
-  <span style="flex:1"></span>
+<div class="ctl" id="ctl" hidden>
   <label style="display:none">Modo <select id="mode"><option value="design">Diseño</option><option value="preview">Vista previa</option><option value="operate" selected>Operación</option></select></label>
   <label>PIN <input id="pin" type="password" autocomplete="off" inputmode="numeric" maxlength="12"></label>
   <button id="arm">Armar comandos</button><button id="disarm" disabled>Desarmar</button>
-  <span id="sess" class="pill p-off">SIN CONCESIÓN</span>
   <span id="enrow" hidden><label><input type="checkbox" id="enbox"> Habilitar operación remota (simulador)</label></span>
-  <span id="endis" class="pill p-warn">OPERACIÓN REMOTA DESHABILITADA</span>
 </div>
 <div id="k-banner" role="alert">SIN ENLACE CON EL PLC · los valores mostrados NO están actualizados y los comandos no se envían</div>
-<div class="hmi-page-tabs" role="tablist" aria-label="Secciones">
-  <button type="button" class="hmi-ptab on" id="tab-hmi" role="tab" aria-selected="true">Operación</button>
-  <button type="button" class="hmi-ptab" id="tab-sup" role="tab" aria-selected="false">Alarmas y tendencias</button>
-  <button type="button" class="hmi-ptab" id="tab-diag" role="tab" aria-selected="false">Diagnóstico</button>
-</div>
 <div class="pg" id="pg-hmi" role="tabpanel"><div id="k-empty" hidden></div><div id="hmi"></div></div>
 <main class="pg" id="pg-sup" role="tabpanel" hidden style="overflow:auto"></main>
 <main class="pg" id="pg-diag" role="tabpanel" hidden style="overflow:auto">
@@ -158,6 +212,8 @@ body.kiosk [data-save] { display:none; }
   var cmdEnabled = false;
   function simScada() { try { if (typeof SimSingle !== 'undefined' && SimSingle.embedded) return SimSingle.shell.ScadaSim || null; return (typeof ScadaSim !== 'undefined') ? ScadaSim : null; } catch (e) { return null; } }
   function simAuto() { var ss = simScada(); return !!(ss && ss.CFG && ss.CFG.AUTO_ARM); }
+  function paintCtl() { var auto = simAuto(); $('k-cmd').hidden = auto || !cmdEnabled; var open = !auto && $('k-cmd').getAttribute('aria-expanded') === 'true'; $('ctl').hidden = !open; }
+  $('k-cmd').onclick = function () { var o = this.getAttribute('aria-expanded') === 'true'; this.setAttribute('aria-expanded', o ? 'false' : 'true'); paintCtl(); if (window.__hmi) window.__hmi.fit(); };
   function paintSession() {
     var s = cmdr.hasSession();
     if (simAuto()) { var sn = link.snapshot(), run = !!(sn && sn.run); pill($('sess'), s ? 'p-ok' : 'p-off', s ? 'OPERACIÓN SIMULADA · ACTIVA' : run ? 'ARMANDO…' : 'PLC EN STOP · pulse RUN'); return; }
@@ -176,6 +232,8 @@ body.kiosk [data-save] { display:none; }
     for (i = 0; i < (info.io.vs || 0); i++) registry.add({ name: 'VS' + i, ref: 'VS:' + i, type: 'INT', perm: 'RW', desc: 'Setpoint retenido', limits: vsl[i] ? { lo: vsl[i][0], hi: vsl[i][1] } : undefined });
     for (i = 0; i < (info.io.pw || 0); i++) registry.add({ name: 'PW' + i, ref: 'PW:' + i, type: 'REAL', raw: { min: 0, max: 4095 }, eng: { min: 0, max: 100 }, unit: '%', dec: 1, desc: 'Salida efectiva del canal Y' + (i + 1) + ' (duty PWM o 0/100 % digital)' });
     for (i = 0; i < info.io.out; i++) registry.add({ name: 'DL' + i, ref: 'DL:' + i, type: 'BOOL', desc: 'Salida Y' + (i + 1) + ' LÓGICA calculada por el programa (no es el estado del pin)' });
+    for (i = 0; i < (info.io.pw || 0); i++) registry.add({ name: 'PD' + i, ref: 'PD:' + i, type: 'REAL', raw: { min: 0, max: 4095 }, eng: { min: 0, max: 100 }, unit: '%', dec: 1, desc: 'Duty PWM efectivo del canal Y' + (i + 1) + ' (solo si el canal está en modo PWM; si es digital no hay dato)' });
+    for (i = 0; i < (info.mv_slots || 0); i++) registry.add({ name: 'MV' + i, ref: 'MV:' + i, type: 'REAL', unit: '', dec: 1, desc: 'Variable de MODELO simulado n.º ' + (i + 1) + ' (solo simulador, no es una medición del PLC)' });
   }
   function paint() {
     var st = link.status(), snap = link.snapshot();
@@ -197,7 +255,7 @@ body.kiosk [data-save] { display:none; }
   link.onUpdate(paint); setInterval(paint, 500);
   function paintEnable(info) {
     var auto = simAuto(); ['pin', 'arm', 'disarm'].forEach(function (i) { var e = $(i); if (e) (e.parentNode && e.parentNode.tagName === 'LABEL' ? e.parentNode : e).hidden = auto; });
-    var off = !info.cmd_enabled; cmdEnabled = !off; $('endis').hidden = !off; paintSession();
+    var off = !info.cmd_enabled; cmdEnabled = !off; $('endis').hidden = !off; paintSession(); paintCtl();
     var ss = simScada(); $('enrow').hidden = !(info.fw === 'simulator' && ss) || auto; $('enbox').checked = !off;
   }
   $('enbox').onchange = function () { var ss = simScada(); if (!ss) return; ss.CFG.COMMANDS_ENABLED = this.checked; if (!this.checked) { cmdr.disarm(); ss.clearAll(); } api.info().then(paintEnable); };
@@ -230,12 +288,12 @@ body.kiosk [data-save] { display:none; }
       getSnap: function () { return link.snapshot(); }, getLinkStatus: function () { return link.status(); }, log: log }); }
     catch (e) { log('no se pudo iniciar la HMI: ' + e.message); $('hmi').textContent = 'No se pudo iniciar la HMI: ' + e.message; }
   }
-  $('k-fs').onclick = function () { var d = document, el = d.documentElement; try { if (d.fullscreenElement) d.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen(); } catch (e) { log('pantalla completa no disponible'); } };
+  $('k-fs').onclick = function () { if (shell && typeof shell.toggleFullscreen === 'function') { shell.toggleFullscreen(); return; } var d = document, el = d.documentElement; try { if (d.fullscreenElement) d.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen(); } catch (e) { log('pantalla completa no disponible'); } };
   if (shell) { $('k-cfg').onclick = function (e) { e.preventDefault(); shell.go('index.html'); }; $('k-home').onclick = function (e) { e.preventDefault(); shell.go(shell.publicMode ? 'portal.html' : 'index.html'); }; $('k-cfg').textContent = 'Ingeniería'; }
   api.info().then(function (info) { paintEnable(info); buildTags(info); mountHmi(); window.__hmi.applyMode('operate'); if (shell) { var pj = window.__hmi.ed.S.project; $('kproj').textContent = 'Proyecto del espacio de trabajo: ' + (pj && pj.name || ''); } else loadProject(); link.start(); log('PLC detectado (API v' + info.api + ')');
                     sup.start().then(function () { if (VC) startVirtualObserver(); else sup.begin();
-                      supUi = ScadaSupUi.mount({ root: $('pg-sup'), sup: sup, registry: registry, log: log }); window.__sup = sup; window.__supUi = supUi;
-                      try { window.__diagUi = ScadaDiagUi.mount({ root: $('diag-root'), sup: sup, registry: registry, log: log }); } catch (e) { log('no se pudo iniciar el diagnóstico: ' + e.message); }
+                      supUi = ScadaSupUi.mount({ root: $('pg-sup'), sup: sup, registry: registry, log: log }); window.__sup = sup; window.__supUi = supUi; try { HmiTouch.mountSup($('pg-sup')); } catch (e) { log('capa táctil (alarmas): ' + e.message); }
+                      try { window.__diagUi = ScadaDiagUi.mount({ root: $('diag-root'), sup: sup, registry: registry, log: log }); try { window.__diagTouch = HmiTouch.mountDiag($('pg-diag'), { link: link }); } catch (e2) { log('capa táctil (diagnóstico): ' + e2.message); } } catch (e) { log('no se pudo iniciar el diagnóstico: ' + e.message); }
                       setInterval(function () { if (!$('pg-sup').hidden) supUi.paint(); }, 1000); sup.onChange(function () { if (!$('pg-sup').hidden) supUi.paint(); });
                       window.addEventListener('pagehide', function () { try { sup.stop(); } catch (e) { /* */ } }); }); },
                   function () { log('no se pudo leer /api/v1/info; se reintenta'); setTimeout(function () { location.reload(); }, 4000); });

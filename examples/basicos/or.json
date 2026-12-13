@@ -1,0 +1,82 @@
+{
+ "id": "or",
+ "titulo": "Compuerta OR",
+ "objetivo": "Encender Y1 si X1 O X2 están activas (dos pulsadores en paralelo).",
+ "tags": [
+  {
+   "name": "PULSADOR_A",
+   "ref": "DI:0",
+   "desc": "X1"
+  },
+  {
+   "name": "PULSADOR_B",
+   "ref": "DI:1",
+   "desc": "X2"
+  },
+  {
+   "name": "SIRENA",
+   "ref": "DO:0",
+   "desc": "Y1"
+  }
+ ],
+ "esperado": "Y1 = X1 + X2.",
+ "simulacion": "Active DI0, DI1 o ambas: Y1 enciende con cualquiera.",
+ "scada": [
+  "Lámpara SIRENA; dos lámparas informativas para los pulsadores."
+ ],
+ "fbd": {
+  "nodes": [
+   {
+    "id": 1,
+    "type": "input1",
+    "data": {}
+   },
+   {
+    "id": 2,
+    "type": "input2",
+    "data": {}
+   },
+   {
+    "id": 3,
+    "type": "or",
+    "data": {}
+   },
+   {
+    "id": 4,
+    "type": "output1",
+    "data": {}
+   }
+  ],
+  "links": [
+   {
+    "from": 1,
+    "to": 3,
+    "port": 1
+   },
+   {
+    "from": 2,
+    "to": 3,
+    "port": 2
+   },
+   {
+    "from": 3,
+    "to": 4,
+    "port": 1
+   }
+  ]
+ },
+ "ladder": [
+  "1: (-| X0 |-) // (-| X1 |-)-( Y0 )"
+ ],
+ "ladder_motivo": null,
+ "verificacion": {
+  "fbd_compila": true,
+  "ladder": [
+   "1: (-| X0 |-) // (-| X1 |-)-( Y0 )"
+  ],
+  "ladder_verificado": true,
+  "ir_check": true,
+  "tabla": true,
+  "motivo": null
+ }
+}

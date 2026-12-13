@@ -70,7 +70,7 @@ size_t scadaBuildInfo(char* buf, size_t cap)
 {
     size_t p = 0; bool ok = true;
     ok &= app(buf, cap, &p,
-        "{\"api\":%d,\"fw\":\"6.10.0-rc.2 — E10\",\"embedded\":1,\"cmd_enabled\":%d,\"io\":{\"in\":%d,\"ai\":%d,\"out\":%d,\"vc\":%d,\"vs\":%d,\"pw\":%d},"
+        "{\"api\":%d,\"fw\":\"6.10.0-rc.3 — E10 RC3\",\"embedded\":1,\"cmd_enabled\":%d,\"io\":{\"in\":%d,\"ai\":%d,\"out\":%d,\"vc\":%d,\"vs\":%d,\"pw\":%d},"
         "\"lease_ms\":%lu,\"ttl_min\":%lu,\"ttl_max\":%lu,\"max_nodes\":%d,\"vs_lim\":[",
         SCADA_API_VERSION, scadaCmdEnabled() ? 1 : 0, NUM_INPUTS, NUM_ANALOG, NUM_OUTPUTS, SCADA_VCMD_COUNT, SCADA_VSET_COUNT, NUM_OUTPUTS,
         (unsigned long)SCADA_LEASE_MS, (unsigned long)SCADA_TTL_MIN_MS, (unsigned long)SCADA_TTL_MAX_MS, MAX_NODES);

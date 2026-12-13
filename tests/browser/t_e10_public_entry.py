@@ -19,14 +19,18 @@ with tempfile.TemporaryDirectory() as tmp:
         frame.locator('#go-cfg').click()
         frame.locator('.menu-grid').wait_for()
         assert frame.locator('.menu-grid .menu-btn').count()==6
-        assert frame.locator('#fu-gallery').is_visible()
-        print('PASS seis tarjetas y galería visible, sin contraseña')
+        # RC3-S2: el bloque «¿Primera vez?» (#fu-guide/#fu-gallery) se eliminó de forma permanente; la galería se alcanza desde la barra global (#nav-examples)
+        assert frame.locator('#fu-guide').count()==0 and page.locator('#nav-examples').is_visible()
+        print('PASS seis tarjetas, sin bloque «¿Primera vez?» y galería en la barra global, sin contraseña')
         page.locator('#nav-examples').click()
         frame.locator('#pj-gal .pj-card').first.wait_for(timeout=20000)
         assert frame.locator('#pj-gal .pj-card').count()==6
         print('PASS seis ejemplos desde barra global')
         page.locator('#nav button[data-page="hmi.html"]').click()
-        frame.locator('#k-home').wait_for(); frame.locator('#k-home').click()
+        # RC3-S2: dentro del contenedor la barra única del simulador ya trae «Inicio»; el enlace propio de la HMI (#k-home) se oculta para no duplicar barras de navegación.
+        #         La ruta de retorno al portal se prueba por la barra del contenedor (que es la que ve el usuario) y se exige que #k-home NO esté visible en el contenedor.
+        frame.locator('#k-home').wait_for(state='attached'); assert not frame.locator('#k-home').is_visible()
+        page.locator('#nav button[data-page="portal.html"]').click()
         frame.locator('#go-hmi').wait_for()
         print('PASS HMI Inicio vuelve al portal')
         assert page.evaluate('!!window.__PLC_SHELL')

@@ -1,0 +1,58 @@
+{
+ "id": "salida_por_entrada",
+ "titulo": "Una salida activada por una entrada",
+ "objetivo": "Encender la salida Y1 mientras el pulsador X1 está presionado.",
+ "tags": [
+  {
+   "name": "PULSADOR",
+   "ref": "DI:0",
+   "desc": "X1: pulsador"
+  },
+  {
+   "name": "LUZ",
+   "ref": "DO:0",
+   "desc": "Y1: lámpara"
+  }
+ ],
+ "esperado": "Y1 = X1 en cada scan: se enciende al presionar y se apaga al soltar.",
+ "simulacion": "Consola de E/S → RUN → conmute DI0: la salida DO0 lo sigue.",
+ "scada": [
+  "Lámpara enlazada a LUZ (color verde encendido).",
+  "Interruptor/lámpara solo informativa en el SCADA: el pulsador físico es X1 (la HMI no simula sensores)."
+ ],
+ "fbd": {
+  "nodes": [
+   {
+    "id": 1,
+    "type": "input1",
+    "data": {}
+   },
+   {
+    "id": 2,
+    "type": "output1",
+    "data": {}
+   }
+  ],
+  "links": [
+   {
+    "from": 1,
+    "to": 2,
+    "port": 1
+   }
+  ]
+ },
+ "ladder": [
+  "1: -| X0 |--( Y0 )"
+ ],
+ "ladder_motivo": null,
+ "verificacion": {
+  "fbd_compila": true,
+  "ladder": [
+   "1: -| X0 |--( Y0 )"
+  ],
+  "ladder_verificado": true,
+  "ir_check": true,
+  "tabla": true,
+  "motivo": null
+ }
+}

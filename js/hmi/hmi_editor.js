@@ -49,7 +49,7 @@
     function applyView() { vp.setAttribute('transform', 'translate(' + S.tx.toFixed(2) + ' ' + S.ty.toFixed(2) + ') scale(' + S.k.toFixed(5) + ')'); drawGrid(); drawOverlay(); emit('view'); }
     ed.zoomAt = function (f, cx, cy) { var r = rectPx(), px = cx === undefined ? r.width / 2 : cx - r.left, py = cy === undefined ? r.height / 2 : cy - r.top; var nk = Math.min(8, Math.max(0.1, S.k * f)); var wx = (px - S.tx) / S.k, wy = (py - S.ty) / S.k; S.k = nk; S.tx = px - wx * nk; S.ty = py - wy * nk; applyView(); };
     ed.setZoom = function (k) { ed.zoomAt(k / S.k); };
-    ed.fit = function () { var r = rectPx(), s = surf(); if (!r.width || !r.height) return; var pad = 28, k = Math.min((r.width - pad * 2) / s.w, (r.height - pad * 2) / s.h); S.k = Math.min(4, Math.max(0.1, k)); S.tx = (r.width - s.w * S.k) / 2; S.ty = (r.height - s.h * S.k) / 2; applyView(); };
+    ed.fit = function () { var r = rectPx(), s = surf(); if (!r.width || !r.height) return; var pad = S.fitPad != null ? S.fitPad : 28, k = Math.min((r.width - pad * 2) / s.w, (r.height - pad * 2) / s.h); S.k = Math.min(4, Math.max(0.1, k)); S.tx = (r.width - s.w * S.k) / 2; S.ty = (r.height - s.h * S.k) / 2; applyView(); };
     ed.view = function () { return { k: S.k, tx: S.tx, ty: S.ty }; };
 
     function drawGrid() {
@@ -555,7 +555,7 @@
       var T = M.TYPES[spec.type]; if (!T) return false; ed.addObject(spec.type, spec.props, { x: sp[0], y: sp[1] }); return true;
     };
     // arranque
-    if (typeof ResizeObserver !== 'undefined') { try { new ResizeObserver(function () { if (S.fitPending) { S.fitPending = false; ed.fit(); } else { applyView(); } }).observe(stage); } catch (x) { /* sin ResizeObserver */ } }
+    if (typeof ResizeObserver !== 'undefined') { try { new ResizeObserver(function () { if (S.fitPending) { S.fitPending = false; ed.fit(); } else if (S.autoFit) { ed.fit(); } else { applyView(); } }).observe(stage); } catch (x) { /* sin ResizeObserver */ } }
     S.fitPending = true; ed.rebuild();
     ed.listen = function () { };
     ed.getPolyActive = function () { return !!poly; };

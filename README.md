@@ -4,7 +4,7 @@
 
 ---
 
-> ## Versión 6.10.0-rc.2 — E10 (candidata, etapa E10: HMI/Ingeniería separadas, STOP con PWM, autenticación y WiFi)
+> ## Versión 6.10.0-rc.3 — E10 RC3 (candidata, etapa E10: HMI/Ingeniería separadas, STOP con PWM, autenticación y WiFi)
 > **El firmware continúa PENDIENTE DE COMPILACIÓN Y VALIDACIÓN EN ESP32 FÍSICO.** Lo verificado se probó en computadora (Node.js, Chromium real y pruebas de host con las fuentes de Arduino-ESP32 2.0.17).
 > PLC-CORE-MDE es **educativo y experimental**: **no es un PLC de seguridad** y no acredita cumplimiento de normas. La red del PLC se considera de confianza (sin HTTPS; PIN y CRC no son autenticación).
 > - Manual integral (28 temas): `docs/manual_integral/Manual_integral_E9_6.html` y `.pdf`.

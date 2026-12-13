@@ -8,7 +8,7 @@
   },
   "project": {
     "name": "Motor con velocidad proporcional",
-    "description": "Consigna virtual VS0 (0–100 %) → PWM1 (Y1, 5 kHz, 12 bits); Y2 habilita el puente de potencia con ARRANCAR/PARAR (PARAR domina). Ejemplo didáctico."
+    "description": "AI0 (potenciómetro, 0–4095) → PWM1 (Y1, 5 kHz, 12 bits, misma resolución: sin reescalar); X1 = MARCHA, X2 = PARADA (pulsadores físicos) y VC1 = PARADA OPERATIVA HMI → RS (PARAR domina) → Y2 habilita el puente de potencia. Ejemplo didáctico."
   },
   "editor": "fbd",
   "compat": {
@@ -28,10 +28,10 @@
           "data": {
             "1": {
               "id": 1,
-              "name": "vset1",
+              "name": "analog1",
               "data": {},
-              "class": "vset1",
-              "html": "<div>VS0</div>",
+              "class": "analog1",
+              "html": "<div>AI1</div>",
               "typenode": false,
               "inputs": {},
               "outputs": {
@@ -72,17 +72,17 @@
             },
             "3": {
               "id": 3,
-              "name": "vcmd1",
+              "name": "input1",
               "data": {},
-              "class": "vcmd1",
-              "html": "<div>VC1</div>",
+              "class": "input1",
+              "html": "<div>IN1</div>",
               "typenode": false,
               "inputs": {},
               "outputs": {
                 "output_1": {
                   "connections": [
                     {
-                      "node": "5",
+                      "node": "7",
                       "output": "input_1"
                     }
                   ]
@@ -93,18 +93,18 @@
             },
             "4": {
               "id": 4,
-              "name": "vcmd2",
+              "name": "input2",
               "data": {},
-              "class": "vcmd2",
-              "html": "<div>VC2</div>",
+              "class": "input2",
+              "html": "<div>IN2</div>",
               "typenode": false,
               "inputs": {},
               "outputs": {
                 "output_1": {
                   "connections": [
                     {
-                      "node": "5",
-                      "output": "input_2"
+                      "node": "6",
+                      "output": "input_1"
                     }
                   ]
                 }
@@ -114,6 +114,65 @@
             },
             "5": {
               "id": 5,
+              "name": "vcmd1",
+              "data": {},
+              "class": "vcmd1",
+              "html": "<div>VC1</div>",
+              "typenode": false,
+              "inputs": {},
+              "outputs": {
+                "output_1": {
+                  "connections": [
+                    {
+                      "node": "6",
+                      "output": "input_2"
+                    }
+                  ]
+                }
+              },
+              "pos_x": 100,
+              "pos_y": 100
+            },
+            "6": {
+              "id": 6,
+              "name": "or",
+              "data": {},
+              "class": "or",
+              "html": "<div>OR</div>",
+              "typenode": false,
+              "inputs": {
+                "input_1": {
+                  "connections": [
+                    {
+                      "node": "4",
+                      "input": "output_1"
+                    }
+                  ]
+                },
+                "input_2": {
+                  "connections": [
+                    {
+                      "node": "5",
+                      "input": "output_1"
+                    }
+                  ]
+                }
+              },
+              "outputs": {
+                "output_1": {
+                  "connections": [
+                    {
+                      "node": "7",
+                      "output": "input_2"
+                    }
+                  ]
+                }
+              },
+              "pos_x": 100,
+              "pos_y": 100
+            },
+            "7": {
+              "id": 7,
               "name": "rs",
               "data": {},
               "class": "rs",
@@ -131,7 +190,7 @@
                 "input_2": {
                   "connections": [
                     {
-                      "node": "4",
+                      "node": "6",
                       "input": "output_1"
                     }
                   ]
@@ -141,7 +200,7 @@
                 "output_1": {
                   "connections": [
                     {
-                      "node": "6",
+                      "node": "8",
                       "output": "input_1"
                     }
                   ]
@@ -150,8 +209,8 @@
               "pos_x": 100,
               "pos_y": 100
             },
-            "6": {
-              "id": 6,
+            "8": {
+              "id": 8,
               "name": "output2",
               "data": {},
               "class": "output2",
@@ -161,7 +220,7 @@
                 "input_1": {
                   "connections": [
                     {
-                      "node": "5",
+                      "node": "7",
                       "input": "output_1"
                     }
                   ]
@@ -180,7 +239,7 @@
     "format": "ir",
     "meta": {
       "source": "fbd",
-      "nodeCount": 6,
+      "nodeCount": 8,
       "version": 4
     },
     "memory": {
@@ -196,7 +255,7 @@
       "nodes": [
         {
           "id": 1,
-          "type": "vset1",
+          "type": "analog1",
           "in1": null,
           "in2": null,
           "outputs": [
@@ -219,7 +278,7 @@
           "scaleOutMin": 0,
           "scaleOutMax": 100,
           "address": {
-            "area": "VS",
+            "area": "A",
             "index": 0
           }
         },
@@ -248,11 +307,69 @@
         },
         {
           "id": 3,
+          "type": "input1",
+          "in1": null,
+          "in2": null,
+          "outputs": [
+            7
+          ],
+          "preset": 0,
+          "value": 0,
+          "op": ">",
+          "outIdx": 0,
+          "pv": 0,
+          "inMin": 0,
+          "inMax": 4095,
+          "outMin": 0,
+          "outMax": 100,
+          "memIn1": null,
+          "memIn2": null,
+          "memOut": null,
+          "scaleInMin": 0,
+          "scaleInMax": 4095,
+          "scaleOutMin": 0,
+          "scaleOutMax": 100,
+          "address": {
+            "area": "X",
+            "index": 0
+          }
+        },
+        {
+          "id": 4,
+          "type": "input2",
+          "in1": null,
+          "in2": null,
+          "outputs": [
+            6
+          ],
+          "preset": 0,
+          "value": 0,
+          "op": ">",
+          "outIdx": 0,
+          "pv": 0,
+          "inMin": 0,
+          "inMax": 4095,
+          "outMin": 0,
+          "outMax": 100,
+          "memIn1": null,
+          "memIn2": null,
+          "memOut": null,
+          "scaleInMin": 0,
+          "scaleInMax": 4095,
+          "scaleOutMin": 0,
+          "scaleOutMax": 100,
+          "address": {
+            "area": "X",
+            "index": 1
+          }
+        },
+        {
+          "id": 5,
           "type": "vcmd1",
           "in1": null,
           "in2": null,
           "outputs": [
-            5
+            6
           ],
           "preset": 0,
           "value": 0,
@@ -276,12 +393,12 @@
           }
         },
         {
-          "id": 4,
-          "type": "vcmd2",
-          "in1": null,
-          "in2": null,
+          "id": 6,
+          "type": "or",
+          "in1": 3,
+          "in2": 4,
           "outputs": [
-            5
+            7
           ],
           "preset": 0,
           "value": 0,
@@ -298,19 +415,15 @@
           "scaleInMin": 0,
           "scaleInMax": 4095,
           "scaleOutMin": 0,
-          "scaleOutMax": 100,
-          "address": {
-            "area": "V",
-            "index": 1
-          }
+          "scaleOutMax": 100
         },
         {
-          "id": 5,
+          "id": 7,
           "type": "rs",
           "in1": 2,
-          "in2": 3,
+          "in2": 5,
           "outputs": [
-            6
+            8
           ],
           "preset": 0,
           "value": 0,
@@ -334,9 +447,9 @@
           }
         },
         {
-          "id": 6,
+          "id": 8,
           "type": "output2",
-          "in1": 4,
+          "in1": 6,
           "in2": null,
           "outputs": [],
           "preset": 0,
@@ -368,22 +481,44 @@
       2,
       3,
       4,
-      5
+      5,
+      6,
+      7
     ]
   },
   "symbolTable": {
     "version": 1,
     "source": "fbd",
-    "canonicalKey": "1:vset1[2]|2:pwm[]|3:vcmd1[5]|4:vcmd2[5]|5:rs[6]|6:output2[]",
+    "canonicalKey": "1:analog1[2]|2:pwm[]|3:input1[7]|4:input2[6]|5:vcmd1[6]|6:or[7]|7:rs[8]|8:output2[]",
     "symbols": [
       {
-        "name": "VS0",
-        "area": "VS",
+        "name": "A0",
+        "area": "A",
         "index": 0,
-        "type": "DINT",
-        "label": "SCADA Setpoint",
+        "type": "INT",
+        "label": "Analog Input",
         "drawflowId": 1,
-        "nodeType": "vset1",
+        "nodeType": "analog1",
+        "hasAddress": true
+      },
+      {
+        "name": "X0",
+        "area": "X",
+        "index": 0,
+        "type": "BOOL",
+        "label": "Digital Input",
+        "drawflowId": 3,
+        "nodeType": "input1",
+        "hasAddress": true
+      },
+      {
+        "name": "X1",
+        "area": "X",
+        "index": 1,
+        "type": "BOOL",
+        "label": "Digital Input",
+        "drawflowId": 4,
+        "nodeType": "input2",
         "hasAddress": true
       },
       {
@@ -392,18 +527,8 @@
         "index": 0,
         "type": "BOOL",
         "label": "SCADA Command",
-        "drawflowId": 3,
+        "drawflowId": 5,
         "nodeType": "vcmd1",
-        "hasAddress": true
-      },
-      {
-        "name": "V1",
-        "area": "V",
-        "index": 1,
-        "type": "BOOL",
-        "label": "SCADA Command",
-        "drawflowId": 4,
-        "nodeType": "vcmd2",
         "hasAddress": true
       },
       {
@@ -412,7 +537,7 @@
         "index": 0,
         "type": "BOOL",
         "label": "Memory Bit",
-        "drawflowId": 5,
+        "drawflowId": 7,
         "nodeType": "rs",
         "hasAddress": true
       },
@@ -422,16 +547,17 @@
         "index": 1,
         "type": "BOOL",
         "label": "Digital Output",
-        "drawflowId": 6,
+        "drawflowId": 8,
         "nodeType": "output2",
         "hasAddress": true
       }
     ],
     "stats": {
-      "total": 5,
+      "total": 6,
       "byArea": {
-        "VS": 1,
-        "V": 2,
+        "A": 1,
+        "X": 2,
+        "V": 1,
         "M": 1,
         "Y": 1
       },
@@ -441,6 +567,6 @@
   "checksum": {
     "algorithm": "crc32",
     "covers": "diagram+ir",
-    "value": "0a549812"
+    "value": "2fd38d3b"
   }
 }

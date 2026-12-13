@@ -205,7 +205,7 @@
     sup.onChange(function () { try { paint(); } catch (e) { /* */ } });
     var timer = setInterval(function () { try { paint(); } catch (e) { /* */ } }, 1000);
     paint();
-    return { paint: paint, select: function (k) { state.sel = k; paint(); }, openForm: openForm, destroy: function () { clearInterval(timer); host.textContent = ''; } };
+    return { summary: function () { return D.summary(); }, paint: paint, select: function (k) { state.sel = k; paint(); }, openForm: openForm, destroy: function () { clearInterval(timer); host.textContent = ''; } };
   }
   return { mount: mount };
 }));

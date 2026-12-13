@@ -11,7 +11,7 @@ function plant(prog) {
   const code = ['plc_sim_state.js', 'plc_sim_io.js', 'plc_sim_scada.js', 'plc_sim_runtime.js'].map(f => fs.readFileSync(path.join(REPO, 'simulator', f), 'utf8')).join('\n');
   vm.runInContext(code + '\n;this.__x={SimState,parseProgram,plcScan,PLC_MODE,ScadaSim};', ctx);
   const x = ctx.__x; x.ScadaSim.init(); if (prog) x.parseProgram(JSON.stringify(prog)); x.SimState.plcMode = x.PLC_MODE.RUN;
-  const eng = SP.create({ state: x.SimState });
+  const eng = SP.create({ state: x.SimState }); ctx.window.__simProcessEngine = eng;
   return { S: x.SimState, eng, scan(n, render) { for (let i = 0; i < n; i++) { x.plcScan(); eng.afterScan(); T += 10; if (render && i % render === 0) { eng.status(); eng.truth(); } } }, T: () => T };
 }
 const tank = (extra) => Object.assign({ kind: SP.KIND, version: 1, name: 'Tanque', params: { qin: 8, qout: 3, leak: 0 }, inputs: { bomba: 'Y1' },
@@ -49,8 +49,8 @@ check('V2 JSON inválido/ no objeto', !SP.validate('{x').ok && !SP.validate('[1]
 check('V3 modelo gigante rechazado', !SP.validate('{"a":"' + 'x'.repeat(70000) + '"}').ok);
 
 // ── C: lazo cerrado con el runtime real ──
-{ const P = plant(progTank); check('C0 carga el modelo y toma posesión de X1, X2 y AI0', P.eng.load(tank()).ok && P.S.inputOwner.X1 === 'model' && P.S.inputOwner.X2 === 'model' && P.S.inputOwner.AI0 === 'model');
-  P.eng.start(); P.scan(10);
+{ const P = plant(progTank); check('C0 (RC3) cargar el modelo NO toma posesión de las entradas; al INICIARLO toma X1, X2 y AI0', P.eng.load(tank()).ok && !(P.S.inputOwner||{}).X1 && !(P.S.inputOwner||{}).AI0 && (P.eng.start(), P.S.inputOwner.X1 === 'model' && P.S.inputOwner.X2 === 'model' && P.S.inputOwner.AI0 === 'model'));
+   P.scan(10);
   check('C1 con nivel 50% (<90): sensor alto=0, bomba (Y1) encendida por el PLC y el nivel SUBE', P.S.inputs[0] === false && P.S.outputs[0] === true && P.eng.truth().nivel > 50, [P.S.inputs[0], P.S.outputs[0], P.eng.truth().nivel]);
   P.scan(900);
   const lv = P.eng.truth().nivel; check('C2 tras 9 s el nivel llega a ~90% y se MANTIENE oscilando (bomba apaga/enciende por el sensor)', lv > 85 && lv < 91, lv);
@@ -80,11 +80,11 @@ check('V3 modelo gigante rechazado', !SP.validate('{"a":"' + 'x'.repeat(70000) +
   check('S3 sin eval/new Function/fetch/DOM/almacenamiento en el motor', !/\beval\(|new Function|\bfetch\b|XMLHttpRequest|document\.|localStorage|innerHTML|setTimeout|setInterval|Date\.now|Math\.random|performance\.now/.test(src));
 }
 // ── O: propiedad de entradas ──
-{ const P = plant(progTank); P.eng.load(tank()); check('O1 cargado: el modelo es dueño de X1/X2/AI0', P.eng.owns('X1') && P.eng.owns('AI0'));
+{ const P = plant(progTank); P.eng.load(tank()); P.eng.start(); check('O1 iniciado (RC3): el modelo es dueño de X1/X2/AI0', P.eng.owns('X1') && P.eng.owns('AI0'));
   P.eng.start(); P.eng.stop(); check('O2 detener libera las entradas para el panel manual', !P.S.inputOwner.X1 && !P.S.inputOwner.AI0 && !P.eng.owns('X1'), P.S.inputOwner);
   P.eng.start(); check('O3 al reanudar vuelve a tomar posesión', P.S.inputOwner.X1 === 'model');
   P.eng.unload(); check('O4 descargar libera todo', !P.S.inputOwner.X1 && !P.S.inputOwner.X2 && !P.S.inputOwner.AI0);
-  const q = plant(null); q.eng.load(tank({ sensors: [{ id: 'a', to: 'X1', expr: 'nivel>=90' }], faults: [] })); check('O5 solo posee las entradas que declara (X2 y AI0 siguen siendo manuales)', !q.S.inputOwner.X2 && !q.S.inputOwner.AI0 && q.S.inputOwner.X1 === 'model'); }
+  const q = plant(null); q.eng.load(tank({ sensors: [{ id: 'a', to: 'X1', expr: 'nivel>=90' }], faults: [] })); q.eng.start(); check('O5 solo posee las entradas que declara (X2 y AI0 siguen siendo manuales)', !q.S.inputOwner.X2 && !q.S.inputOwner.AI0 && q.S.inputOwner.X1 === 'model'); }
 // ── F: fallas simuladas ──
 { const P = plant(progTank); P.eng.load(tank()); P.eng.start();
   check('F1 todas las fallas se declaran como SIMULADAS y empiezan inactivas', P.eng.faults().every(f => f.simulated === true && f.active === false));

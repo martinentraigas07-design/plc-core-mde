@@ -81,6 +81,7 @@
   function preview(d, o) {
     o = o || {}; var SS = { inputs: [false, false], analog: [0], outputs: [false, false, false, false], pwmValues: [0, 0, 0, 0], inputOwner: {} };
     var eng = SP.create({ state: SS }), r = eng.load(JSON.stringify(d)); if (!r.ok) return { ok: false, errors: r.errors };
+    eng.reset(); eng.start(); eng.pause && eng.pause();   /* RC3: motor AISLADO — los sensores se aplican al iniciar (cargar ya no toma posesión de entradas) */
     var secs = Math.min(300, Math.max(1, +o.seconds || 30)), n = Math.round(secs / SP.DT), every = Math.max(1, Math.floor(n / 400)), sch = (o.schedule || []).slice().sort(function (a, b) { return a.t - b.t; }), si = 0;
     function setIn(alias, v) { var src = (r.model.inputs || {})[alias]; if (!src) return; if (src[0] === 'Y') SS.outputs[+src[1] - 1] = +v >= 0.5; else SS.pwmValues[+src[3] - 1] = Math.round(Math.min(1, Math.max(0, +v)) * 4095); }
     Object.keys(o.inputs || {}).forEach(function (k) { setIn(k, o.inputs[k]); }); (o.faults || []).forEach(function (f) { eng.setFault(f, true); }); Object.keys(o.params || {}).forEach(function (k) { eng.setParam(k, +o.params[k]); });

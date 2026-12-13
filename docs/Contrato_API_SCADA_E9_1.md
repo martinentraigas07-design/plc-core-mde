@@ -79,3 +79,6 @@ Lease 10 000 ms · TTL 100–10 000 ms · 5 intentos de PIN / bloqueo 30 000 ms 
 - `DO:n`, `pwm[]` y `ef` reflejan lo **efectivamente aplicado** a los pines/LEDC (no lo calculado por el programa). `DL:n` conserva el valor lógico.
 - `GET /api/auth/status` agrega `"damaged"` (`1` = configuración de autenticación dañada: Ingeniería bloqueada, la HMI sigue). `POST /api/auth/login` responde `423 auth_damaged` en ese estado.
 - Los endpoints que modifican el PLC exigen **POST** (además de sesión y `X-PLC-Action: 1`); otros métodos ⇒ `405` sin efecto.
+
+## Adenda RC3 (6.10.0-rc.3)
+TAG `PD:n` (duty PWM efectivo) y `MV:n` (variables de modelo, solo simulador): ver `docs/Adenda_contrato_PWM_RC3.md`. `PW:n` y el snapshot del firmware no cambian.

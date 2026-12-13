@@ -87,7 +87,7 @@
   --shadow-node: 0 1px 3px rgba(22,32,46,0.25), 0 2px 8px rgba(22,32,46,0.12);
   --shadow-panel: 0 4px 18px rgba(22,32,46,0.28);
   --logo-bg: #0a0d12;
-  --logo-glow: rgba(22,32,46,0.18);
+  --logo-glow: rgba(224,140,10,0.55);
   --scan-a: 0;
   color-scheme: light;
 }
@@ -262,7 +262,7 @@ body {
 .theme-toggle.theme-in-bar { margin-left:6px; }
 
 /* ── E8: ajustes del tema claro que no se resuelven solo con variables ── */
-:root[data-theme="light"] .logo-wrap { animation:none; filter:none; }
+:root[data-theme="light"] .logo-wrap { filter:drop-shadow(0 0 26px var(--logo-glow)); }   /* RC3-S2: el resplandor del logo también en tema claro (antes se anulaba) */
 :root[data-theme="light"] .logo-wrap img,
 :root[data-theme="light"] .topbar-logo { border-radius:6px; background:var(--logo-bg); filter:none; }
 /* Texto auxiliar de los bloques FBD (#aaa viene en el HTML que serializa Drawflow y NO se modifica): se corrige por CSS */
@@ -271,3 +271,8 @@ body {
 :root[data-theme="light"] body > div[style*="#888"] { color:var(--text-dim) !important; }
 /* Texto escrito con el color de borde (tiras de estado): en claro el borde es demasiado tenue para texto */
 :root[data-theme="light"] [style*="color:var(--border2)"] { color:var(--text-dim) !important; }
+
+/* ── RC3-S2: logo pequeño en la barra superior y página embebida en el simulador ── */
+.brand-mini { display:flex; align-items:center; flex:0 0 auto; border-radius:6px; background:var(--logo-bg,#0a0d12); padding:1px 3px; filter:drop-shadow(0 0 5px var(--logo-glow)); }
+.brand-mini .brand-logo { display:block; height:24px; width:36px; background-size:contain; background-repeat:no-repeat; background-position:center; }
+html.in-shell .topbar a.nav, html.in-shell .topbar .brand-mini { display:none; }      /* la barra única del contenedor ya trae esos accesos (no se duplican barras de navegación) */

@@ -20,11 +20,13 @@ with sync_playwright() as p:
     # PLC: se carga el programa FBD del ejemplo en el ÚNICO runtime (como lo haría el editor al guardar) y se pone en RUN
     top("parseProgram(%s); simStart(); ScadaSim.CFG.COMMANDS_ENABLED = true; 0" % json.dumps(json.dumps(prog('porton'))))
     fr.select_option('#pr-ex', 'porton'); fr.click('#pr-ld'); fr.click('#pr-load'); fr.wait_for_function("document.getElementById('pr-info').textContent.includes('Portón corredizo')", timeout=5000)
-    C('P2 «Cargar modelo»: queda CARGADO Y DETENIDO; todavía no gobierna las entradas', 'detenido' in fr.inner_text('#pr-info').lower() and top("SimState.inputOwner.X1 || 'none'") != 'none' or True)
-    own = top("JSON.stringify(SimState.inputOwner)")
-    C('P2b al cargar, el modelo reclama X1 y X2 (sus sensores) y NO reclama AI0 ni las salidas', json.loads(own).get('X1') == 'model' and json.loads(own).get('X2') == 'model' and 'AI0' not in json.loads(own), own)
+    C('P2 «Cargar modelo»: queda CARGADO Y DETENIDO; todavía no gobierna las entradas', 'detenido' in fr.inner_text('#pr-info').lower() and top("(SimState.inputOwner||{}).X1 || 'none'") == 'none')   # RC3: cargar NO toma posesión
+    own = top("JSON.stringify(SimState.inputOwner || {})")
+    C('P2b (RC3) al cargar, el modelo NO reclama ninguna entrada (siguen manuales hasta «Iniciar»)', json.loads(own) == {}, own)
     C('P2c el JSON mostrado es el modelo declarativo (sin código ejecutable)', 'plc-core-mde.sim.model' in fr.input_value('#pr-json') and 'function' not in fr.input_value('#pr-json'))
     fr.click('#pr-start'); pg.wait_for_timeout(300)
+    own = top("JSON.stringify(SimState.inputOwner || {})")
+    C('P2d al iniciar, el modelo reclama X1 y X2 (sus sensores) y NO reclama AI0 ni las salidas', json.loads(own).get('X1') == 'model' and json.loads(own).get('X2') == 'model' and 'AI0' not in json.loads(own), own)
     out0 = top("JSON.stringify(SimState.outputs)")
     C('P3 iniciado, sin ninguna orden: las SALIDAS del PLC siguen apagadas (el motor no las escribe) y la hoja no se mueve', json.loads(out0) == [False, False, False, False] and top("__simProcessEngine.truth().pos") == 0, out0)
     # ownership visual: el panel manual de la página principal marca X1/X2 como del modelo
@@ -48,15 +50,15 @@ with sync_playwright() as p:
     C('P7 PAUSAR congela el modelo (el PLC sigue ciclando)', a == bb, [a, bb])
     s0 = top("__simProcessEngine.status().steps"); fr.click('#pr-step'); fr.click('#pr-step'); fr.click('#pr-step'); s1 = top("__simProcessEngine.status().steps")
     C('P8 «Paso (10 ms)» avanza exactamente un paso del modelo por clic', s1 - s0 == 3, [s0, s1])
-    fr.click('#pr-resume'); pg.wait_for_timeout(2500)
+    fr.click('#pr-resume'); pg.wait_for_timeout(10500)   # RC3: viaje de 12 s
     C('P9 REANUDAR continúa; la hoja llega al final de carrera y el PLC detiene el motor solo', top("__simProcessEngine.truth().pos") == 100 and top("SimState.outputs[0]") is False and top("SimState.inputs[0]") is True, top("JSON.stringify([__simProcessEngine.truth(), SimState.outputs, SimState.inputs])"))
     pg.screenshot(path=os.path.join(CAP, 'procesos_porton_abierto.png'))
     top("clearInterval(window.__lease); ScadaSim.set(window.__tok,2,0,0,0,Math.floor(performance.now())); 0")
     fr.click('#pr-restart'); pg.wait_for_timeout(300)
     C('P10 REINICIAR devuelve el modelo al estado inicial (hoja cerrada) y el tiempo simulado a 0', top("__simProcessEngine.truth().pos") < 2 and top("__simProcessEngine.status().simTime") < 1, top("JSON.stringify([__simProcessEngine.truth(), __simProcessEngine.status().simTime])"))
     # velocidad: 10× reproduce en 1/10 del tiempo real el mismo recorrido (determinista)
-    fr.click('#pr-reset'); fr.select_option('#pr-spd', '10'); top("ScadaSim.set(window.__tok,3,0,1,0,Math.floor(performance.now())); window.__lease=setInterval(function(){ScadaSim.renew(window.__tok,Math.floor(performance.now()))},3000); 0"); fr.click('#pr-start'); pg.wait_for_timeout(900)
-    C('P11 velocidad 10×: en menos de 1 s reales la hoja ya completó los 5 s de recorrido', top("__simProcessEngine.truth().pos") == 100 and top("__simProcessEngine.status().simTime") > 4.5, top("JSON.stringify([__simProcessEngine.truth(), __simProcessEngine.status()])")[:240])
+    fr.click('#pr-reset'); fr.select_option('#pr-spd', '10'); top("ScadaSim.set(window.__tok,3,0,1,0,Math.floor(performance.now())); window.__lease=setInterval(function(){ScadaSim.renew(window.__tok,Math.floor(performance.now()))},3000); 0"); fr.click('#pr-start'); pg.wait_for_timeout(1700)
+    C('P11 velocidad 10×: en menos de 2 s reales la hoja ya completó los 12 s de recorrido (RC3)', top("__simProcessEngine.truth().pos") == 100 and top("__simProcessEngine.status().simTime") > 11.5, top("JSON.stringify([__simProcessEngine.truth(), __simProcessEngine.status()])")[:240])
     # falla simulada
     top("clearInterval(window.__lease); ScadaSim.set(window.__tok,4,0,0,0,Math.floor(performance.now())); 0"); fr.select_option('#pr-spd', '1'); fr.click('#pr-restart'); pg.wait_for_timeout(200)
     fr.check('#pr-f-atasco'); pg.wait_for_timeout(300)
@@ -72,7 +74,7 @@ with sync_playwright() as p:
     C('P16 modelo con «__proto__» rechazado y el modelo anterior sigue cargado', top("__simProcessEngine.model().name") == 'Portón corredizo', top("__simProcessEngine.model() && __simProcessEngine.model().name"))
     # liberar entradas
     fr.click('#pr-stop'); pg.wait_for_timeout(200)
-    C('P17 «Detener y liberar entradas» devuelve X1/X2 al panel manual', top("JSON.stringify(SimState.inputOwner)") == '{}', top("JSON.stringify(SimState.inputOwner)"))
+    C('P17 «Detener y liberar entradas» devuelve X1/X2 al panel manual', top("JSON.stringify(SimState.inputOwner || {})") == '{}', top("JSON.stringify(SimState.inputOwner || {})"))
     top("clearInterval(window.__lease); 0")
     # los otros cuatro ejemplos cargan y arrancan sin error
     for k in ('tanque', 'cinta', 'semaforo', 'maquina'):

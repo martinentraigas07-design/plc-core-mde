@@ -197,6 +197,7 @@ function simPanelInject() {
 // Lee directamente de SimState — sin fetch.
 // =============================================================
 function simPanelRefresh() {
+  try { _spFit(); } catch (e) { /* sin panel */ }
   // ── Modo ────────────────────────────────────────────────────
   const isRun    = SimState.plcMode === PLC_MODE.RUN;
   const modeTag  = document.getElementById('sim-mode-tag');
@@ -229,18 +230,27 @@ function simPanelRefresh() {
   if (aiVal) { aiVal.textContent = SimState.analog[0] ?? 0; aiVal.setAttribute('data-origin', _simOwned('AI0') ? 'modelo' : 'manual'); aiVal.title = _simOwned('AI0') ? 'Controlada por el modelo de proceso (origen: MODELO)' : ''; }
   const aiSl = document.getElementById('sim-ai-0'); if (aiSl) { const o = _simOwned('AI0'); aiSl.disabled = o; if (o) aiSl.value = SimState.analog[0] ?? 0; }
 
-  // ── Salidas digitales ────────────────────────────────────────
+  // ── Salidas digitales y PWM (RC3: UNA sola fuente = el snapshot efectivo del PLC simulado, el mismo que usan TAGs y SCADA) ──────────
+  //   LED DOn = canal energizado (efectivo: duty>0 o digital activo, y en RUN). Barra PWM solo para canales en modo PWM (máscara pm);
+  //   un canal digital muestra «DIG ON/OFF», nunca «PWM 100 %».
+  let _sn = null; try { _sn = (typeof ScadaSim !== 'undefined' && ScadaSim.snapshot) ? ScadaSim.snapshot() : null; } catch (e) { _sn = null; }
   SimState.outputs.forEach((val, i) => {
     const led = document.getElementById(`sim-led-out${i}`);
-    if (led) led.className = 'sim-out-led ' + (val ? 'on' : '');
+    const on = _sn ? ((_sn.ef >> i) & 1) === 1 : !!val;
+    if (led) led.className = 'sim-out-led ' + (on ? 'on' : '');
   });
-
-  // ── PWM ──────────────────────────────────────────────────────
   SimState.pwmValues.forEach((val, i) => {
     const fill = document.getElementById(`sim-pwm-${i}`);
     const valEl = document.getElementById(`sim-pwm-val-${i}`);
-    if (fill)  fill.style.width  = Math.round(val / 4095 * 100) + '%';
-    if (valEl) { valEl.textContent = Math.round(val / 4095 * 100) + '%'; valEl.title = 'duty comandado ' + val + ' / 4095 (no es velocidad medida)'; }
+    const isPwm = _sn ? ((_sn.pm >> i) & 1) === 1 : true;
+    const eff = _sn ? _sn.pwm[i] : val;
+    if (isPwm) {
+      if (fill)  fill.style.width  = Math.round(eff / 4095 * 100) + '%';
+      if (valEl) { valEl.textContent = Math.round(eff / 4095 * 100) + '%'; valEl.title = 'duty PWM efectivo ' + eff + ' / 4095 (no es velocidad medida)'; }
+    } else {
+      if (fill)  fill.style.width  = '0%';
+      if (valEl) { valEl.textContent = eff > 0 ? 'DIG ON' : 'DIG'; valEl.title = 'Canal en modo DIGITAL (no PWM): ' + (eff > 0 ? 'activo' : 'inactivo'); }
+    }
   });
   _refreshCmds();
 
@@ -412,7 +422,16 @@ function _spLoad() {
 function _spSave() { try { sessionStorage.setItem(_SP_KEY, JSON.stringify(_spState)); } catch (e) { /* sin almacenamiento */ } }
 
 // Mantiene el panel (y su encabezado) dentro del área visible y por debajo de la barra superior del contenedor.
+/* RC3: la ALTURA del cuerpo se limita al espacio realmente disponible (ventana − barra superior − márgenes): el encabezado queda siempre visible y el resto se desplaza dentro del panel. */
+function _spFit() {
+  const panel = document.getElementById('sim-panel'), body = document.getElementById('sim-panel-body'); if (!panel || !body || panel.hidden) return;
+  const bar = document.getElementById('bar'), minTop = bar ? Math.ceil(bar.getBoundingClientRect().bottom) : 0, vh = window.innerHeight || 600;
+  const hh = (document.getElementById('sim-drag-handle') || {}).offsetHeight || 24;
+  const maxBody = Math.max(60, vh - minTop - hh - 16 - 12 - 24);       // 16 = margen inferior · 12 = holgura · 24 = relleno del panel
+  body.style.maxHeight = maxBody + 'px'; body.style.overflowY = 'auto'; body.style.overscrollBehavior = 'contain';
+}
 function _spClamp() {
+  _spFit();
   const panel = document.getElementById('sim-panel'); if (!panel || _spState.x === null || _spState.y === null) return;
   const bar = document.getElementById('bar'), minTop = bar ? Math.ceil(bar.getBoundingClientRect().bottom) : 0;
   const hh = (document.getElementById('sim-drag-handle') || {}).offsetHeight || 24;
@@ -586,7 +605,7 @@ function _injectSimStyles() {
     .sim-cmd-btn.on { border-color: var(--green, #3ddc84); color: var(--green, #3ddc84); }
     .sim-cmd-btn:disabled { opacity: .5; cursor: not-allowed; }
     #sim-panel.sim-collapsed { width: auto; min-width: 150px; }
-    #sim-panel-body { max-height: calc(100vh - 120px); overflow: auto; }
+    #sim-panel-body { max-height: calc(100vh - 120px); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
     @media (max-width: 600px) { #sim-panel { right: 8px; bottom: 8px; } }
     #sim-panel {
       position: fixed;
@@ -798,7 +817,7 @@ function _injectSimStyles() {
       border-radius: 3px;
       transition: width .12s;
     }
-    .sim-pwm-val { width: 28px; text-align: right; color: var(--text-dim, #4a6070); }
+    .sim-pwm-val { width: 44px; text-align: right; color: var(--text-dim, #4a6070); }
 
     /* Timers / Counters */
     .sim-timer-row {

@@ -1,0 +1,86 @@
+{
+ "id": "marcha_paro",
+ "titulo": "Marcha / paro con enclavamiento (RS)",
+ "objetivo": "X1 (marcha) arranca y mantiene Y1; X2 (paro) lo detiene. El paro domina.",
+ "tags": [
+  {
+   "name": "MARCHA",
+   "ref": "DI:0",
+   "desc": "X1"
+  },
+  {
+   "name": "PARO",
+   "ref": "DI:1",
+   "desc": "X2"
+  },
+  {
+   "name": "MOTOR",
+   "ref": "DO:0",
+   "desc": "Y1"
+  }
+ ],
+ "esperado": "Un pulso en X1 deja Y1 en 1 (memoria); un pulso en X2 lo pone en 0. Con ambas a la vez gana el paro.",
+ "simulacion": "Pulse DI0 y suéltelo: DO0 sigue encendida. Pulse DI1: se apaga.",
+ "scada": [
+  "Lámpara MOTOR; el pulsador físico es X1/X2 (o un comando VC previsto en el programa si lo agrega)."
+ ],
+ "fbd": {
+  "nodes": [
+   {
+    "id": 1,
+    "type": "input1",
+    "data": {}
+   },
+   {
+    "id": 2,
+    "type": "input2",
+    "data": {}
+   },
+   {
+    "id": 3,
+    "type": "rs",
+    "data": {}
+   },
+   {
+    "id": 4,
+    "type": "output1",
+    "data": {}
+   }
+  ],
+  "links": [
+   {
+    "from": 1,
+    "to": 3,
+    "port": 1
+   },
+   {
+    "from": 2,
+    "to": 3,
+    "port": 2
+   },
+   {
+    "from": 3,
+    "to": 4,
+    "port": 1
+   }
+  ]
+ },
+ "ladder": [
+  "1: -| X0 |--(S M0)",
+  "2: -| X1 |--(R M0)",
+  "3: -| M0 |--( Y0 )"
+ ],
+ "ladder_motivo": null,
+ "verificacion": {
+  "fbd_compila": true,
+  "ladder": [
+   "1: -| X0 |--(S M0)",
+   "2: -| X1 |--(R M0)",
+   "3: -| M0 |--( Y0 )"
+  ],
+  "ladder_verificado": true,
+  "ir_check": true,
+  "tabla": true,
+  "motivo": null
+ }
+}

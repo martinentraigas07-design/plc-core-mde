@@ -6,6 +6,7 @@
 <title>PLC-CORE-MDE — Manual de Programación</title>
 <script src="simulator/sim_public_entry.js"></script>
 <script src="js/ui/theme.js"></script>
+<script src="js/ui/brand.js"></script>
 <script src="js/ui/version.js"></script>
 <script src="js/api/plc_auth.js"></script>
 <link rel="stylesheet" href="style.css">
@@ -124,6 +125,8 @@
     <div class="toc-title">Contenido</div>
     <a href="#intro">Introducción</a>
     <a href="#primeros-pasos">Primeros pasos (simulador)</a>
+    <a href="#basicos">Ejemplos básicos (FBD/Ladder/SCADA)</a>
+    <a href="#seis-ejemplos">Los seis ejemplos integrales</a>
     <a href="#hmi-ingenieria">HMI e Ingeniería (E10)</a>
     <a href="#seguridad">Contraseña y seguridad</a>
     <a href="#wifi-ap-sta">WiFi AP / red</a>
@@ -149,7 +152,7 @@
   <div class="manual-content">
 
     <h1 id="intro">Introducción al entorno</h1>
-    <p class="ver-line">Versión <strong data-plc-version>6.10.0-rc.2 — E10</strong></p>
+    <p class="ver-line">Versión <strong data-plc-version>6.10.0-rc.3 — E10 RC3</strong></p>
     <p>El PLC-CORE-MDE se programa con el editor <strong>FBD (Function Block Diagram)</strong>, uno de los 5 lenguajes definidos por la norma IEC 61131-3. Cada "bloque" representa una función: entradas físicas, operaciones lógicas, temporizadores, contadores y salidas.</p>
     <p><strong>Conexión:</strong> conectar el computador a la red WiFi <code>PLC_CORE_MDE</code> (clave: <code>12345678</code>), abrir el navegador en <code>192.168.4.1</code></p>
 
@@ -172,8 +175,98 @@
     <h3>6. Probar fallas simuladas y guardar</h3>
     <p>En <strong>Procesos</strong> inicie el modelo y active una falla simulada: observe alarmas y diagnóstico (el diagnóstico solo ve lo que el PLC observa). Para guardar su trabajo use <strong>SCADA → Proyecto → Exportar proyecto completo</strong>.</p>
 
+    <!--BASICOS:begin-->
+<h1 id="basicos">Ejemplos básicos paso a paso (FBD, Ladder y SCADA)</h1>
+<p>Orden didáctico: de lo más simple a lo más completo. Cada ejemplo trae objetivo, entradas/salidas, tabla de TAGs, programa FBD, el <strong>Ladder equivalente</strong>, el resultado esperado y cómo probarlo en el simulador. El Ladder se <strong>generó con el conversor del propio editor y se verificó automáticamente</strong> (recompilación y comparación con las secuencias del PLC); donde no se pudo representar en Ladder se indica el motivo. Los diagramas se escriben en texto (contactos <code>-| X1 |-</code>, contacto negado <code>-|/ X1 |-</code>, bobina <code>-( Y1 )</code>, <code>S</code>/<code>R</code> = set/reset, <code>//</code> = ramas en paralelo).</p>
+<h3>Cómo se relacionan las piezas</h3><ul><li><strong>Programa del PLC (FBD o Ladder)</strong>: es lo que ejecuta el PLC. Decide las salidas.</li><li><strong>Consola E/S (solo simulador)</strong>: simula las <em>señales externas</em> (entradas X1, X2 y AI0) y muestra las salidas.</li><li><strong>Modelo físico (solo simulador, pestaña Procesos)</strong>: representa el proceso (tanque, cinta, horno…); produce señales de sensores que se ven en la consola como «MODELO». Cuando una entrada la gobierna un modelo, la consola la bloquea; se distingue: manual / modelo / sin uso.</li><li><strong>TAGs</strong>: nombres para las variables del PLC (DI, DO, AI, PD, MV, VC…). SCADA y HMI se enlazan a TAGs.</li><li><strong>SCADA</strong> (editor): donde usted dibuja la pantalla y enlaza objetos a TAGs. <strong>HMI</strong>: la misma pantalla en modo operación (táctil): <em>solo supervisa</em> y emite las órdenes operativas que el programa previó (comandos VC). La HMI no es otro simulador: no activa salidas ni simula sensores.</li><li><strong>Monitor</strong>: vista técnica del estado interno del PLC (entradas, salidas, nodos); no dibuja el proceso.</li></ul>
+<h2 id="basico-salida_por_entrada">B1 — Una salida activada por una entrada</h2>
+<p><strong>Objetivo:</strong> Encender la salida Y1 mientras el pulsador X1 está presionado.</p>
+<table class="tbl"><tr><th>TAG</th><th>Referencia</th><th>Descripción</th></tr><tr><td><code>PULSADOR</code></td><td><code>DI:0</code></td><td>X1: pulsador</td></tr><tr><td><code>LUZ</code></td><td><code>DO:0</code></td><td>Y1: lámpara</td></tr></table>
+<p><strong>Programa FBD:</strong> <code>INPUT1#1 · OUTPUT1#2 — conexiones: #1→#2</code></p>
+<p><strong>Ladder equivalente</strong> (verificado automáticamente):</p><pre>1: -| X0 |--( Y0 )</pre>
+<p><strong>Resultado esperado:</strong> Y1 = X1 en cada scan: se enciende al presionar y se apaga al soltar.</p>
+<p><strong>Cargar y ejecutar:</strong> en FBD (o Ladder) arme el programa, <em>Guardar</em>/<em>Cargar en el simulador</em>, pulse <strong>RUN</strong> en la Consola E/S. <strong>Simular:</strong> Consola de E/S → RUN → conmute DI0: la salida DO0 lo sigue.</p>
+<p><strong>SCADA paso a paso:</strong></p><ol><li>Cree los TAGs de la tabla (SCADA → TAGs).</li><li>Agregue los objetos del SCADA y enlácelos a esos TAGs.</li><li>Lámpara enlazada a LUZ (color verde encendido).</li><li>Interruptor/lámpara solo informativa en el SCADA: el pulsador físico es X1 (la HMI no simula sensores).</li><li>Pase a <em>Vista previa</em> y accione la consola: el objeto debe seguir al TAG.</li></ol>
+<h2 id="basico-and">B2 — Compuerta AND</h2>
+<p><strong>Objetivo:</strong> Encender Y1 solo si X1 Y X2 están activas (p. ej. dos guardas cerradas).</p>
+<table class="tbl"><tr><th>TAG</th><th>Referencia</th><th>Descripción</th></tr><tr><td><code>GUARDA_A</code></td><td><code>DI:0</code></td><td>X1</td></tr><tr><td><code>GUARDA_B</code></td><td><code>DI:1</code></td><td>X2</td></tr><tr><td><code>PERMISO</code></td><td><code>DO:0</code></td><td>Y1</td></tr></table>
+<p><strong>Programa FBD:</strong> <code>INPUT1#1 · INPUT2#2 · AND#3 · OUTPUT1#4 — conexiones: #1→#3, #2→#3.in2, #3→#4</code></p>
+<p><strong>Ladder equivalente</strong> (verificado automáticamente):</p><pre>1: -| X0 |--| X1 |--( Y0 )</pre>
+<p><strong>Resultado esperado:</strong> Y1 = X1 · X2.</p>
+<p><strong>Cargar y ejecutar:</strong> en FBD (o Ladder) arme el programa, <em>Guardar</em>/<em>Cargar en el simulador</em>, pulse <strong>RUN</strong> en la Consola E/S. <strong>Simular:</strong> DI0 y DI1 en la consola: Y1 solo enciende con ambas.</p>
+<p><strong>SCADA paso a paso:</strong></p><ol><li>Cree los TAGs de la tabla (SCADA → TAGs).</li><li>Agregue los objetos del SCADA y enlácelos a esos TAGs.</li><li>Dos lámparas para GUARDA_A y GUARDA_B y una para PERMISO.</li><li>Pase a <em>Vista previa</em> y accione la consola: el objeto debe seguir al TAG.</li></ol>
+<h2 id="basico-or">B3 — Compuerta OR</h2>
+<p><strong>Objetivo:</strong> Encender Y1 si X1 O X2 están activas (dos pulsadores en paralelo).</p>
+<table class="tbl"><tr><th>TAG</th><th>Referencia</th><th>Descripción</th></tr><tr><td><code>PULSADOR_A</code></td><td><code>DI:0</code></td><td>X1</td></tr><tr><td><code>PULSADOR_B</code></td><td><code>DI:1</code></td><td>X2</td></tr><tr><td><code>SIRENA</code></td><td><code>DO:0</code></td><td>Y1</td></tr></table>
+<p><strong>Programa FBD:</strong> <code>INPUT1#1 · INPUT2#2 · OR#3 · OUTPUT1#4 — conexiones: #1→#3, #2→#3.in2, #3→#4</code></p>
+<p><strong>Ladder equivalente</strong> (verificado automáticamente):</p><pre>1: (-| X0 |-) // (-| X1 |-)-( Y0 )</pre>
+<p><strong>Resultado esperado:</strong> Y1 = X1 + X2.</p>
+<p><strong>Cargar y ejecutar:</strong> en FBD (o Ladder) arme el programa, <em>Guardar</em>/<em>Cargar en el simulador</em>, pulse <strong>RUN</strong> en la Consola E/S. <strong>Simular:</strong> Active DI0, DI1 o ambas: Y1 enciende con cualquiera.</p>
+<p><strong>SCADA paso a paso:</strong></p><ol><li>Cree los TAGs de la tabla (SCADA → TAGs).</li><li>Agregue los objetos del SCADA y enlácelos a esos TAGs.</li><li>Lámpara SIRENA; dos lámparas informativas para los pulsadores.</li><li>Pase a <em>Vista previa</em> y accione la consola: el objeto debe seguir al TAG.</li></ol>
+<h2 id="basico-not">B4 — Inversión (NOT)</h2>
+<p><strong>Objetivo:</strong> Y1 enciende cuando X1 está en reposo (p. ej. alarma por pérdida de señal).</p>
+<table class="tbl"><tr><th>TAG</th><th>Referencia</th><th>Descripción</th></tr><tr><td><code>SENAL</code></td><td><code>DI:0</code></td><td>X1</td></tr><tr><td><code>ALARMA</code></td><td><code>DO:0</code></td><td>Y1</td></tr></table>
+<p><strong>Programa FBD:</strong> <code>INPUT1#1 · NOT#2 · OUTPUT1#3 — conexiones: #1→#2, #2→#3</code></p>
+<p><strong>Ladder equivalente</strong> (verificado automáticamente):</p><pre>1: -|/ X0 |--( Y0 )</pre>
+<p><strong>Resultado esperado:</strong> Y1 = no X1.</p>
+<p><strong>Cargar y ejecutar:</strong> en FBD (o Ladder) arme el programa, <em>Guardar</em>/<em>Cargar en el simulador</em>, pulse <strong>RUN</strong> en la Consola E/S. <strong>Simular:</strong> Con DI0 en 0 la salida está encendida; al activar DI0 se apaga.</p>
+<p><strong>SCADA paso a paso:</strong></p><ol><li>Cree los TAGs de la tabla (SCADA → TAGs).</li><li>Agregue los objetos del SCADA y enlácelos a esos TAGs.</li><li>Lámpara ALARMA en rojo.</li><li>Pase a <em>Vista previa</em> y accione la consola: el objeto debe seguir al TAG.</li></ol>
+<h2 id="basico-marcha_paro">B5 — Marcha / paro con enclavamiento (RS)</h2>
+<p><strong>Objetivo:</strong> X1 (marcha) arranca y mantiene Y1; X2 (paro) lo detiene. El paro domina.</p>
+<table class="tbl"><tr><th>TAG</th><th>Referencia</th><th>Descripción</th></tr><tr><td><code>MARCHA</code></td><td><code>DI:0</code></td><td>X1</td></tr><tr><td><code>PARO</code></td><td><code>DI:1</code></td><td>X2</td></tr><tr><td><code>MOTOR</code></td><td><code>DO:0</code></td><td>Y1</td></tr></table>
+<p><strong>Programa FBD:</strong> <code>INPUT1#1 · INPUT2#2 · RS#3 · OUTPUT1#4 — conexiones: #1→#3, #2→#3.in2, #3→#4</code></p>
+<p><strong>Ladder equivalente</strong> (verificado automáticamente):</p><pre>1: -| X0 |--(S M0)
+2: -| X1 |--(R M0)
+3: -| M0 |--( Y0 )</pre>
+<p><strong>Resultado esperado:</strong> Un pulso en X1 deja Y1 en 1 (memoria); un pulso en X2 lo pone en 0. Con ambas a la vez gana el paro.</p>
+<p><strong>Cargar y ejecutar:</strong> en FBD (o Ladder) arme el programa, <em>Guardar</em>/<em>Cargar en el simulador</em>, pulse <strong>RUN</strong> en la Consola E/S. <strong>Simular:</strong> Pulse DI0 y suéltelo: DO0 sigue encendida. Pulse DI1: se apaga.</p>
+<p><strong>SCADA paso a paso:</strong></p><ol><li>Cree los TAGs de la tabla (SCADA → TAGs).</li><li>Agregue los objetos del SCADA y enlácelos a esos TAGs.</li><li>Lámpara MOTOR; el pulsador físico es X1/X2 (o un comando VC previsto en el programa si lo agrega).</li><li>Pase a <em>Vista previa</em> y accione la consola: el objeto debe seguir al TAG.</li></ol>
+<h2 id="basico-temporizador">B6 — Temporizador a la conexión (TON)</h2>
+<p><strong>Objetivo:</strong> Y1 enciende 2 s después de que X1 se active y se apaga al soltar X1.</p>
+<table class="tbl"><tr><th>TAG</th><th>Referencia</th><th>Descripción</th></tr><tr><td><code>ENTRADA</code></td><td><code>DI:0</code></td><td>X1</td></tr><tr><td><code>RETARDADA</code></td><td><code>DO:0</code></td><td>Y1</td></tr></table>
+<p><strong>Programa FBD:</strong> <code>INPUT1#1 · TON(time=2000)#2 · OUTPUT1#3 — conexiones: #1→#2, #2→#3</code></p>
+<p><strong>Ladder equivalente</strong> (verificado automáticamente):</p><pre>1: -| X0 |--[TON T0 2000 ms]-
+2: -| T0 |--( Y0 )</pre>
+<p><strong>Resultado esperado:</strong> Y1 = 1 cuando X1 lleva ≥ 2000 ms en 1.</p>
+<p><strong>Cargar y ejecutar:</strong> en FBD (o Ladder) arme el programa, <em>Guardar</em>/<em>Cargar en el simulador</em>, pulse <strong>RUN</strong> en la Consola E/S. <strong>Simular:</strong> Active DI0 y espere 2 s: DO0 enciende. Suelte DI0: apaga de inmediato.</p>
+<p><strong>SCADA paso a paso:</strong></p><ol><li>Cree los TAGs de la tabla (SCADA → TAGs).</li><li>Agregue los objetos del SCADA y enlácelos a esos TAGs.</li><li>Lámpara RETARDADA y un indicador numérico opcional.</li><li>Pase a <em>Vista previa</em> y accione la consola: el objeto debe seguir al TAG.</li></ol>
+<h2 id="basico-contador">B7 — Contador ascendente (CTU)</h2>
+<p><strong>Objetivo:</strong> Cada flanco de X1 cuenta una pieza; con 3 piezas Y1 enciende; X2 reinicia el contador.</p>
+<table class="tbl"><tr><th>TAG</th><th>Referencia</th><th>Descripción</th></tr><tr><td><code>SENSOR_PIEZAS</code></td><td><code>DI:0</code></td><td>X1</td></tr><tr><td><code>REINICIO</code></td><td><code>DI:1</code></td><td>X2</td></tr><tr><td><code>LOTE_COMPLETO</code></td><td><code>DO:0</code></td><td>Y1</td></tr></table>
+<p><strong>Programa FBD:</strong> <code>INPUT1#1 · INPUT2#2 · CTU(value=3)#3 · OUTPUT1#4 — conexiones: #1→#3, #2→#3.in2, #3→#4</code></p>
+<p><strong>Ladder equivalente</strong> (verificado automáticamente):</p><pre>1: -| X0 |--[CTU C0 3]-
+2: -| X1 |--(R C0)
+3: -| C0 |--( Y0 )</pre>
+<p><strong>Resultado esperado:</strong> Tras 3 flancos de X1, Y1 = 1 hasta que X2 reinicie.</p>
+<p><strong>Cargar y ejecutar:</strong> en FBD (o Ladder) arme el programa, <em>Guardar</em>/<em>Cargar en el simulador</em>, pulse <strong>RUN</strong> en la Consola E/S. <strong>Simular:</strong> Conmute DI0 tres veces (subida y bajada): DO0 enciende. DI1 reinicia.</p>
+<p><strong>SCADA paso a paso:</strong></p><ol><li>Cree los TAGs de la tabla (SCADA → TAGs).</li><li>Agregue los objetos del SCADA y enlácelos a esos TAGs.</li><li>Lámpara LOTE_COMPLETO.</li><li>Pase a <em>Vista previa</em> y accione la consola: el objeto debe seguir al TAG.</li></ol>
+<h2 id="basico-pwm_analogica">B8 — PWM proporcional a una entrada analógica</h2>
+<p><strong>Objetivo:</strong> El ciclo de trabajo de Y1 sigue a la entrada analógica AI0 (0–4095 → 0–100 %).</p>
+<table class="tbl"><tr><th>TAG</th><th>Referencia</th><th>Descripción</th></tr><tr><td><code>CONSIGNA</code></td><td><code>AI:0</code></td><td>AI0: potenciómetro (consigna manual)</td></tr><tr><td><code>PWM_Y1</code></td><td><code>PD:0</code></td><td>Duty PWM efectivo de Y1 (no es velocidad medida)</td></tr></table>
+<p><strong>Programa FBD:</strong> <code>ANALOG1#1 · PWM(out=0)#2 — conexiones: #1→#2</code></p>
+<p><strong>Ladder equivalente</strong> (verificado automáticamente):</p><pre>1: [PWM OUT1 ← AI1]</pre>
+<p><strong>Resultado esperado:</strong> Duty(Y1) = AI0/4095. 0, 25, 50, 61, 75 y 100 % de la consigna ↔ el mismo duty.</p>
+<p><strong>Cargar y ejecutar:</strong> en FBD (o Ladder) arme el programa, <em>Guardar</em>/<em>Cargar en el simulador</em>, pulse <strong>RUN</strong> en la Consola E/S. <strong>Simular:</strong> Mueva el deslizador AI0 en la consola: la barra PWM de OUT0 sigue el valor.</p>
+<p><strong>SCADA paso a paso:</strong></p><ol><li>Cree los TAGs de la tabla (SCADA → TAGs).</li><li>Agregue los objetos del SCADA y enlácelos a esos TAGs.</li><li>Indicador de barra enlazado a PWM_Y1 (PD:0) y otro a CONSIGNA. Una barra del PWM NO es la velocidad del motor.</li><li>Pase a <em>Vista previa</em> y accione la consola: el objeto debe seguir al TAG.</li></ol>
+<!--BASICOS:end-->
+
+    <h1 id="seis-ejemplos">Los seis ejemplos integrales: qué simula quién</h1>
+    <p>Cada ejemplo integral es un proyecto completo (programa, SCADA/HMI, alarmas, tendencias, diagnóstico y modelo físico). Principio común: <strong>el PLC ejecuta el programa; la Consola E/S simula señales externas; el modelo físico representa el proceso; el SCADA interpreta y la HMI supervisa y opera lo autorizado</strong>. La HMI nunca activa una salida física ni simula un sensor. Las órdenes de la HMI son <em>comandos virtuales</em> (VC) que <strong>entran al programa</strong> y respetan sus condiciones y enclavamientos.</p>
+    <table class="tbl"><tr><th>Ejemplo</th><th>A) Señales externas simuladas (consola / modelo)</th><th>B) Órdenes operativas de la HMI (VC, pasan por el programa)</th><th>C) Solo informativo (toque en pantalla)</th></tr>
+      <tr><td>Motor PWM</td><td>AI0 consigna manual; X1 marcha; X2 parada (consola)</td><td>PARADA_HMI (VC0): parada operativa prevista en el programa; no es STOP ni emergencia</td><td>Toque el motor: estado, consigna, duty PWM efectivo (PD:0), velocidad <em>simulada</em> (MV:0)</td></tr>
+      <tr><td>Portón</td><td>X1/X2 finales de carrera generados por el modelo; posición MV:0 simulada</td><td>ABRIR / CERRAR (VC0/VC1) con enclavamiento en el PLC</td><td>Toque el portón: posición simulada, sentido, finales de carrera, estado operativo</td></tr>
+      <tr><td>Tanque</td><td>X1 nivel bajo, X2 nivel alto y AI0 nivel: los produce el modelo</td><td>— (ninguna: el nivel se controla solo por el programa)</td><td>Toque el tanque: nivel, bomba, sensores</td></tr>
+      <tr><td>Cinta</td><td>X1 paro de emergencia (manual), X2 térmico y AI0 velocidad (modelo)</td><td>MOTOR_CMD (VC0): marcha, sujeta a paro y térmico</td><td>Toque la cinta: motor, velocidad, térmico, paro</td></tr>
+      <tr><td>Semáforo</td><td>X1 detector y AI0 cola: modelo de tráfico</td><td>HABILITAR (VC0): habilita el ciclo; deshabilitado queda en amarillo intermitente</td><td>Toque el semáforo: luces y detector</td></tr>
+      <tr><td>Horno</td><td>AI0 temperatura: modelo térmico</td><td>MARCHA (VC0): marcha del horno; el termostato lo decide el PLC</td><td>Toque el horno: temperatura, calefactor, sobretemperatura, marcha</td></tr>
+    </table>
+    <p><strong>Medido, calculado, simulado:</strong> las ventanas informativas rotulan cada valor: <em>medido</em> (entrada que el PLC lee), <em>calculado</em> (salida o resultado del programa), <em>simulado</em> (variable de modelo, solo simulador), <em>estado de comando</em> o <em>configuración</em>. En un PLC físico las variables de modelo (MV) no existen y se muestran «sin dato»: nunca se presentan como mediciones. El duty PWM es la orden al canal, <strong>no</strong> la velocidad del motor.</p>
+    <p><strong>Tiempos independientes:</strong> el reloj del proceso (modelo), el scan del PLC y la actualización gráfica son independientes; el modelo puede iniciarse, detenerse y reiniciarse sin recargar el programa. Al iniciar un modelo este «reclama» las entradas que gobierna (la consola las marca MODELO); al detenerlo o reiniciarlo las entradas vuelven a ser manuales.</p>
+    <p><strong>Cómo construir su propio SCADA:</strong> 1) cree los TAGs (SCADA → TAGs); 2) arrastre objetos o componentes («Bloques genéricos»: motor, portón, tanque, cinta, semáforo, horno) a la pantalla; 3) enlace cada propiedad a un TAG (giro, nivel, color, posición); 4) opcional: agregue una <em>Ventana informativa</em> (acción al tocar) con los TAGs a mostrar; 5) pruebe en Vista previa y luego en Operación (HMI).</p>
+
+
     <h1 id="hmi-ingenieria">HMI de operación e Ingeniería (E10)</h1>
-    <p>Versión <strong data-plc-version>6.10.0-rc.2 — E10</strong>. El PLC físico ofrece <strong>dos accesos</strong> desde su dirección (<code>http://192.168.4.1/</code> en su punto de acceso):</p>
+    <p>Versión <strong data-plc-version>6.10.0-rc.3 — E10 RC3</strong>. El PLC físico ofrece <strong>dos accesos</strong> desde su dirección (<code>http://192.168.4.1/</code> en su punto de acceso):</p>
     <ul>
       <li><strong>HMI — Operación</strong> (<code>/hmi</code>): muestra el proyecto SCADA <em>guardado en el PLC</em>. Permite ver el proceso, navegar pantallas, ver alarmas, tendencias y diagnóstico, y operar con la concesión de comandos (PIN del SCADA). <strong>No contiene</strong> editor FBD/Ladder, diseño HMI ni configuración técnica. Es la pantalla pensada para un panel táctil.</li>
       <li><strong>Ingeniería — Programación y configuración</strong> (<code>/config</code>): FBD, Ladder, Monitor, SCADA y TAGs, Proyectos, WiFi y seguridad, Manual. <strong>Pide la contraseña de Ingeniería</strong>.</li>

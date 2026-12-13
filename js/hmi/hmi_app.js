@@ -163,10 +163,13 @@
     A.setFullscreen = function (on) {
       on = !!on && A.mode !== 'design'; if (on === A.full) { paintTb(); return A.full; }
       A.full = on; rootEl.classList.toggle('hmi-full', on); document.documentElement.classList.toggle('hmi-full-doc', on);
+      var psh = null; try { psh = window.parent !== window && window.parent.__PLC_SHELL; } catch (e) { psh = null; }
+      if (psh && typeof psh.setFullscreen === 'function') { try { psh.setFullscreen(on); } catch (e) { /* ok */ } ed.fit(); paintTb(); paintStatus(); return A.full; }   /* en el simulador la pantalla completa la gestiona el CONTENEDOR (así la consola flotante sigue visible) */
       try { if (on && rootEl.requestFullscreen && !document.fullscreenElement) { var pr = rootEl.requestFullscreen(); if (pr && pr.catch) pr.catch(function () { /* sin API: queda la capa a ventana completa */ }); } else if (!on && document.fullscreenElement && document.exitFullscreen) { var p2 = document.exitFullscreen(); if (p2 && p2.catch) p2.catch(function () { /* ok */ }); } } catch (e) { /* ok */ }
       ed.fit(); paintTb(); paintStatus(); return A.full;
     };
     document.addEventListener('fullscreenchange', function () { if (A.full && !document.fullscreenElement) { A.full = false; rootEl.classList.remove('hmi-full'); document.documentElement.classList.remove('hmi-full-doc'); ed.fit(); paintTb(); } });
+    try { var pd = window.parent !== window && window.parent.__PLC_SHELL ? window.parent.document : null; if (pd) pd.addEventListener('fullscreenchange', function () { if (A.full && !pd.fullscreenElement) { A.full = false; rootEl.classList.remove('hmi-full'); document.documentElement.classList.remove('hmi-full-doc'); } ed.fit(); paintTb(); }); } catch (e) { /* ok */ }
     document.addEventListener('keydown', function (e) { if (A.full && e.key === 'Escape') { e.preventDefault(); A.setFullscreen(false); } });
 
     function paintTb() {
@@ -211,6 +214,7 @@
       if (ed.isComp()) {
         var c = ed.surf(); tabsBar.appendChild(h('div', { 'class': 'hmi-compbar' }, [icon('comp', 16), h('span', { text: 'Editando componente: ' }), h('b', { text: c.name }), h('button', { type: 'button', 'class': 'hmi-btn txt primary', 'data-cmd': 'exit-comp', text: 'Volver a la pantalla', onclick: function () { ed.exitComponent(); } })])); return;
       }
+      rootEl.classList.toggle('one-screen', P.screens.length < 2 && !ed.isComp());
       P.screens.forEach(function (s) {
         var on = s.id === ed.S.screenId, tab = h('button', { type: 'button', role: 'tab', 'aria-selected': on, 'class': 'hmi-stab' + (on ? ' on' : ''), 'data-screen': s.id, title: s.name + (P.start === s.id ? ' (inicio)' : ''), onclick: function () { ed.switchScreen(s.id); }, ondblclick: function () { if (A.mode === 'design') renameScreen(s); } }, [h('span', { text: s.name }), P.start === s.id ? h('span', { 'class': 'hmi-home', text: '⌂', title: 'Pantalla de inicio' }) : null]);
         tabsBar.appendChild(tab);
@@ -324,7 +328,7 @@
     /* ═════ E10: asistente de vinculación simple ═════
        Reutiliza el MISMO mecanismo que el modo avanzado (obj.tag / act[].tag sobre el registro de TAGs): no hay un segundo sistema de TAGs ni de vínculos.
        Solo ofrece TAGs que existen en el registro (entradas, salidas, PWM, analógicas, comandos, consignas): nunca se escribe un recurso que no exista. */
-    var RES_GROUP = { DI: 'Entradas digitales', DO: 'Salidas digitales', PW: 'Salidas PWM (duty %)', AI: 'Entradas analógicas', VC: 'Comandos virtuales (escritura)', VS: 'Consignas (escritura)', SYS: 'Sistema', ND: 'Nodos del programa', NDI: 'Nodos del programa' };
+    var RES_GROUP = { DI: 'Entradas digitales', DO: 'Salidas digitales', PW: 'Salidas efectivas (PWM o digital, %)', PD: 'Duty PWM (solo canales PWM)', MV: 'Variables del modelo simulado (solo simulador)', AI: 'Entradas analógicas', VC: 'Comandos virtuales (escritura)', VS: 'Consignas (escritura)', SYS: 'Sistema', ND: 'Nodos del programa', NDI: 'Nodos del programa' };
     function resKind(t) { var m = /^([A-Z]+):/.exec(t.ref || ''); return m ? m[1] : ''; }
     function repsFor(t) {                         // representaciones posibles de un recurso: digital (encendido/apagado) o proporcional (valor)
       var w = t.perm === 'RW' && resKind(t) === 'VC';
@@ -339,7 +343,7 @@
       if (cur) { modeSel.insertBefore(h('option', { value: 'cur', text: 'Vincular el objeto seleccionado: ' + U.TYPE_LBL(cur.type) + (cur.label ? ' «' + cur.label + '»' : '') }), modeSel.firstChild); modeSel.value = 'cur'; }
       var resSel = h('select', { 'class': 'hmi-in', id: 'bw-res', 'aria-label': 'Recurso del PLC' }), repSel = h('select', { 'class': 'hmi-in', id: 'bw-rep', 'aria-label': 'Representación' });
       var lab = h('input', { type: 'text', 'class': 'hmi-in', id: 'bw-label', maxlength: 40, placeholder: 'Etiqueta (opcional)', 'aria-label': 'Etiqueta' });
-      var order = ['DI', 'DO', 'PW', 'AI', 'VC', 'VS', 'SYS', 'ND']; var seen = {};
+      var order = ['DI', 'DO', 'PD', 'PW', 'MV', 'AI', 'VC', 'VS', 'SYS', 'ND']; var seen = {};
       order.forEach(function (k) { var list = tags.filter(function (t) { var rk = resKind(t); return (rk === 'NDI' ? 'ND' : rk) === k; }); if (!list.length) return; var g = h('optgroup', { label: RES_GROUP[k] });
         list.forEach(function (t) { if (seen[t.name]) return; seen[t.name] = 1; g.appendChild(h('option', { value: t.name, text: t.name + ' · ' + t.ref + (t.desc ? ' · ' + t.desc : '') })); }); resSel.appendChild(g); });
       function fillReps() {
@@ -429,9 +433,10 @@
     A.applyMode = function (m) {
       if (m === A.mode) return; if (ed.isComp()) ed.exitComponent(); ed.cancelDrag(); ed.flush(); U.closePop();
       A.mode = m; live.over = {}; ed.setMode(m === 'design' ? 'design' : 'run');
+      ed.S.fitPad = m === 'design' ? 28 : 4; ed.S.autoFit = m !== 'design';   /* RC3-S2: en Operación/Vista previa el lienzo se re-ajusta (proporcional, centrado) a cada cambio de tamaño; las coordenadas del proyecto no se tocan */
       if (m !== 'design') { if (!project_ok()) { /* nada */ } liveRefresh(); startLoop(); ed.setTool('select'); rootEl.classList.remove('show-left', 'show-right'); } else { if (!ed.S.demo.on) stopLoop(); else startLoop(); }
       paintTb(); paintScreens(); paintStatus(); emptyState(); ed.fit();
-      if (m === 'operate' && !opts.kiosk) U.toast(opts.operateHint || 'Operación: los comandos requieren la concesión armada (PIN).', 'info', 4200);
+      if (m === 'operate' && !opts.kiosk && !opts.operateStatus) U.toast(opts.operateHint || 'Operación: los comandos requieren la concesión armada (PIN).', 'info', 4200);
     };
     function project_ok() { return true; }
     A.syncFromCommander = function () { var m = cmdr.getMode(); if (m !== A.mode) A.applyMode(m); else paintTb(); };
@@ -469,8 +474,22 @@
     }
     function readOnlyHint() { var n = Date.now(); if (n - rt.hint > 4000) { rt.hint = n; U.toast('Vista previa: solo lectura. Pasa a Operación para enviar comandos.', 'info'); } }
     function cur(name) { var s = name ? live.map[name] : null; return s; }
+    var KIND = { DI: 'measured', AI: 'measured', DO: 'calc', DL: 'calc', PW: 'calc', PD: 'calc', MV: 'sim', VC: 'cmd', VS: 'cfg' };
+    function openInfo(rec, a) {
+      if (typeof HmiTouch === 'undefined') return;
+      var ctxn = function (n) { return tagOf(rec, n); };
+      HmiTouch.infoWindow(a.title || 'Información', function () {
+        var rows = []; (a.tags || []).forEach(function (n) {
+          var T = ctxn(n); if (!T.name) { if (!/^\$/.test(n)) rows.push([n, 'sin TAG asignado']); return; } var d = T.def, c = live.map[T.name], m = /^([A-Z]+):/.exec(d && d.ref || '');
+          var val = !d ? 'TAG inexistente' : (!c || c.v === null || c.v === undefined || c.q === 'UNAVAILABLE' || c.q === 'BAD') ? 'sin dato' : (c.text !== undefined && c.text !== null ? String(c.text) : String(c.v)) + (d.unit && String(c.text || '').indexOf(d.unit) < 0 ? ' ' + d.unit : '');
+          rows.push([(d && d.desc && d.desc.length < 34 ? d.desc : T.name), val, m ? KIND[m[1]] : undefined]);
+        });
+        return rows.length ? rows : [['Sin variables', 'este objeto no tiene TAGs informativos']];
+      });
+    }
     function runAct(rec, a, evName, extra) {
       if (a.do === 'goto') { if (evName === 'click') ed.switchScreen(a.screen); return; }
+      if (a.do === 'info') { if (evName === 'click') openInfo(rec, a); return; }      /* RC3-S2: solo consulta; también en Vista previa */
       if (A.mode !== 'operate') { readOnlyHint(); return; }
       var T = tagOf(rec, a.tag); if (!T.def) { U.toast(REASON.notag, 'warn'); return; }
       var id = T.def.id, lbl = T.name;

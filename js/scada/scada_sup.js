@@ -61,7 +61,9 @@
     hist.onChange(function () { dirtyCfg = true; notify(); });
 
     function dataSummary(ev) {
-      var c = { GOOD: 0, UNCERTAIN: 0, STALE: 0, BAD: 0, UNAVAILABLE: 0 }, n = 0; Object.keys(ev || {}).forEach(function (k) { var q = ev[k].quality; if (c[q] !== undefined) { c[q]++; n++; } });
+      var c = { GOOD: 0, UNCERTAIN: 0, STALE: 0, BAD: 0, UNAVAILABLE: 0 }, n = 0; Object.keys(ev || {}).forEach(function (k) { var q = ev[k].quality;
+        if ((q === 'UNAVAILABLE' || q === 'BAD') && registry) { var td = registry.get(k); if (td && /^(PD|MV)\d$/.test(td.name || '')) return; }   /* RC3: recursos OPCIONALES integrados (duty de un canal digital, variable de modelo ausente) no cuentan como «sin dato» del proceso */
+        if (c[q] !== undefined) { c[q]++; n++; } });
       var worst = c.BAD ? 'BAD' : c.UNAVAILABLE ? 'UNAVAILABLE' : c.STALE ? 'STALE' : c.UNCERTAIN ? 'UNCERTAIN' : n ? 'GOOD' : 'UNAVAILABLE';
       return { counts: c, total: n, worst: worst };
     }

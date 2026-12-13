@@ -40,7 +40,7 @@ with sync_playwright() as pw:
     P.on('console', lambda m: m.type == 'error' and 'fonts.g' not in m.text and 'favicon' not in m.text and 'Failed to load resource' not in m.text and errors.append('console ' + m.text[:160]))
     P.goto(BASE + 'simulador.html'); P.wait_for_timeout(1200)
     ix = wait_sub(P, 'index.html'); check('1 Inicio carga en el simulador', ix is not None)
-    check('2 Inicio muestra el identificador de versión', ix.evaluate("[...document.querySelectorAll('[data-plc-version]')].some(e => e.textContent.indexOf('6.10.0-rc.2') >= 0)"))
+    check('2 Inicio muestra el identificador de versión', ix.evaluate("[...document.querySelectorAll('[data-plc-version]')].some(e => e.textContent.indexOf('6.10.0-rc.3') >= 0)"))
     check('3 tarjeta «HMI — Operación» presente en Inicio', ix.evaluate("!!document.getElementById('menu-hmi')"))
     check('4 la barra del simulador ofrece HMI', P.locator('#nav button:has-text("HMI")').count() >= 1)
     P.screenshot(path=os.path.join(OUT, 'sim_01_inicio.png'))

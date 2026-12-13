@@ -142,7 +142,7 @@
         objects: [o('button', { x: 0, y: 0, w: 140, h: 52, tag: '$tag1', label: 'Pulsar', pl: { label: 'label' }, act: [{ ev: 'press', do: 'vcmd', tag: '$tag1', op: 'hold' }, { ev: 'release', do: 'vcmd', tag: '$tag1', op: 'hold' }] })] },
       { key: 'pipe', name: 'Tubería con flujo', desc: 'Líneas animadas cuando el TAG está activo', w: 200, h: 24, layers: L, params: [{ n: 'tag1', label: 'TAG de flujo', t: 'tag', def: '' }, { n: 'color', label: 'Color', t: 'color', def: '@info' }],
         objects: [o('line', { x: 0, y: 6, w: 200, h: 12, sw: 10, stroke: '@info', pl: { stroke: 'color' }, bind: [B('flow', '$tag1', 'bool', { t: 2, f: 0 })] })] }
-    ];
+    ].concat(typeof HmiSymbols !== 'undefined' ? HmiSymbols.defs(M, function (x) { ed.applyDefaults(x); }) : []);   // RC3: Motor industrial y Portón corredizo (js/hmi/hmi_symbols.js)
   }
   function reId(ed, def) { var P = ed.S.project; (function re(list) { list.forEach(function (o) { o.id = M.nextId(P); if (o.children) re(o.children); }); })(def.objects); return def; }
 

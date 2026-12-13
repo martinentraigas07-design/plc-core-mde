@@ -1,0 +1,67 @@
+{
+ "id": "not",
+ "titulo": "Inversión (NOT)",
+ "objetivo": "Y1 enciende cuando X1 está en reposo (p. ej. alarma por pérdida de señal).",
+ "tags": [
+  {
+   "name": "SENAL",
+   "ref": "DI:0",
+   "desc": "X1"
+  },
+  {
+   "name": "ALARMA",
+   "ref": "DO:0",
+   "desc": "Y1"
+  }
+ ],
+ "esperado": "Y1 = no X1.",
+ "simulacion": "Con DI0 en 0 la salida está encendida; al activar DI0 se apaga.",
+ "scada": [
+  "Lámpara ALARMA en rojo."
+ ],
+ "fbd": {
+  "nodes": [
+   {
+    "id": 1,
+    "type": "input1",
+    "data": {}
+   },
+   {
+    "id": 2,
+    "type": "not",
+    "data": {}
+   },
+   {
+    "id": 3,
+    "type": "output1",
+    "data": {}
+   }
+  ],
+  "links": [
+   {
+    "from": 1,
+    "to": 2,
+    "port": 1
+   },
+   {
+    "from": 2,
+    "to": 3,
+    "port": 1
+   }
+  ]
+ },
+ "ladder": [
+  "1: -|/ X0 |--( Y0 )"
+ ],
+ "ladder_motivo": null,
+ "verificacion": {
+  "fbd_compila": true,
+  "ladder": [
+   "1: -|/ X0 |--( Y0 )"
+  ],
+  "ladder_verificado": true,
+  "ir_check": true,
+  "tabla": true,
+  "motivo": null
+ }
+}

@@ -6,6 +6,7 @@
 <title>PLC-CORE-MDE</title>
 <script src="simulator/sim_public_entry.js"></script>
 <script src="js/ui/theme.js"></script>
+<script src="js/ui/brand.js"></script>
 <script src="js/ui/version.js"></script>
 <script src="js/api/plc_auth.js"></script>
 <link rel="stylesheet" href="style.css">
@@ -139,6 +140,7 @@
   }
 
   .menu-btn {
+    min-height:112px; justify-content:center;
     display:flex;
     flex-direction:column;
     align-items:center;
@@ -227,7 +229,6 @@
 <script src="simulator/plc_sim_runtime.js"></script>
 <script src="simulator/plc_sim_scan.js"></script>
 <script src="simulator/sim_panel.js"></script>
-<script src="simulator/sim_firstuse.js"></script>
 <!-- ══════════════════════════════ -->
 </head>
 <body>
@@ -263,7 +264,7 @@
     </a>
     <a href="hmi.html" id="menu-hmi" class="menu-btn" style="border-top-color:var(--green);" title="Pantalla de operación (kiosco): muestra el SCADA guardado en el PLC, sin herramientas de diseño">
       <div class="btn-icon" style="color:var(--green);">▣</div>
-      <div class="btn-label">HMI — Operación</div>
+      <div class="btn-label">HMI</div>
       <div class="btn-desc">Operar el proceso</div>
     </a>
     <a href="manual.html" class="menu-btn" style="border-top-color:var(--accent2);">
@@ -288,7 +289,7 @@
     <span>·</span>
     <span>WiFi: <span id="wifi-state" style="font-weight:bold;">---</span></span>
     <span>·</span>
-    <span>Versión <span data-plc-version>6.10.0-rc.2 — E10</span></span>
+    <span>Versión <span data-plc-version>6.10.0-rc.3 — E10 RC3</span></span>
   </div>
 </div>
 

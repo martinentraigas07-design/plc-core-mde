@@ -6,29 +6,37 @@
 <title>PLC-CORE-MDE — Acceso</title>
 <script src="simulator/sim_public_entry.js"></script>
 <script src="js/ui/theme.js"></script>
+<script src="js/ui/brand.js"></script>
 <script src="js/ui/version.js"></script>
 <link rel="stylesheet" href="style.css">
 <style>
 html, body { height:100%; margin:0; }
-body { background:var(--bg); color:var(--text); font-family:system-ui,Segoe UI,Roboto,sans-serif; display:flex; flex-direction:column; min-height:100vh; }
-header { padding:14px 18px 6px; display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 14px; }
-header h1 { margin:0; font-size:22px; letter-spacing:.04em; }
+body { background:var(--bg); color:var(--text); font-family:var(--font-ui,system-ui,Segoe UI,Roboto,sans-serif); display:flex; flex-direction:column; min-height:100vh; align-items:center; }
+.wrap { width:100%; max-width:960px; display:flex; flex-direction:column; flex:1 1 auto; padding:0 16px; box-sizing:border-box; }
+header { display:flex; flex-direction:column; align-items:center; text-align:center; padding:18px 0 6px; gap:4px; }
+header .lg { border-radius:10px; background:var(--logo-bg,#0a0d12); padding:3px 8px; filter:drop-shadow(0 0 24px var(--logo-glow)); animation:glow 3s ease-in-out infinite alternate; }
+header .lg img { display:block; width:108px; height:72px; }
+@keyframes glow { from { filter:drop-shadow(0 0 14px var(--logo-glow)); } to { filter:drop-shadow(0 0 34px var(--logo-glow)); } }
+header h1 { margin:6px 0 0; font-family:var(--font-head); font-size:22px; letter-spacing:.12em; }
 header .ver { color:var(--text-mid); font-size:13px; }
-#chips { display:flex; flex-wrap:wrap; gap:8px; padding:6px 18px 10px; }
+#chips { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; padding:8px 0 12px; }
 .chip { border:1px solid var(--border2); background:var(--panel); border-radius:10px; padding:6px 12px; font-size:13px; display:flex; flex-direction:column; min-width:120px; }
 .chip .k { font-size:10px; text-transform:uppercase; letter-spacing:.08em; color:var(--text-mid); }
 .chip .v { font-weight:700; font-size:15px; word-break:break-all; }
 .ok { color:var(--green); } .warn { color:var(--accent); } .bad { color:var(--red); } .off { color:var(--text-mid); }
-main { flex:1 1 auto; display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; padding:12px 18px 18px; align-content:start; }
-a.big { display:flex; flex-direction:column; gap:8px; text-decoration:none; color:inherit; background:var(--panel); border:2px solid var(--border2); border-radius:14px; padding:22px 20px; min-height:130px; justify-content:center; }
-a.big:hover, a.big:focus-visible { border-color:var(--accent2); outline:none; }
-a.big h2 { margin:0; font-size:21px; } a.big p { margin:0; font-size:13px; color:var(--text-mid); line-height:1.45; }
-footer { padding:8px 18px 14px; font-size:12px; color:var(--text-mid); line-height:1.5; }
-@media (max-height:540px) { header { padding-top:6px; } a.big { min-height:90px; padding:12px 16px; } footer { display:none; } }
+main { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:6px 0 14px; align-items:stretch; }
+a.big { display:flex; flex-direction:column; align-items:center; text-align:center; gap:8px; text-decoration:none; color:inherit; background:var(--panel); border:2px solid var(--border2); border-radius:14px; padding:24px 20px; min-height:190px; justify-content:center; transition:border-color .15s, transform .15s; }
+a.big:hover, a.big:focus-visible { border-color:var(--accent2); outline:none; transform:translateY(-2px); }
+a.big .ic { width:54px; height:54px; color:var(--accent2); } a.big .ic svg { width:100%; height:100%; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+a.big h2 { margin:0; font-size:20px; } a.big p { margin:6px 0 0; font-size:13px; color:var(--text-mid); line-height:1.45; max-width:36ch; }
+footer { padding:8px 0 16px; font-size:12px; color:var(--text-mid); line-height:1.5; text-align:center; margin-top:auto; }
+@media (max-width:640px) { main { grid-template-columns:1fr; } a.big { min-height:120px; padding:14px; flex-direction:row; text-align:left; gap:14px; justify-content:flex-start; } a.big p { max-width:none; } a.big .ic { width:44px; height:44px; flex:0 0 auto; } }
+@media (max-height:540px) { header { padding-top:6px; flex-direction:row; justify-content:center; gap:12px; flex-wrap:wrap; } header .lg img { width:72px; height:48px; } header h1 { margin:0; font-size:18px; } #chips { padding:4px 0 6px; } .chip { padding:3px 8px; min-width:90px; } .chip .v { font-size:13px; } a.big { min-height:0; padding:10px 14px; flex-direction:row; text-align:left; justify-content:flex-start; gap:12px; } a.big p { max-width:none; } a.big .ic { width:40px; height:40px; } a.big p { font-size:12px; } main { padding:2px 0 8px; gap:10px; } footer { display:none; } }
 </style>
 </head>
 <body>
-<header><h1 id="name">PLC-CORE-MDE</h1><span class="ver" id="ver">versión <span data-plc-version>6.10.0-rc.2 — E10</span></span></header>
+<div class="wrap">
+<header><div class="lg"><img id="lg" alt="MDE" width="108" height="72"></div><div><h1 id="name">PLC-CORE-MDE</h1><span class="ver" id="ver">versión <span data-plc-version>6.10.0-rc.3 — E10 RC3</span></span></div></header>
 <div id="chips" aria-live="polite">
   <div class="chip"><span class="k">PLC</span><span class="v off" id="c-run">—</span></div>
   <div class="chip"><span class="k">Comunicación</span><span class="v off" id="c-comm">CONECTANDO…</span></div>
@@ -36,14 +44,16 @@ footer { padding:8px 18px 14px; font-size:12px; color:var(--text-mid); line-heig
   <div class="chip"><span class="k">Dirección IP</span><span class="v" id="c-ip">—</span></div>
 </div>
 <main>
-  <a class="big" id="go-hmi" href="hmi" data-go="hmi"><h2>HMI — Operación</h2><p>Ver el proceso, operar con la concesión de comandos, alarmas y tendencias. No permite programar ni cambiar la configuración.</p></a>
-  <a class="big" id="go-cfg" href="config" data-go="config"><h2>Ingeniería — Programación y configuración</h2><p>Programa FBD/Ladder, TAGs, SCADA, proyectos, WiFi y diagnóstico. Pide la contraseña de Ingeniería.</p></a>
+  <a class="big" id="go-hmi" href="hmi" data-go="hmi"><span class="ic" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="5" y="8" width="38" height="25" rx="3"/><path d="M17 41h14M24 33v8M11 26l6-7 5 4 7-9 8 9"/></svg></span><div><h2>HMI — Operación</h2><p>Ver el proceso, operar con la concesión de comandos, alarmas y tendencias. No permite programar ni cambiar la configuración.</p></div></a>
+  <a class="big" id="go-cfg" href="config" data-go="config"><span class="ic" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="6"/><path d="M24 6v6M24 36v6M6 24h6M36 24h6M11.3 11.3l4.2 4.2M32.5 32.5l4.2 4.2M11.3 36.7l4.2-4.2M32.5 15.5l4.2-4.2"/></svg></span><div><h2>Ingeniería — Programación y configuración</h2><p>Programa FBD/Ladder, TAGs, SCADA, proyectos, WiFi y diagnóstico. Pide la contraseña de Ingeniería.</p></div></a>
 </main>
 <footer>PLC-CORE-MDE · Interfaz web del propio PLC (no necesita Internet). El PLC usa HTTP sin cifrado: úselo en una red local controlada.</footer>
+</div>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
+  if (window.MDE_BRAND) $('lg').src = window.MDE_BRAND.logo;
   function set(id, cls, txt) { var e = $(id); e.className = 'v ' + cls; e.textContent = txt; }
   var shell = null; try { shell = window.parent !== window && window.parent.__PLC_SHELL; } catch (e) {}
   function j(u) { return (shell ? shell.fetch : window.fetch.bind(window))(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }

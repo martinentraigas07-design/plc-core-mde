@@ -14,7 +14,7 @@ function plant(ex) {
   vm.runInContext(['plc_sim_state.js', 'plc_sim_io.js', 'plc_sim_scada.js', 'plc_sim_runtime.js'].map(f => fs.readFileSync(path.join(REPO, 'simulator', f), 'utf8')).join('\n') + '\n;this.__x={SimState,parseProgram,plcScan,PLC_MODE,ScadaSim};', ctx);
   const x = ctx.__x; x.ScadaSim.init(); x.ScadaSim.CFG.COMMANDS_ENABLED = true;
   x.parseProgram(JSON.stringify(ex.sections.plc.diagram.fbd)); x.SimState.plcMode = x.PLC_MODE.RUN;
-  const eng = SP.create({ state: x.SimState }); const ld = eng.load(ex.sections.sim);
+  const eng = SP.create({ state: x.SimState }); ctx.window.__simProcessEngine = eng; const ld = eng.load(ex.sections.sim);
   const SS = x.ScadaSim, P = { S: x.SimState, SS, eng, ld, ok: ld.ok, tok: 0, n: 0, hooks: [], T: () => T };
   const reg = CORE.createRegistry({ info: SS.info() }); (ex.sections.hmi.tags || []).forEach(t => reg.add(t)); P.reg = reg;
   P.arm = () => { const a = SS.arm('0000', Math.floor(T)); P.tok = a.tok; return a.r; };
@@ -49,8 +49,8 @@ NAMES.forEach(n => {
 });
 
 // ── E2: tanque ──────────────────────────────────────────────────────────────────────────────────────────
-{ const ex = load('tanque').r, P = plant(ex); check('E2 tanque: carga el modelo y toma X1, X2 y AI0', P.ok && P.S.inputOwner.X1 === 'model' && P.S.inputOwner.AI0 === 'model', P.ld);
-  P.eng.start(); const dg = diagFor(P, ex); let lo = 1e9, hi = -1e9, ons = 0, prev = false;
+{ const ex = load('tanque').r, P = plant(ex); check('E2 tanque (RC3): cargar no toma entradas; al iniciar el modelo toma X1, X2 y AI0', P.ok && !(P.S.inputOwner||{}).X1 && (P.eng.start(), P.S.inputOwner.X1 === 'model' && P.S.inputOwner.AI0 === 'model'), P.ld);
+  const dg = diagFor(P, ex); let lo = 1e9, hi = -1e9, ons = 0, prev = false;
   P.run(180, () => { const v = P.eng.truth().nivel; lo = Math.min(lo, v); hi = Math.max(hi, v); const on = P.S.outputs[0]; if (on && !prev) ons++; prev = on; dg.step(); });
   check('E2a el nivel oscila entre ~20 % y ~80 % con arranques/paros de la bomba (control real del PLC)', lo > 17 && lo < 21 && hi > 79 && hi < 84 && ons >= 2, { lo, hi, ons });
   check('E2b operación normal: el diagnóstico no levanta incidentes', dg.ids().length === 0, dg.ids());
@@ -63,9 +63,9 @@ NAMES.forEach(n => {
 // ── E3: portón ──────────────────────────────────────────────────────────────────────────────────────────
 { const ex = load('porton').r, P = plant(ex); P.eng.start(); const dg = diagFor(P, ex);
   check('E3 portón: arranca cerrado (X2 = 1, X1 = 0) y sin movimiento', P.ok && (P.run(0.5, dg.step), tv(P, 'FC_CERRADO') === 1 && tv(P, 'FC_ABIERTO') === 0 && tv(P, 'MOTOR_ON') === 0), [tv(P, 'FC_CERRADO'), tv(P, 'FC_ABIERTO')]);
-  P.vc(0, 1); P.run(2, dg.step); check('E3a ABRIR: el motor abre, la hoja se mueve y el final de cerrado se libera', tv(P, 'MOTOR_ON') === 1 && tv(P, 'EN_MOVIMIENTO') === 1 && tv(P, 'FC_CERRADO') === 0 && P.eng.truth().pos > 30 && P.eng.truth().pos < 50, P.eng.truth());
-  P.run(4, dg.step); check('E3b al llegar al final de carrera de abierto el PLC detiene el motor (sin intervención del operador)', tv(P, 'FC_ABIERTO') === 1 && tv(P, 'MOTOR_ON') === 0 && tv(P, 'EN_MOVIMIENTO') === 0 && P.eng.truth().pos === 100, P.eng.truth());
-  P.vc(0, 0); P.vc(1, 1); P.run(7, dg.step); check('E3c CERRAR: llega a cerrado y para', tv(P, 'FC_CERRADO') === 1 && tv(P, 'MOTOR_CERRAR') === 0 && P.eng.truth().pos === 0, P.eng.truth());
+  P.vc(0, 1); P.run(2, dg.step); check('E3a ABRIR: el motor abre, la hoja se mueve y el final de cerrado se libera', tv(P, 'MOTOR_ON') === 1 && tv(P, 'EN_MOVIMIENTO') === 1 && tv(P, 'FC_CERRADO') === 0 && P.eng.truth().pos > 14 && P.eng.truth().pos < 19, P.eng.truth());   // RC3: viaje de 12 s (≈ 8,33 %/s)
+  P.run(11, dg.step); check('E3b al llegar al final de carrera de abierto el PLC detiene el motor (sin intervención del operador)', tv(P, 'FC_ABIERTO') === 1 && tv(P, 'MOTOR_ON') === 0 && tv(P, 'EN_MOVIMIENTO') === 0 && P.eng.truth().pos === 100, P.eng.truth());
+  P.vc(0, 0); P.vc(1, 1); P.run(13, dg.step); check('E3c CERRAR: llega a cerrado y para', tv(P, 'FC_CERRADO') === 1 && tv(P, 'MOTOR_CERRAR') === 0 && P.eng.truth().pos === 0, P.eng.truth());
   check('E3d recorrido completo normal: sin incidentes de diagnóstico', dg.ids().length === 0, dg.ids());
   P.vc(1, 0); P.vc(0, 1); P.vc(1, 1); P.run(1, dg.step); check('E3e enclavamiento: ABRIR y CERRAR a la vez → ningún motor (y el diagnóstico señala órdenes simultáneas)', tv(P, 'MOTOR_ON') === 0 && tv(P, 'MOTOR_CERRAR') === 0 && P.eng.truth().pos === 0, [tv(P, 'MOTOR_ON'), tv(P, 'MOTOR_CERRAR')]);
   P.run(1, dg.step); check('E3f D0004 «órdenes de abrir y cerrar simultáneas» detectada', dg.ids().includes('D0004'), dg.ids());
@@ -77,7 +77,7 @@ NAMES.forEach(n => {
   check('E3j los TAGs vistos por el diagnóstico son solo los del PLC (no hay «pos» ni «vel»)', Object.keys(d2.seen).every(k => !!P2.reg.byName(k)) && !('pos' in d2.seen) && !('vel' in d2.seen), Object.keys(d2.seen));
   const P3 = plant(ex); P3.eng.start(); P3.eng.setFault('fcaTrabado', true); P3.vc(0, 1); const d3 = diagFor(P3, ex); P3.run(20, d3.step);
   check('E3k final de carrera roto: la hoja llega a 100 % pero el PLC no lo sabe y sigue energizando; el diagnóstico lo detecta (D0001)', P3.eng.truth().pos === 100 && tv(P3, 'MOTOR_ON') === 1 && d3.ids().includes('D0001'), [d3.ids(), P3.eng.truth()]);
-  const P4 = plant(ex); P4.eng.start(); P4.eng.setFault('fccTrabado', true); P4.vc(0, 1); P4.run(8, () => {});
+  const P4 = plant(ex); P4.eng.start(); P4.eng.setFault('fccTrabado', true); P4.vc(0, 1); P4.run(14, () => {});
   check('E3l final de cerrado pegado en 1: el PLC no ve «cerrado» liberado pero abre igual (la hoja llega al final de abierto → cadena detectable por finales contradictorios)', P4.eng.truth().pos === 100 && tv(P4, 'FC_ABIERTO') === 1 && tv(P4, 'FC_CERRADO') === 1); }
 
 // ── E4: cinta ───────────────────────────────────────────────────────────────────────────────────────────
