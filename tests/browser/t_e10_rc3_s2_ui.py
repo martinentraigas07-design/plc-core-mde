@@ -40,10 +40,19 @@ for (w, h) in ((800, 480), (1366, 768)):
     C('T1 [%dx%d] barra superior de una sola fila (alto ≤ 56 px) y sin desplazamiento horizontal de la página' % (w, h), m['h'] <= 56 and m['sw'] <= m['cw'] + 1, m)
     C('T2 [%dx%d] un único marco de contenido (sin barras ni runtime duplicados)' % (w, h), m['navs'] == 1 and pg.evaluate("document.querySelectorAll('#sim-panel').length") == 1, m)
     open_example(pg, 'cinta'); run(pg); pg.click('#sim-collapse-btn'); f = go(pg, 'hmi.html'); pg.wait_for_timeout(2500)
-    g = f.evaluate("(function(){var s=document.querySelector('.hmi-stagehost svg').getBoundingClientRect();return {sw:Math.round(s.width),sh:Math.round(s.height),w:innerWidth,h:innerHeight,topbars:document.querySelectorAll('.topbar').length}})()")
-    C('H1 [%dx%d] el lienzo HMI ocupa ≥ 85 %% del ancho útil, sin deformación y con una sola barra interna' % (w, h), g['sw'] >= 0.85 * g['w'] and g['topbars'] == 1 and abs(g['sw'] / g['sh'] - 16 / 9) < 0.25 or g['sh'] >= 0.6 * g['h'], g)
-    tabs = f.evaluate("[].slice.call(document.querySelectorAll('#tab-hmi,#tab-sup,#tab-diag')).map(function(e){var r=e.getBoundingClientRect();return Math.round(r.height)})")
-    C('H2 [%dx%d] las pestañas Operación / Alarmas y tendencias / Diagnóstico son tocables (alto ≥ 32 px)' % (w, h), len(tabs) == 3 and min(tabs) >= 32, tabs)
+    g = f.evaluate("(function(){var m=window.__hmi.metrics();return {m:m,w:innerWidth,h:innerHeight,topbars:[].filter.call(document.querySelectorAll('.topbar'),function(e){return e.offsetHeight>0}).length}})()")
+    M = g['m']
+    # RC3.1 (corrección de H1): se miden las dimensiones REALES del lienzo renderizado (no la caja del svg, que siempre llena el contenedor)
+    #   y se exigen A, B y C A LA VEZ (antes la condición «A y B y C o D» pasaba solo con D).
+    use_ok = M['useOfMax'] >= 0.95                                    # usa ≥ 95 % del mayor tamaño proporcional posible en el área disponible
+    aspect_ok = abs(M['aspectCanvas'] / M['aspectProject'] - 1) < 0.01  # sin deformación
+    bars_ok = g['topbars'] == 1                                        # una sola barra
+    C('H1 [%dx%d] lienzo HMI: ≥ 95 %% del tamaño proporcional máximo Y sin deformación Y una sola barra' % (w, h), (use_ok and aspect_ok and bars_ok), g)
+    # pruebas negativas del propio criterio (se exige que el criterio RECHACE los casos malos)
+    def verdict(use, asp, bars): return (use >= 0.95) and (abs(asp - 1) < 0.01) and (bars == 1)
+    C('H1-neg [%dx%d] el criterio rechaza: lienzo pequeño / proporción errónea / barras duplicadas' % (w, h), (not verdict(0.80, 1.0, 1)) and (not verdict(1.0, 1.05, 1)) and (not verdict(1.0, 1.0, 2)) and verdict(1.0, 1.0, 1))
+    tabs = f.evaluate("[].slice.call(document.querySelectorAll('#tab-hmi,#tab-sup,#tab-trend,#tab-diag')).map(function(e){var r=e.getBoundingClientRect();return Math.round(r.height)})")
+    C('H2 [%dx%d] las pestañas Operación / Alarmas / Tendencias / Diagnóstico son tocables (alto ≥ 40 px)' % (w, h), len(tabs) == 4 and min(tabs) >= 40, tabs)
     f.click('#tab-sup'); pg.wait_for_timeout(600); sup = f.is_visible('#pg-sup')
     C('H3 [%dx%d] Alarmas y tendencias se abre y muestra sub-pestañas' % (w, h), sup and f.query_selector('.k-sub') is not None)
     pg.screenshot(path=os.path.join(CAP, 's2_alarmas_%dx%d.png' % (w, h)))
@@ -56,14 +65,14 @@ for (w, h) in ((800, 480), (1366, 768)):
 # ── 3. Pantalla completa con consola accesible ──
 p, b, pg, srv = open_sim(t, 1024, 600, 'dark', page='scada.html')
 open_example(pg, 'motor'); run(pg); f = go(pg, 'hmi.html')
-pg.click('#sh-fs'); pg.wait_for_timeout(900)
+f.click('#k-fs'); pg.wait_for_timeout(900)   # RC3.1: el botón de pantalla completa vive en la barra única de la HMI
 C('F1 pantalla completa activada por el contenedor (document.fullscreenElement presente)', pg.evaluate("!!document.fullscreenElement") is True)
 pg.click('#sim-collapse-btn'); pg.wait_for_timeout(300)
 C('F2 la consola flotante sigue visible en pantalla completa y se puede minimizar', pg.is_visible('#sim-panel'))
 console_expand(pg); pg.wait_for_timeout(300); set_ai(pg, 2048); pg.wait_for_timeout(500)
 C('F3 en pantalla completa se puede operar una entrada (AI0) y el runtime la recibe', abs(snap(pg)['ai'][0] - 2048) <= 1, snap(pg)['ai'])
 pg.screenshot(path=os.path.join(CAP, 's2_fullscreen_consola_1024x600.png'))
-pg.click('#sh-fs'); pg.wait_for_timeout(700)
+f.click('#k-fs'); pg.wait_for_timeout(700)
 C('F4 se sale de pantalla completa y la consola/runtime siguen siendo únicos', pg.evaluate("!document.fullscreenElement") is True and pg.evaluate("document.querySelectorAll('#sim-panel').length") == 1)
 b.close(); p.stop()
 

@@ -17,7 +17,7 @@ def mode(pg, m): pg.click('button[data-mode="%s"]' % m); pg.wait_for_timeout(450
 def pal(pg, k): return pg.evaluate("(k)=>__hmi.ed.renderer.palette()[k]", k)
 def add_bind(pg, label):
     tab(pg, 'bind'); pg.click('button[data-cmd="add-bind"]'); pg.click('.hmi-mi:has-text("%s")' % label)
-def toast(pg): return pg.evaluate("[...document.querySelectorAll('.hmi-toast')].map(e=>e.textContent).join(' | ')")
+def toast(pg): return pg.evaluate("[...document.querySelectorAll('.hmi-toast,.hmi-mark')].map(e=>e.textContent).join(' | ')")   # RC3.1: la confirmación breve es una marca junto al control (.hmi-mark); los rechazos/errores siguen siendo avisos (.hmi-toast)
 def run_plc(pg): pg.evaluate("SimState.plcMode = PLC_MODE.RUN")
 def enable_ops(pg): pg.evaluate("document.getElementById('enbox').click()"); pg.wait_for_timeout(300)
 def arm(pg):
@@ -87,7 +87,7 @@ with sync_playwright() as p:
     run_plc(pg); enable_ops(pg); mode(pg, 'operate'); pg.mouse.click(*sw); pg.wait_for_timeout(500)
     C('C.2 Operación sin concesión armada: bloqueado con explicación, bit intacto', pg.evaluate("ScadaSim.bits()[3]") == 0 and 'concesión' in toast(pg).lower(), toast(pg))
     arm(pg); C('C.3 concesión armada con el PIN en la barra superior', pg.inner_text('#sess').strip() == 'ARMADO')
-    pg.mouse.click(*sw); pg.wait_for_timeout(1400); C('C.4 el interruptor envía V3=ON y se CONFIRMA leyendo el bit de vuelta', pg.evaluate("ScadaSim.bits()[3]") == 1 and 'CONFIRMADO' in toast(pg), toast(pg))
+    pg.mouse.click(*sw); pg.wait_for_timeout(1400); C('C.4 el interruptor envía V3=ON y se CONFIRMA leyendo el bit de vuelta', pg.evaluate("ScadaSim.bits()[3]") == 1 and 'CONFIRMADO' in toast(pg).upper(), toast(pg))
     pg.wait_for_timeout(500); C('C.5 el interruptor refleja el estado leído del PLC (no el esperado)', rec0(pg, 'r.wv.v', 0) in (True, 1))
     pg.mouse.click(*sw); pg.wait_for_timeout(1400); C('C.6 segundo toque: V3=OFF confirmado', pg.evaluate("ScadaSim.bits()[3]") == 0)
     a = w2c(pg, 420 - 150 + 12, 120); bpt = w2c(pg, 420 + 150 - 12, 120); drag(pg, a, bpt, steps=12); pg.wait_for_timeout(1500)

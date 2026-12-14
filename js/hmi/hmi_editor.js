@@ -49,6 +49,9 @@
     function applyView() { vp.setAttribute('transform', 'translate(' + S.tx.toFixed(2) + ' ' + S.ty.toFixed(2) + ') scale(' + S.k.toFixed(5) + ')'); drawGrid(); drawOverlay(); emit('view'); }
     ed.zoomAt = function (f, cx, cy) { var r = rectPx(), px = cx === undefined ? r.width / 2 : cx - r.left, py = cy === undefined ? r.height / 2 : cy - r.top; var nk = Math.min(8, Math.max(0.1, S.k * f)); var wx = (px - S.tx) / S.k, wy = (py - S.ty) / S.k; S.k = nk; S.tx = px - wx * nk; S.ty = py - wy * nk; applyView(); };
     ed.setZoom = function (k) { ed.zoomAt(k / S.k); };
+    /* RC3.1: métricas reales del lienzo renderizado (no la caja del svg, que siempre llena el contenedor) — para pruebas y diagnóstico */
+    ed.metrics = function () { var r = rectPx(), s = surf(), de = document.documentElement, vw = de.clientWidth, vh = de.clientHeight, cw = s.w * S.k, ch = s.h * S.k, maxk = Math.min(r.width / s.w, r.height / s.h);
+      return { viewport: { w: vw, h: vh }, host: { w: Math.round(r.width), h: Math.round(r.height) }, project: { w: s.w, h: s.h }, scale: S.k, canvas: { w: Math.round(cw), h: Math.round(ch) }, aspectProject: s.w / s.h, aspectCanvas: cw / ch, maxScale: maxk, useOfMax: S.k / maxk, areaOfViewport: (cw * ch) / (vw * vh), areaOfHost: (cw * ch) / (r.width * r.height) }; };
     ed.fit = function () { var r = rectPx(), s = surf(); if (!r.width || !r.height) return; var pad = S.fitPad != null ? S.fitPad : 28, k = Math.min((r.width - pad * 2) / s.w, (r.height - pad * 2) / s.h); S.k = Math.min(4, Math.max(0.1, k)); S.tx = (r.width - s.w * S.k) / 2; S.ty = (r.height - s.h * S.k) / 2; applyView(); };
     ed.view = function () { return { k: S.k, tx: S.tx, ty: S.ty }; };
 
@@ -420,17 +423,28 @@
     ed.finishPoly = function () { if (poly) finishPoly(); };
 
     /* ── operaciones ─────────────────────────────────────────────── */
+    /* RC3.1 (usabilidad hallada en la prueba E2E): los objetos agregados por clic en la paleta o con el asistente se apilaban casi en el mismo punto (14 px de cascada)
+       y el usuario no podía distinguirlos. Ahora se busca el primer hueco libre (lectura de izquierda a derecha y de arriba abajo, con margen); sin hueco, cascada. */
+    function freeSpot(s, w, h) {
+      var sf = surf(), gap = 16, step = 20, rects = [];
+      (s.objects || []).forEach(function (q) { if (q && isFinite(q.x) && isFinite(q.y)) rects.push([q.x, q.y, q.x + (q.w || 0), q.y + (q.h || 0)]); });
+      for (var y = 40; y + h <= sf.h - 20; y += step) for (var x = 40; x + w <= sf.w - 20; x += step) {
+        var hit = false; for (var i = 0; i < rects.length; i++) { var r = rects[i]; if (x < r[2] + gap && x + w > r[0] - gap && y < r[3] + gap && y + h > r[1] - gap) { hit = true; x = Math.max(x, Math.ceil((r[2] + gap) / step) * step - step); break; } }
+        if (!hit) return [x, y];
+      }
+      var n = (s.objects || []).length % 8; return [Math.round((sf.w - w) / 2 + n * 14), Math.round((sf.h - h) / 2 + n * 14)];
+    }
     ed.addObject = function (type, props, at) {
       return ed.tx('Agregar', function (s) {
         var o = M.newObject(S.project, type, Object.assign({ layer: currentLayer() }, props || {}));
         applyDefaults(o); if (props) Object.keys(props).forEach(function (k) { o[k] = props[k]; });
         if (at) { o.x = at.x - o.w / 2; o.y = at.y - o.h / 2; }
-        else { var sf = surf(), n = s.objects.length % 8; o.x = Math.round((sf.w - o.w) / 2 + n * 14); o.y = Math.round((sf.h - o.h) / 2 + n * 14); }
+        else { var fs = freeSpot(s, o.w || 0, o.h || 0); o.x = fs[0]; o.y = fs[1]; }
         s.objects.push(o); S.sel = [o.id]; return o;
       });
     };
     ed.addComponentInstance = function (compId, at, noTx) {
-      var f = function (s) { var o = M.instantiate(S.project, compId, { layer: currentLayer() }); if (!o) return null; if (at) { o.x = at.x - (at.w ? 0 : o.w / 2); o.y = at.y - (at.h ? 0 : o.h / 2); if (at.w) { o.w = at.w; o.h = at.h; } } s.objects.push(o); if (!noTx) S.sel = [o.id]; return o; };
+      var f = function (s) { var o = M.instantiate(S.project, compId, { layer: currentLayer() }); if (!o) return null; if (!at) { var fs2 = freeSpot(s, o.w || 0, o.h || 0); o.x = fs2[0]; o.y = fs2[1]; } if (at) { o.x = at.x - (at.w ? 0 : o.w / 2); o.y = at.y - (at.h ? 0 : o.h / 2); if (at.w) { o.w = at.w; o.h = at.h; } } s.objects.push(o); if (!noTx) S.sel = [o.id]; return o; };
       return noTx ? f(surf()) : ed.tx('Insertar componente', f);
     };
     ed.deleteSel = function () { if (!S.sel.length) return; var ids = S.sel.slice(); ed.tx('Eliminar', function (s) { M.removeIds(s, ids); S.sel = []; }); };

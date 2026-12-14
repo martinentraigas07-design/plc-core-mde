@@ -1,4 +1,4 @@
-# HMI táctil con Raspberry Pi — PLC-CORE-MDE 6.10.0-rc.3 — E10 RC3
+# HMI táctil con Raspberry Pi — PLC-CORE-MDE 6.10.0-rc.3.1 — E10 RC3.1 (actualiza la guía de RC3)
 
 La HMI sigue siendo **solo web**: el PLC (ESP32) sirve `/hmi` y la Raspberry Pi con pantalla táctil y WiFi abre esa dirección en un navegador en modo kiosco. No hay firmware de HMI independiente en un ESP32, no hay Ethernet agregada al PLC, no hay HMI por RS485 en RC3 y **no se necesita Internet**.
 
@@ -39,6 +39,15 @@ En otros entornos use el autostart equivalente (p. ej. `/etc/xdg/lxsession/LXDE-
 - La HMI se adapta al tamaño: el lienzo del proyecto se centra y escala proporcionalmente (coordenadas del proyecto intactas) y vuelve a ajustarse si cambia la resolución. Resoluciones de diseño prioritarias: 800×480, 1024×600, 1280×720, 1366×768 y 1920×1080.
 - Para pantallas oficiales de 800×480 no hace falta cambiar nada. Si la pantalla táctil aparece desfasada, calibre con la herramienta del fabricante (`xinput_calibrator`) o rote la pantalla en `config.txt` según el fabricante.
 - Los controles táctiles tienen un tamaño mínimo cómodo; las ventanas informativas se abren tocando el objeto (motor, portón, tanque, cinta, semáforo, horno).
+
+### 5.1 Navegador y pantalla en RC3.1 (a configurar en el Pi)
+- **Resolución lógica ≠ física.** El proyecto SCADA tiene su propia resolución lógica (p. ej. 1280×720); la HMI la escala a la ventana del navegador con `min(ancho/W, alto/H)` sin deformar. No hace falta que coincidan; en una pantalla de 800×480 un proyecto 1280×720 se ve a ≈ 0,59 y el lienzo ocupa ≥ 95 % del máximo proporcional posible (medido en Chromium emulando el viewport; **no** medido en la pantalla real del Pi).
+- **Barra única** de ≈ 42–46 px: cuando hay poco ancho, los controles que no caben pasan al menú ☰ (no se usa detección de dispositivo).
+- **Pantalla completa**: use el botón de la barra de la HMI o lance Chromium en modo kiosco (`--kiosk`). En modo kiosco la consola E/S del simulador no existe (solo es del simulador).
+- **Zoom y escala del navegador**: déjelos en 100 % (`--force-device-scale-factor=1` si la pantalla reporta un factor raro). Un factor > 1 reduce el viewport en píxeles CSS y la HMI se ajusta, pero los textos del proyecto se verán más grandes en proporción.
+- **Gestos**: desactive el pellizco-zoom (`--disable-pinch`) y la superposición de desplazamiento (`--overscroll-history-navigation=0`) para evitar zoom o navegación accidental con el dedo.
+- Un comando **mantenido** se suelta al levantar el dedo, al cancelarse el toque, al perder foco o al salir de pantalla completa; si se pierde el enlace la HMI muestra SIN ENLACE y no deja pulsado nada.
+- **No se ha validado en una Raspberry real**: todas las mediciones de RC3.1 son de Chromium en el entorno de pruebas con emulación táctil.
 
 ## 6. Recuperación tras pérdida de comunicación
 Si se pierde el enlace la HMI muestra **SIN ENLACE** y atenúa los valores (nunca presenta datos viejos como actuales); se recupera sola al volver. Si el Pi arranca antes que el PLC, recargue (F5) o reinicie el navegador. La pérdida del WiFi **no** detiene el programa ni cambia las salidas del PLC.

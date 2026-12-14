@@ -208,3 +208,9 @@ html.hmi-full-doc, html.hmi-full-doc body { overflow: hidden; }
 @keyframes hmi-flash { 0%, 49% { opacity: 1; } 50%, 100% { opacity: .45; } }
 .hmi-flash { animation: hmi-flash 1s steps(1, end) infinite; }
 @media (prefers-reduced-motion: reduce) { .hmi-flash { animation: none; } }
+
+/* RC3.1: avisos compactos. Éxito = marcador breve junto al control; error/rechazo = aviso visible bajo la barra, con causa, que se cierra al tocarlo */
+.hmi-mark { position: fixed; z-index: 3100; pointer-events: none; padding: 3px 9px; border-radius: 12px; font: 600 12px system-ui, sans-serif; background: var(--panel); color: var(--green); border: 1px solid var(--green); box-shadow: 0 2px 8px rgba(0,0,0,.35); white-space: nowrap; max-width: calc(100vw - 8px); overflow: hidden; text-overflow: ellipsis; }
+.hmi-mark.warn { color: var(--accent); border-color: var(--accent); } .hmi-mark.bad { color: var(--red); border-color: var(--red); }
+body.kiosk .hmi-toasts { top: 52px; bottom: auto; right: 8px; max-width: min(340px, calc(100vw - 16px)); }
+body.kiosk .hmi-toast { padding: 6px 10px; font-size: 12px; }

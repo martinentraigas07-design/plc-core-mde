@@ -10,7 +10,7 @@ const OUT = path.join(L.R, 'examples');
 (async () => {
   const check = process.argv.includes('--check');
   const jobs = [];
-  { const S = await L.bootPage('program.html', 'sim'); S.w.document.getElementById('proj-name').value = 'Control Tanque (FBD)'; L.buildTankFbd(S.w, 100); await L.tick(100);
+  { const S = await L.bootPage('program.html', 'sim'); S.w.__noCascade = true; S.w.document.getElementById('proj-name').value = 'Control Tanque (FBD)'; L.buildTankFbd(S.w, 100); await L.tick(100);
     S.w.exportProject(); jobs.push([S.w.__dl.name, S.w.__dl.text]); S.w.close(); }
   { const S = await L.bootPage('ladder.html', 'sim'); S.w.document.getElementById('proj-name').value = 'Control Tanque (Ladder)'; L.buildTankLadder(S.w); await L.tick(100);
     S.w.exportProject(); jobs.push([S.w.__dl.name, S.w.__dl.text]); S.w.close(); }

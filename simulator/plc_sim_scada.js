@@ -157,7 +157,7 @@ const ScadaSim = (function () {
   function mvSnap() { const e = (typeof window !== 'undefined') ? window.__simProcessEngine : null; const out = [null, null, null, null, null, null, null, null]; let any = false;
     try { if (e && e.published) e.published().forEach((q, i) => { any = true; if (i < 8 && typeof q.value === 'number' && isFinite(q.value)) out[i] = Math.round(q.value * 1000) / 1000; }); } catch (err) { /* sin dato */ } return any ? out : null; }
   function info() {
-    return { api: CFG.API_VERSION, fw: 'simulator', ver: '6.10.0-rc.3 — E10 RC3', embedded: 0, cmd_enabled: CFG.COMMANDS_ENABLED ? 1 : 0, io: { in: 2, ai: 1, out: 4, vc: CFG.VCMD_COUNT, vs: CFG.VSET_COUNT, pw: 4 },
+    return { api: CFG.API_VERSION, fw: 'simulator', ver: '6.10.0-rc.3.1 — E10 RC3.1', embedded: 0, cmd_enabled: CFG.COMMANDS_ENABLED ? 1 : 0, io: { in: 2, ai: 1, out: 4, vc: CFG.VCMD_COUNT, vs: CFG.VSET_COUNT, pw: 4 },
       mv_slots: 8, lease_ms: CFG.LEASE_MS, ttl_min: CFG.TTL_MIN, ttl_max: CFG.TTL_MAX, max_nodes: 64, vs_lim: VLIM.map(l => l.slice()) };
   }
   return { CFG, SC, NAMES, init, read, readV, resetV, setV, tick, clearAll, endSession, arm, renew, disarm, set, simCmd, apiArm, apiRenew, apiDisarm, apiCmd, apiSet,

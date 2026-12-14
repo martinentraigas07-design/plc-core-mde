@@ -1,0 +1,19 @@
+[
+ {
+  "tipo": "UX",
+  "texto": "FBD: un programa con la salida OUT1 sin cablear y SR sin R se declara «compilado y validado»: no avisa de entradas sin conectar (mejora sugerida, no bloqueante)."
+ },
+ {
+  "tipo": "UX",
+  "texto": "Proyecto: tras guardar el programa FBD en el PLC simulado, «Programa FBD/Ladder del proyecto» sigue diciendo «ninguno en el espacio de trabajo»; confunde (el programa sí está en el PLC simulado y se exporta)."
+ },
+ {
+  "tipo": "UX",
+  "texto": "Ladder: una rama paralela es paralela a TODA la fila; un contacto NC de paro colocado solo en la primera rama no corta el enclavamiento. El estudiante debe repetir el NC en cada rama (se documenta en el Manual)."
+ },
+ {
+  "tipo": "UX",
+  "hallazgo": "El indicador «cambios sin guardar» se reinicia al navegar a otra página del simulador y volver (cada página recarga su estado base); tras navegar dice «no» aunque el proyecto no se haya exportado.",
+  "observado": "Autoguardado local\tEn este navegador (localStorage). Sin sincronizar con el PLC: este proyecto todavía no se cargó ni guardó en el PLC desde esta página.\nPLC\tEste servidor no ofrece guardado de proyec"
+ }
+]

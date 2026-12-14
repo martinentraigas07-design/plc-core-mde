@@ -1656,6 +1656,8 @@ function compileAndSend(){
       refreshBadge();
       window.__projImportPending = null;
       projMsg('ok', PlcProject.isEmbedded() ? 'Programa compilado, validado y guardado en el PLC ('+nc+' nodos).' : 'Programa compilado y validado ('+nc+' nodos). Enviado al PLC SIMULADO: no se guardó en ningún hardware.');
+    /* RC3.1: lo último que el usuario guardó desde el editor ES el programa del proyecto; un programa antiguo del espacio de trabajo quedaba como «fuente» y el proyecto integral se exportaba con el programa VIEJO (hallado en el ciclo de modificación de la prueba E2E) */
+    try { localStorage.removeItem('plc-core-mde.workspace.program'); } catch (e) { /* sin almacenamiento */ }
       var symCount = symbolTable ? symbolTable.symbols.length : 0;
       csStatus(irWarn.length?'warn':'ok',nc+' nodes | '+symCount+' symbols | '+usedModel+(irWarn.length?' | '+irWarn.length+' warning(s): '+irWarn[0].message:''));
       setStatus('Loaded — '+nc+' nodes via '+usedModel);

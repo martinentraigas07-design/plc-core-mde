@@ -458,8 +458,8 @@
       flash(rec, 'hmi-pending');
       return p.then(function (r) {
         if (r && r.state === 'BLOCKED' && r.reason === 'needs_confirm' && !(ropts && ropts.confirmed)) { flash(rec, null); return confirmCritical(label).then(function (ok) { if (ok && ropts && ropts.retry) return report(rec, label, ropts.retry({ confirmed: true }), { confirmed: true }); return r; }); }
-        var st = r && r.state; if (st === 'CONFIRMED') { flash(rec, 'hmi-okf'); U.toast(label + ': CONFIRMADO (bit leído de vuelta).', 'ok'); }
-        else if (st === 'UNCONFIRMED' || st === 'TIMEOUT') { flash(rec, 'hmi-failf'); U.toast(label + ': enviado pero NO confirmado (' + st + ').', 'warn', 5200); }
+        var st = r && r.state; if (st === 'CONFIRMED') { flash(rec, 'hmi-okf'); U.mark(rec.g, '✓ ' + label + ' · bit confirmado', 'ok', 2200); }   /* RC3.1: confirmación breve junto al control; no tapa el proceso */
+        else if (st === 'UNCONFIRMED' || st === 'TIMEOUT') { flash(rec, 'hmi-failf'); U.toast(label + ': orden enviada pero NO confirmada (' + st + '): el bit no se leyó de vuelta a tiempo.', 'warn', 7000); }
         else { flash(rec, 'hmi-failf'); U.toast(label + ': ' + (st === 'BLOCKED' ? (REASON[r.reason] || ('bloqueado: ' + r.reason)) : (st || 'sin respuesta') + (r && r.reason ? ' (' + r.reason + ')' : '')), 'bad', 5200); }
         if (opts.log) opts.log('HMI ' + label + ' → ' + st + (r && r.reason ? ' (' + r.reason + ')' : '')); return r;
       }, function () { flash(rec, 'hmi-failf'); U.toast(label + ': error de comunicación.', 'bad'); });
@@ -538,6 +538,14 @@
     }
     ed.stage.addEventListener('pointerdown', onRunDown); ed.stage.addEventListener('pointermove', onRunMove); ed.stage.addEventListener('pointerup', onRunUp); ed.stage.addEventListener('pointercancel', onRunUp);
     ed.stage.addEventListener('keydown', function (e) { if (A.mode === 'design') return; });
+    /* RC3.1: un comando MANTENIDO jamás queda activo si se pierde el gesto: cancelación táctil, pérdida de foco, pestaña oculta, salida de pantalla completa o cambio de página */
+    function releaseHeld(why) { var d = rt.drag; if (!d) return; onRunUp({ type: 'pointercancel', pointerId: d.id, clientX: d.x, clientY: d.y }); try { cmdr.releaseAll(); } catch (x) { /* ok */ } if (opts.log) opts.log('HMI comando mantenido liberado (' + why + ')'); }
+    A.releaseHeld = releaseHeld;
+    window.addEventListener('blur', function () { releaseHeld('foco perdido'); }); window.addEventListener('pagehide', function () { releaseHeld('página oculta'); });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) releaseHeld('pestaña oculta'); });
+    document.addEventListener('fullscreenchange', function () { releaseHeld('cambio de pantalla completa'); });
+    try { if (window.parent !== window && window.parent.document) window.parent.document.addEventListener('fullscreenchange', function () { releaseHeld('cambio de pantalla completa'); }); } catch (x) { /* sin padre */ }
+    ed.stage.addEventListener('lostpointercapture', function (e) { if (rt.drag && rt.drag.id === e.pointerId) releaseHeld('captura de puntero perdida'); });
 
     /* ── tema ── */
     new MutationObserver(function () { var t = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark'; if (t !== ed.S.theme) { ed.setTheme(t); if (A.mode !== 'design') A.frame(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -549,6 +557,7 @@
     if (A.loadErrors && A.loadErrors.length) U.toast('El proyecto guardado tenía ' + A.loadErrors.length + ' elemento(s) no válido(s) que se descartaron.', 'warn', 6000);
     A.project = function () { return ed.S.project; };
     A.fit = function () { ed.fit(); };
+    A.metrics = function () { return ed.metrics(); };
     setTimeout(function () { ed.fit(); }, 0);
     return A;
   }

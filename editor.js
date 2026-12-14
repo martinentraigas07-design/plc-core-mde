@@ -4,6 +4,12 @@ window.onload = function() {
   var container = document.getElementById('editor');
   editor = new Drawflow(container);
   editor.start();
+  /* RC3.1 (usabilidad hallada en la prueba E2E): cada bloque nuevo se creaba exactamente en (100,100), así que al añadir varios quedaban TODOS apilados
+     y el usuario no veía cuál era cuál. Ahora los bloques añadidos desde la paleta se escalonan en cascada; las posiciones explícitas (carga/importación) no cambian. */
+  (function () { var add = editor.addNode.bind(editor);
+    editor.addNode = function (name, ins, outs, x, y, cls, data, html, typenode) {
+      if (x === 100 && y === 100 && !window.__noCascade) { var n = 0; try { n = Object.keys(editor.drawflow.drawflow[editor.module].data).length; } catch (e) { n = 0; } x = 60 + (n % 6) * 190; y = 40 + Math.floor(n / 6) * 120 + (n % 2) * 36; }
+      return add(name, ins, outs, x, y, cls, data, html, typenode); }; })();
   // Program restore is handled by program.html's window.addEventListener('load').
   // editor.js only initialises the Drawflow instance here.
   // A second loadProgram() call here would race with program.html and could

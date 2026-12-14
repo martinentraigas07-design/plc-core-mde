@@ -470,6 +470,8 @@ function saveProgram() {
     projMsg('ok', PlcProject.isEmbedded()
       ? 'Programa compilado, validado y guardado en el PLC (' + ir.program.nodes.length + ' nodos).'
       : 'Programa compilado y validado (' + ir.program.nodes.length + ' nodos). Enviado al PLC SIMULADO: no se guardó en ningún hardware.');
+    /* RC3.1: lo último que el usuario guardó desde el editor ES el programa del proyecto; un programa antiguo del espacio de trabajo quedaba como «fuente» y el proyecto integral se exportaba con el programa VIEJO (hallado en el ciclo de modificación de la prueba E2E) */
+    try { localStorage.removeItem('plc-core-mde.workspace.program'); } catch (e) { /* sin almacenamiento */ }
     if (symbolTable) {
       console.info('[Bloque1] Symbol table:', symbolTable.stats);
       console.info('[Bloque1] Canonical key:', symbolTable.canonicalKey);

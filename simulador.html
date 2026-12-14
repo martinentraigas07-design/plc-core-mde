@@ -38,6 +38,7 @@ body { display:flex; flex-direction:column; background:var(--bg); color:var(--te
 #sh-panel { flex:0 0 auto; background:var(--panel2); color:var(--text); border:1px solid var(--border2); border-radius:6px; min-height:34px; padding:0 10px; cursor:pointer; font-size:12px; white-space:nowrap; }
 #sh-fs { flex:0 0 auto; background:var(--panel2); color:var(--text); border:1px solid var(--border2); border-radius:6px; min-height:34px; padding:0 10px; cursor:pointer; font-size:12px; white-space:nowrap; }
 #sh-fs[aria-pressed="true"] { border-color:var(--accent2); color:var(--accent2); }
+body.hmi-op #bar { display:none; }   /* RC3.1: en la HMI la barra del contenedor se funde con la de la HMI (barra única) */
 body.fs #bar { height:36px; min-height:36px; } body.fs #bar nav, body.fs #bar strong { display:none; } body.fs #bar .sp { display:block; flex:1 1 auto; }
 @media (max-width:1500px) { .sh-fst, #bar strong { display:none; } #bar nav button { padding:0 10px; } }
 #sh-panel[aria-pressed="true"] { border-color:var(--accent2); color:var(--accent2); }
@@ -79,6 +80,12 @@ body.fs #bar { height:36px; min-height:36px; } body.fs #bar nav, body.fs #bar st
     irToDrawflow: function (ir) { try { return PlcCompiler.irToDrawflow(ir.program.nodes).drawflow; } catch (e) { return null; } },
     plcRun: function () { simStart(); return SimState.plcMode === PLC_MODE.RUN; }, plcStop: function () { simStop(); return true; }, plcMode: function () { return SimState.plcMode === PLC_MODE.RUN ? 'RUN' : 'STOP'; },
     go: function (n, hash) { go(n, hash); },
+    /* RC3.1: la HMI en modo operación usa UNA sola barra (la suya); estas funciones le permiten ofrecer consola, navegación y tema sin duplicar barras */
+    pages: function () { return PAGES.map(function (p) { return [p[0], p[1]]; }); },
+    current: function () { return current(); },
+    panelVisible: function () { return typeof simPanelVisible === 'function' && simPanelVisible(); },
+    openModel: function () { return this.go('procesos.html'); },   /* RC3.1: la HMI (que también viaja al ESP32) no nombra la página del modelo; la abre el contenedor */
+    togglePanel: function () { if (typeof simPanelVisible !== 'function') return false; if (simPanelVisible()) simPanelHide(); else simPanelShow(); paintPanelBtn(); return simPanelVisible(); },
     /* RC3-S2: pantalla completa GESTIONADA POR EL CONTENEDOR (el documento padre): así la consola flotante, el único runtime y la barra compacta siguen presentes.
        Pedirla desde el iframe dejaba fuera todo lo que vive en el padre (hipótesis verificada). */
     isFullscreen: function () { return !!document.fullscreenElement; },
@@ -87,6 +94,14 @@ body.fs #bar { height:36px; min-height:36px; } body.fs #bar nav, body.fs #bar st
     fetch: function (u, o) { return window.fetch(u, o); } };
   // E9.5-C: motor de procesos (un solo motor, junto al único runtime). El scan lo invoca tras cada ciclo (plc_sim_scan.js).
   window.__simProcessEngine = window.__PLC_SHELL.processEngine = SimProcess.create({ state: SimState });
+  /* RC3.1: la CONFIGURACIÓN del modelo de proceso persiste (localStorage) y se restaura al reabrir: queda CARGADO y DETENIDO — jamás se inicia solo, no toma posesión de entradas y no inventa valores */
+  (function () {
+    var eng = window.__simProcessEngine, MK = 'plc-core-mde.sim.model', last = null;
+    try { var raw = localStorage.getItem(MK); if (raw) { var r = eng.load(raw); if (!r.ok) { try { localStorage.removeItem(MK); } catch (e) { /* ok */ } } else { last = eng.model(); window.__PLC_SHELL.modelRestored = true; } } } catch (e) { /* sin almacenamiento */ }
+    eng.on(function () { var m = eng.model(); if (m === last) return; last = m; try { if (m) localStorage.setItem(MK, JSON.stringify(eng.exportModel())); else localStorage.removeItem(MK); } catch (e) { /* sin almacenamiento: queda en memoria */ } });
+    /* estados distinguibles: not_configured · configured_stopped · active · paused · error */
+    window.__PLC_SHELL.modelState = function () { var st = eng.status(); var k = !st.loaded ? 'not_configured' : st.run === 'running' ? 'active' : st.run === 'paused' ? 'paused' : st.run === 'error' ? 'error' : 'configured_stopped'; return { state: k, name: st.name || '', restored: !!window.__PLC_SHELL.modelRestored, error: st.lastError || null }; };
+  })();
 
   PAGES.forEach(function (p) {
     var b = document.createElement('button'); b.type = 'button'; b.textContent = p[1]; b.setAttribute('data-page', p[0]);
@@ -118,7 +133,7 @@ body.fs #bar { height:36px; min-height:36px; } body.fs #bar nav, body.fs #bar st
       if (onPortal) simPanelHide(); else if (wasPortal) simPanelShow();
       wasPortal = onPortal;
     }
-    paintNav(); paintPanelBtn(); fsSync();
+    document.body.classList.toggle('hmi-op', current() === 'hmi.html'); paintNav(); paintPanelBtn(); fsSync();
   });
 
   function paint() {

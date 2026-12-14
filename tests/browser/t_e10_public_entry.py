@@ -30,7 +30,9 @@ with tempfile.TemporaryDirectory() as tmp:
         # RC3-S2: dentro del contenedor la barra única del simulador ya trae «Inicio»; el enlace propio de la HMI (#k-home) se oculta para no duplicar barras de navegación.
         #         La ruta de retorno al portal se prueba por la barra del contenedor (que es la que ve el usuario) y se exige que #k-home NO esté visible en el contenedor.
         frame.locator('#k-home').wait_for(state='attached'); assert not frame.locator('#k-home').is_visible()
-        page.locator('#nav button[data-page="portal.html"]').click()
+        # RC3.1: en la HMI hay UNA sola barra; el regreso al portal es por su menú ☰ (la barra del contenedor se funde con la de la HMI)
+        assert not page.locator('#bar').is_visible(), 'RC3.1: la barra del contenedor debe ocultarse en la HMI (barra única)'
+        frame.locator('#k-menu').click(); frame.locator('#k-menupop button', has_text='Inicio').first.click()
         frame.locator('#go-hmi').wait_for()
         print('PASS HMI Inicio vuelve al portal')
         assert page.evaluate('!!window.__PLC_SHELL')

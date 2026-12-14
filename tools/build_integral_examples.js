@@ -17,6 +17,7 @@ const TXT = new WeakMap();   // texto exacto que exporta el editor, para publica
 /* ── PLC: se arma con las funciones REALES del editor FBD (los ids siguen el orden de creación) ───────────── */
 async function fbd(name, descr, spec) {
   const S = await L.bootPage('program.html', 'sim'), w = S.w, ids = {};
+  w.__noCascade = true;   /* los ejemplos publicados conservan sus posiciones originales (RC3.1: la cascada es solo para bloques añadidos por el usuario) */
   w.document.getElementById('proj-name').value = name;
   spec.nodes.forEach(([key, fn, arg]) => { const before = Object.keys(w.editor.export().drawflow.Home.data).length; w[fn](arg); ids[key] = before + 1; });
   spec.links.forEach(([a, b, port]) => w.editor.addConnection(ids[a], ids[b], 'output_1', 'input_' + (port || 1)));

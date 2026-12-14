@@ -75,9 +75,23 @@
   var toastBox = null;
   function toast(msg, kind, ms) {
     if (!toastBox) { toastBox = h('div', { 'class': 'hmi-toasts', 'aria-live': 'polite', role: 'status' }); document.body.appendChild(toastBox); }
-    var t = h('div', { 'class': 'hmi-toast ' + (kind || 'info'), text: msg }); toastBox.appendChild(t);
-    while (toastBox.children.length > 4) toastBox.removeChild(toastBox.firstChild);
-    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, ms || 3600); return t;
+    /* RC3.1: no se apilan avisos repetidos (se reemplaza el de igual texto) y el máximo visible es 3; los errores/rechazos permanecen más tiempo y se cierran al tocarlos */
+    var i; for (i = toastBox.children.length - 1; i >= 0; i--) if (toastBox.children[i].textContent === msg) toastBox.removeChild(toastBox.children[i]);
+    var bad = kind === 'bad' || kind === 'warn';
+    var t = h('div', { 'class': 'hmi-toast ' + (kind || 'info'), text: msg, role: bad ? 'alert' : 'status' }); toastBox.appendChild(t);
+    while (toastBox.children.length > 3) toastBox.removeChild(toastBox.firstChild);
+    t.addEventListener('pointerdown', function () { if (t.parentNode) t.parentNode.removeChild(t); }); if (bad) t.style.pointerEvents = 'auto';
+    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, ms || (bad ? 6500 : 3600)); return t;
+  }
+  /* RC3.1: confirmación BREVE y compacta junto al control (no tapa el proceso, no se apila: un solo marcador a la vez) */
+  var markEl = null, markTimer = 0;
+  function mark(anchor, msg, kind, ms) {
+    if (markEl && markEl.parentNode) markEl.parentNode.removeChild(markEl); clearTimeout(markTimer);
+    var m = h('div', { 'class': 'hmi-mark ' + (kind || 'ok'), text: msg, role: 'status', 'aria-live': 'polite' }); document.body.appendChild(m); markEl = m;
+    var r = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : { left: 8, top: 60, width: 0, height: 0, bottom: 60 }, vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+    var w = m.offsetWidth, hh = m.offsetHeight, x = r.left + r.width / 2 - w / 2, y = r.top - hh - 4; if (y < 50) y = r.bottom + 4;
+    x = Math.max(4, Math.min(vw - w - 4, x)); y = Math.max(48, Math.min(vh - hh - 4, y)); m.style.left = x + 'px'; m.style.top = y + 'px';
+    markTimer = setTimeout(function () { if (m.parentNode) m.parentNode.removeChild(m); }, ms || 1400); return m;
   }
   function dialog(title, body, buttons, o) {
     closePop(); o = o || {}; var prev = document.activeElement;
@@ -258,6 +272,6 @@
     ed.on('select', paint); ed.on('change', paint); ed.on('project', paint); ed.on('screen', paint); paint(); return { paint: paint };
   }
 
-  return { h: h, icon: icon, btn: btn, popover: popover, closePop: closePop, menu: menu, toast: toast, dialog: dialog, field: field, colorField: colorField,
+  return { h: h, icon: icon, btn: btn, popover: popover, closePop: closePop, menu: menu, toast: toast, mark: mark, dialog: dialog, field: field, colorField: colorField,
            buildPalette: buildPalette, buildComponents: buildComponents, buildLayers: buildLayers, pickImage: pickImage, starters: starters, TYPE_LBL: TYPE_LBL, TOK_LBL: TOK_LBL };
 }));

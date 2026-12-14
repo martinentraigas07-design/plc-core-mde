@@ -235,7 +235,9 @@ function _fakeResponse(data, ok = true) {
   return Promise.resolve({
     ok:     ok,
     status: ok ? 200 : 400,
-    json:   () => Promise.resolve(typeof data === 'string' ? {} : data),
+    /* RC3.1: antes devolvía {} para cualquier cuerpo de texto, así que /load.json() nunca entregaba el programa guardado desde los editores
+       (el proyecto integral exportaba «NO hay programa»). El ESP32 real responde JSON: aquí se interpreta el texto y, si no es JSON, queda {} como antes. */
+    json:   () => Promise.resolve(typeof data === 'string' ? (function () { try { var j = JSON.parse(data); return (j && typeof j === 'object') ? j : {}; } catch (e) { return {}; } })() : data),
     text:   () => Promise.resolve(body),
   });
 }

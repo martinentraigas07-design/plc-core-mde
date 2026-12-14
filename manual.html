@@ -152,7 +152,7 @@
   <div class="manual-content">
 
     <h1 id="intro">Introducción al entorno</h1>
-    <p class="ver-line">Versión <strong data-plc-version>6.10.0-rc.3 — E10 RC3</strong></p>
+    <p class="ver-line">Versión <strong data-plc-version>6.10.0-rc.3.1 — E10 RC3.1</strong></p>
     <p>El PLC-CORE-MDE se programa con el editor <strong>FBD (Function Block Diagram)</strong>, uno de los 5 lenguajes definidos por la norma IEC 61131-3. Cada "bloque" representa una función: entradas físicas, operaciones lógicas, temporizadores, contadores y salidas.</p>
     <p><strong>Conexión:</strong> conectar el computador a la red WiFi <code>PLC_CORE_MDE</code> (clave: <code>12345678</code>), abrir el navegador en <code>192.168.4.1</code></p>
 
@@ -175,7 +175,14 @@
     <h3>6. Probar fallas simuladas y guardar</h3>
     <p>En <strong>Procesos</strong> inicie el modelo y active una falla simulada: observe alarmas y diagnóstico (el diagnóstico solo ve lo que el PLC observa). Para guardar su trabajo use <strong>SCADA → Proyecto → Exportar proyecto completo</strong>.</p>
 
-    <!--BASICOS:begin-->
+    <h2 id="rc31-hmi">HMI táctil y pantallas pequeñas (RC3.1)</h2>
+<p><strong>Una sola barra.</strong> En la HMI hay una única barra superior (≈ 42–46 px) con las pestañas <em>Operación</em>, <em>Alarmas</em>, <em>Tendencias</em> y <em>Diagnóstico</em>, el estado RUN/STOP, el escenario, el indicador de alarmas, la <em>consola E/S</em> (solo simulador), <em>pantalla completa</em> y el menú ☰. Si el ancho no alcanza, los controles menos usados pasan al menú ☰: es una medición, no una detección de dispositivo.</p>
+<p><strong>Lienzo.</strong> Se ajusta solo a la ventana (sin deformarse y reajustándose al girar o redimensionar). La <em>resolución lógica</em> del proyecto (p. ej. 1280×720) no es la <em>resolución física</em> de la pantalla: la HMI las reconcilia por escala.</p>
+<p><strong>Pantalla completa.</strong> La gestiona el contenedor; la consola E/S del simulador sigue accesible y se pliega con su botón. En el PLC físico no hay consola: las entradas son las reales.</p>
+<p><strong>Avisos.</strong> Un comando confirmado muestra una marca breve junto al control; un rechazo o error muestra un aviso con la causa. Un botón <em>mantenido</em> se suelta al levantar el dedo, al cancelar el toque, al perder el foco o al salir de pantalla completa.</p>
+<p><strong>Modelo de proceso (solo simulador).</strong> Su configuración se recuerda en el navegador: al recargar queda <em>cargado y detenido</em>, nunca arranca solo. Mientras está detenido, sus variables muestran el valor inicial del modelo, no una medición. El estado se ve en el menú ☰.</p>
+<p><strong>Recorrido completo</strong> (portal → proyecto nuevo → HMI operativa, con capturas reales y la tabla de recursos físicos / solo simulador): <code>docs/Guia_recorrido_proyecto_nuevo_RC3_1.md</code>. En Ladder, la rama paralela abarca toda la fila: repita el contacto NC de paro en cada rama.</p>
+<!--BASICOS:begin-->
 <h1 id="basicos">Ejemplos básicos paso a paso (FBD, Ladder y SCADA)</h1>
 <p>Orden didáctico: de lo más simple a lo más completo. Cada ejemplo trae objetivo, entradas/salidas, tabla de TAGs, programa FBD, el <strong>Ladder equivalente</strong>, el resultado esperado y cómo probarlo en el simulador. El Ladder se <strong>generó con el conversor del propio editor y se verificó automáticamente</strong> (recompilación y comparación con las secuencias del PLC); donde no se pudo representar en Ladder se indica el motivo. Los diagramas se escriben en texto (contactos <code>-| X1 |-</code>, contacto negado <code>-|/ X1 |-</code>, bobina <code>-( Y1 )</code>, <code>S</code>/<code>R</code> = set/reset, <code>//</code> = ramas en paralelo).</p>
 <h3>Cómo se relacionan las piezas</h3><ul><li><strong>Programa del PLC (FBD o Ladder)</strong>: es lo que ejecuta el PLC. Decide las salidas.</li><li><strong>Consola E/S (solo simulador)</strong>: simula las <em>señales externas</em> (entradas X1, X2 y AI0) y muestra las salidas.</li><li><strong>Modelo físico (solo simulador, pestaña Procesos)</strong>: representa el proceso (tanque, cinta, horno…); produce señales de sensores que se ven en la consola como «MODELO». Cuando una entrada la gobierna un modelo, la consola la bloquea; se distingue: manual / modelo / sin uso.</li><li><strong>TAGs</strong>: nombres para las variables del PLC (DI, DO, AI, PD, MV, VC…). SCADA y HMI se enlazan a TAGs.</li><li><strong>SCADA</strong> (editor): donde usted dibuja la pantalla y enlaza objetos a TAGs. <strong>HMI</strong>: la misma pantalla en modo operación (táctil): <em>solo supervisa</em> y emite las órdenes operativas que el programa previó (comandos VC). La HMI no es otro simulador: no activa salidas ni simula sensores.</li><li><strong>Monitor</strong>: vista técnica del estado interno del PLC (entradas, salidas, nodos); no dibuja el proceso.</li></ul>
@@ -266,7 +273,7 @@
 
 
     <h1 id="hmi-ingenieria">HMI de operación e Ingeniería (E10)</h1>
-    <p>Versión <strong data-plc-version>6.10.0-rc.3 — E10 RC3</strong>. El PLC físico ofrece <strong>dos accesos</strong> desde su dirección (<code>http://192.168.4.1/</code> en su punto de acceso):</p>
+    <p>Versión <strong data-plc-version>6.10.0-rc.3.1 — E10 RC3.1</strong>. El PLC físico ofrece <strong>dos accesos</strong> desde su dirección (<code>http://192.168.4.1/</code> en su punto de acceso):</p>
     <ul>
       <li><strong>HMI — Operación</strong> (<code>/hmi</code>): muestra el proyecto SCADA <em>guardado en el PLC</em>. Permite ver el proceso, navegar pantallas, ver alarmas, tendencias y diagnóstico, y operar con la concesión de comandos (PIN del SCADA). <strong>No contiene</strong> editor FBD/Ladder, diseño HMI ni configuración técnica. Es la pantalla pensada para un panel táctil.</li>
       <li><strong>Ingeniería — Programación y configuración</strong> (<code>/config</code>): FBD, Ladder, Monitor, SCADA y TAGs, Proyectos, WiFi y seguridad, Manual. <strong>Pide la contraseña de Ingeniería</strong>.</li>

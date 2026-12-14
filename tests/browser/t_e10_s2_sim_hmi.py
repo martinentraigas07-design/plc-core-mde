@@ -51,6 +51,7 @@ with sync_playwright() as pw:
     check('7 sin ventana de inicio de sesión en el simulador', bool(h and h.evaluate("!document.getElementById('plc-auth-overlay') || document.getElementById('plc-auth-overlay').style.display === 'none'")))
     check('8 la HMI no tiene editor FBD/Ladder ni diseño', bool(h and h.evaluate("!document.querySelector('#modeSel option[value=design]') || document.getElementById('modeSel').style.display === 'none'")))
     P.screenshot(path=os.path.join(OUT, 'sim_02_hmi.png'))
-    P.locator('#nav button:has-text("Inicio")').first.click(); ix2 = wait_sub(P, 'index.html'); check('9 se vuelve a Inicio sin recargar el contenedor', ix2 is not None)
+    # RC3.1: en la HMI la barra del contenedor está oculta (barra única); se vuelve a Inicio con el menú ☰ de la HMI
+    hf = [f for f in P.frames if f.url.endswith('hmi.html') or 'hmi.html' in f.url][0]; hf.locator('#k-menu').click(); hf.locator('#k-menupop button', has_text='Inicio').first.click(); ix2 = wait_sub(P, 'index.html'); check('9 se vuelve a Inicio sin recargar el contenedor', ix2 is not None)
     check('10 sin errores de JavaScript', not errors, ' | '.join(errors[:3]))
 print(f'\nNavegador real (Chromium): PASS {npass} FAIL {nfail}'); sys.exit(1 if nfail else 0)
